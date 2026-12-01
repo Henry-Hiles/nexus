@@ -64,6 +64,7 @@ class const ReactionsPopover(
               controller: tabController,
               isScrollable: true,
               tabAlignment: .start,
+              labelPadding: .zero,
               tabs: keys.map((reaction) {
                 void expand() => context.showImageViewer(
                   ref,
@@ -72,16 +73,20 @@ class const ReactionsPopover(
                 final isImage = reaction.startsWith("mxc://");
 
                 return GestureDetector(
+                  behavior: .opaque,
                   onSecondaryTap: isImage ? expand : null,
                   onLongPress: isImage ? expand : null,
-                  child: Tab(
-                    child: Row(
-                      mainAxisSize: .min,
-                      spacing: 8,
-                      children: [
-                        ReactionKey(reaction, height: 20),
-                        Text(reactions[reaction]!.senders.length.toString()),
-                      ],
+                  child: Padding(
+                    padding: kTabLabelPadding,
+                    child: Tab(
+                      child: Row(
+                        mainAxisSize: .min,
+                        spacing: 8,
+                        children: [
+                          ReactionKey(reaction, height: 20),
+                          Text(reactions[reaction]!.senders.length.toString()),
+                        ],
+                      ),
                     ),
                   ),
                 );
