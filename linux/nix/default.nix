@@ -14,6 +14,15 @@
           android_sdk.accept_license = true;
           allowUnfree = true;
         };
+        overlays = [
+          (_: prev: {
+            # Without this, GTK3 can't create a GL context on Mesa builds without GLES 1
+            # (Flathub's since 26.2.8). Drop once nixpkgs has a GTK3 release with it.
+            gtk3 = prev.gtk3.overrideAttrs (old: {
+              patches = old.patches or [ ] ++ [ ./patches/gtk3-egl-renderable-type.patch ];
+            });
+          })
+        ];
       };
 
       packages =
