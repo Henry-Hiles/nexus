@@ -7,7 +7,7 @@ final class const ExpandableImage(
   final DownloadMediaRequest? request, {
   required final Widget child,
 
-  /// If set, a download button is shown, suggesting this filename
+  /// Suggested filename when downloading, falling back to the media ID
   final String? downloadFilename,
   final int? size,
   super.key,

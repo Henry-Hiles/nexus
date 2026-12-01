@@ -68,7 +68,6 @@ class const ReactionsPopover(
                 void expand() => context.showImageViewer(
                   ref,
                   .new(mxc: Uri.parse(reaction)),
-                  downloadFilename: reaction.split("/").last,
                 );
                 final isImage = reaction.startsWith("mxc://");
 
