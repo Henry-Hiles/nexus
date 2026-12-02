@@ -225,7 +225,8 @@ class UnifiedPushController extends AsyncNotifier<String?> {
           CapabilitiesController.provider.future,
         );
 
-        if (capabilities.webpush?.vapid == null) {
+        final vapid = capabilities.webPushVapid;
+        if (vapid == null) {
           throw UnsupportedError(
             "Your homeserver does not support MSC4174 (Web Push), and therefore cannot send notifications to Nexus.",
           );
@@ -243,7 +244,7 @@ class UnifiedPushController extends AsyncNotifier<String?> {
           await Future.wait([
             UnifiedPush.register(
               instance: deviceId,
-              vapid: capabilities.webpush?.vapid,
+              vapid: vapid,
             ),
             endpoint.future,
           ], eagerError: true);
