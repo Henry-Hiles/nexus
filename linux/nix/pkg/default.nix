@@ -28,6 +28,7 @@ flutter347.buildFlutterApplication {
   inherit src;
 
   preBuild = ''
+    export PATH=${callPackage ./hook_pkg_config.nix { }}/bin:$PATH
     cp ${callPackage ./gomuks.nix { inherit src; }}/lib/* .
     packageRunCustom nexus generate source/scripts test
     packageRun build_runner build
@@ -36,8 +37,6 @@ flutter347.buildFlutterApplication {
   flutterBuildFlags = [
     "--dart-define=GIT_COMMIT=${commit}"
   ];
-
-  nativeBuildInputs = [ (callPackage ./hook_pkg_config.nix { }) ];
 
   buildInputs = [
     # audioplayers plays audio through GStreamer, and wrapGAppsHook adds
