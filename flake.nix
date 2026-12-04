@@ -9,11 +9,6 @@
       url = "github:neobrain/nix2flatpak";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # TEMPORARY: the e2e tests against Continuwuity from the forge, till there's a new full release in nixpkgs
-    continuwuity = {
-      url = "git+https://forgejo.ellis.link/Continuwuation/Continuwuity";
-      inputs.nixpkgs.follows = "nixpkgs";
-    };
   };
 
   outputs =
