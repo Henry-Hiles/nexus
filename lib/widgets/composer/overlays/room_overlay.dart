@@ -44,7 +44,7 @@ class const RoomOverlay(
               onTap: () {
                 final alias = room.metadata?.canonicalAlias;
                 addTag(
-                  id: alias == null
+                  id: alias == null || alias.isEmpty
                       ? "[#$name](matrix:roomid/${room.metadata?.id.substring(1)}${ref.read(ViaController.provider(room)).viaQuery})"
                       : "[#$name](matrix:r/${alias.substring(1)})",
                   name:
