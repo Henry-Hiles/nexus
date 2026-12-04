@@ -43,11 +43,10 @@ class ComposerDraftController(final ComposerParams composer)
     final (:commands, :text) = TextCommand.parse(
       event?.localContent?.editSource ??
           switch (content) {
-            TextMessageContent(:final body) ||
-            ImageMessageContent(:final body) ||
-            VideoMessageContent(:final body) ||
-            AudioMessageContent(:final body) ||
-            FileMessageContent(:final body) => body,
+            TextMessageContent(:final body) => body,
+            // Media's body is its filename unless it has a caption
+            final MessageContent content when content.isMedia =>
+              content.caption ?? "",
             _ => "",
           },
     );
@@ -75,7 +74,7 @@ class ComposerDraftController(final ComposerParams composer)
         )
         .set(
           content is MessageContent && content.isMedia
-              ? (content.filename ?? content.body ?? "Attachment", content)
+              ? (content.displayFilename ?? "Attachment", content)
               : null,
         );
     _botCommand.clear();

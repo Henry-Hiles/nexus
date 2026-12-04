@@ -35,8 +35,14 @@ final class const MessageMedia(final MessageContent content, {super.key})
         encrypted: file != null,
         filename: filename ?? body,
       ),
-    FileMessageContent(:final url, :final info, :final filename, :final file) =>
-      FileCard(url, info, filename: filename, encrypted: file != null),
+    FileMessageContent(
+      :final url,
+      :final info,
+      :final file,
+      :final filename,
+      :final body,
+    ) =>
+      FileCard(url, info, filename: filename ?? body, encrypted: file != null),
     ImageMessageContent(
       :final url,
       :final info,

@@ -113,6 +113,9 @@ class const MessageRenderer(
                     maxLines: maxLines,
                     overflow: maxLines == null ? null : .ellipsis,
                   )
+                // Media without a caption has its filename as its body
+                : content.caption == null
+                ? SizedBox.shrink()
                 : format == .html && formattedBody != null
                 ? Html(
                     roomId: event.roomId,
@@ -120,7 +123,7 @@ class const MessageRenderer(
                     formattedBody.linkifiedHtml,
                   )
                 : LinkifiedText(
-                    body.isEmpty ? content.filename ?? "" : body,
+                    body,
                     roomId: event.roomId,
                     style: textStyle,
                     maxLines: maxLines,
@@ -136,7 +139,7 @@ class const MessageRenderer(
               if (event.lastEditRowId != 0)
                 Text("(edited)", style: theme.textTheme.labelSmall),
 
-              if (linkify(body)
+              if (linkify(content.caption ?? "")
                       .firstWhereOrNull((element) => element is UrlElement)
                   case final UrlElement link?)
                 if (Uri.tryParse(link.url) case final Uri url?) UrlPreview(url),
