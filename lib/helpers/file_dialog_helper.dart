@@ -18,7 +18,9 @@ class FileDialogHelper(final Ref ref) {
           .toList(),
     );
 
-    final filenameWithExtension = mimeType == null
+    // Only add an extension if the filename doesn't already have a known one
+    final filenameWithExtension =
+        mimeType == null || lookupMimeType(filename) != null
         ? filename
         : "$filename.${extensionFromMime(mimeType)}";
 

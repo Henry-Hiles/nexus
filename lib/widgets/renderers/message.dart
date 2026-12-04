@@ -1,6 +1,7 @@
 import "package:collection/collection.dart";
 import "package:material_ui/material_ui.dart";
-import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:flutter_hooks/flutter_hooks.dart";
+import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:linkify/linkify.dart";
 import "package:nexus/controllers/client_state.dart";
 import "package:nexus/controllers/event.dart";
@@ -39,7 +40,7 @@ class const MessageRenderer(
   final bool isGrouped = false,
   final int? maxLines,
   super.key,
-}) extends ConsumerWidget {
+}) extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
@@ -52,6 +53,8 @@ class const MessageRenderer(
           : null,
       fontStyle: event.content is EmoteMessageContent ? .italic : null,
     );
+
+    final hovered = useState(false);
 
     final rendered = switch (event.content) {
       _ when event.redactedBy != null => Text(
@@ -160,14 +163,37 @@ class const MessageRenderer(
       _ => throw Exception("This is impossible"),
     };
 
-    return Row(
+    final row = Row(
       crossAxisAlignment: .start,
       mainAxisSize: .min,
       spacing: 6,
       children: [
         if (!textOnly)
           if (isGrouped)
-            SizedBox(width: 40)
+            // Shows when the message was sent on hover, as grouped messages
+            // have no header
+            SizedBox(
+              width: 40,
+              child: Visibility.maintain(
+                visible: hovered.value,
+                child: Padding(
+                  padding: .only(top: 14),
+                  child: Tooltip(
+                    message: event.timestamp.toString(),
+                    child: FittedBox(
+                      fit: .scaleDown,
+                      child: Text(
+                        TimeOfDay.fromDateTime(event.timestamp).format(context),
+                        maxLines: 1,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: Colors.grey,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            )
           else
             MessageAvatar(event, height: 40),
         Flexible(
@@ -253,5 +279,13 @@ class const MessageRenderer(
         ),
       ],
     );
+
+    return isGrouped && !textOnly
+        ? MouseRegion(
+            onEnter: (_) => hovered.value = true,
+            onExit: (_) => hovered.value = false,
+            child: row,
+          )
+        : row;
   }
 }

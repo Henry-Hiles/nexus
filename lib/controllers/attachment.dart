@@ -5,7 +5,6 @@ import "package:nexus/controllers/rooms.dart";
 import "package:nexus/models/content/content.dart";
 import "package:nexus/models/content/message.dart";
 import "package:nexus/models/composer_params.dart";
-import "package:path/path.dart";
 
 typedef AttachmentParams = ({ComposerParams composer, int? editingRowId});
 
@@ -15,8 +14,7 @@ class AttachmentController(final AttachmentParams params)
   Null build() => null;
 
   Future<void> add(XFile file) async {
-    final filename = basename(file.path);
-    state = (filename, null);
+    state = (file.name, null);
 
     final isEncrypted = ref.read(
       RoomsController.provider.select(
@@ -30,9 +28,11 @@ class AttachmentController(final AttachmentParams params)
 
     final content = await ref
         .read(ClientController.provider.notifier)
-        .uploadMedia(.new(path: file.path, encrypt: isEncrypted));
+        .uploadMedia(
+          .new(path: file.path, encrypt: isEncrypted, filename: file.name),
+        );
 
-    state = (filename, content);
+    state = (file.name, content);
   }
 
   void set((String, MessageContent?)? attachment) => state = attachment;

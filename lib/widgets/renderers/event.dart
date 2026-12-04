@@ -135,7 +135,10 @@ class const EventRenderer(
         (threadRoot == null || previousEvent?.eventId != threadRoot) &&
         (previousEvent?.isShownAsMessage ?? false) &&
         event.sender == previousEvent?.sender &&
-        event.pmp?.id == previousEvent?.pmp?.id;
+        event.pmp?.id == previousEvent?.pmp?.id &&
+        // Start a new group after a pause, so it's clear when messages were sent
+        event.timestamp.difference(previousEvent!.timestamp).abs() <
+            const .new(minutes: 5);
 
     // For what a state event changed, from and to
     final removedColor = colorScheme.error;

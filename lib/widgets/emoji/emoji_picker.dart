@@ -45,7 +45,9 @@ class const EmojiPicker({
                 const .empty();
 
             return upstream.EmojiPicker(
-              searchHint: "Search or send emoji...",
+              searchHint: allowFreeText
+                  ? "Search emoji or react with text..."
+                  : "Search emoji...",
               onSelection: (emoji) async {
                 final image = switch (emoji.data) {
                   final PackImage image => image,

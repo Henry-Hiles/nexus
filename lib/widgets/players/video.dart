@@ -35,7 +35,11 @@ class const VideoPlayer(
         PlayerConfiguration(
           aspectRatio: aspectRatio,
           fit: .contain,
-          autoDetectFullscreenDeviceOrientation: true,
+          // Follow the system's rotation setting rather than locking to the
+          // video's orientation, so users can rotate freely while watching
+          autoDetectFullscreenAspectRatio: true,
+          deviceOrientationsOnFullScreen: const [],
+          deviceOrientationsAfterFullScreen: const [],
           routePageBuilder:
               (context, animation, secondaryAnimation, provider) => HookBuilder(
                 builder: (context) {
