@@ -121,7 +121,7 @@ final class const SearchDrawer(
                               jumpToEvent(rowId);
                             },
                             child: Padding(
-                              padding: .symmetric(vertical: 4),
+                              padding: .symmetric(vertical: 4, horizontal: 4),
                               child: IgnorePointer(
                                 child: EventRenderer(
                                   rowId,

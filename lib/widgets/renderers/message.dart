@@ -38,6 +38,10 @@ class const MessageRenderer(
   final VoidCallback? onTapThread,
   final bool textOnly = false,
   final bool isGrouped = false,
+
+  /// Whether grouped messages show when they were sent, which they otherwise
+  /// only do on hover.
+  final bool showTime = false,
   final int? maxLines,
   super.key,
 }) extends HookConsumerWidget {
@@ -173,12 +177,11 @@ class const MessageRenderer(
       children: [
         if (!textOnly)
           if (isGrouped)
-            // Shows when the message was sent on hover, as grouped messages
-            // have no header
+            // When the message was sent, as grouped messages have no header
             SizedBox(
               width: 40,
               child: Visibility.maintain(
-                visible: hovered.value,
+                visible: hovered.value || showTime,
                 child: Padding(
                   padding: .only(top: 14),
                   child: Tooltip(
@@ -213,7 +216,7 @@ class const MessageRenderer(
                   ],
                 ),
               Card(
-                margin: textOnly ? .zero : .only(bottom: 4),
+                margin: .zero,
                 color: textOnly
                     ? Colors.transparent
                     : ref.watch(

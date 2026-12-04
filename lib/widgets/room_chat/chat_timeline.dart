@@ -24,24 +24,28 @@ class const ChatTimeline({
     int eventRowId,
     int? previousEventRowId, {
     required Key key,
-  }) => HighlightWrapper(
-    // To work around an AWFUL SuperSliverList bug
-    ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 0.01),
-      child: EventRenderer(
-        eventRowId,
-        previousEventRowId: previousEventRowId,
-        roomId: chat.roomId,
-        jumpToEvent: jumpToEvent,
-        onOpenThread: onOpenThread,
-        getEventOptions: getEventOptions,
-        onSwipe: onSwipe == null ? null : () => onSwipe!(eventRowId),
-        readReceiptsChat: chat,
-        threadRoot: chat.threadRoot,
-      ),
-    ),
+  }) => Padding(
     key: key,
-    isHighlighted: scroll.highlightedEvent == eventRowId,
+    // Spacing at the edges, outside events' focus highlight
+    padding: .symmetric(horizontal: 4),
+    child: HighlightWrapper(
+      // To work around an AWFUL SuperSliverList bug
+      ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 0.01),
+        child: EventRenderer(
+          eventRowId,
+          previousEventRowId: previousEventRowId,
+          roomId: chat.roomId,
+          jumpToEvent: jumpToEvent,
+          onOpenThread: onOpenThread,
+          getEventOptions: getEventOptions,
+          onSwipe: onSwipe == null ? null : () => onSwipe!(eventRowId),
+          readReceiptsChat: chat,
+          threadRoot: chat.threadRoot,
+        ),
+      ),
+      isHighlighted: scroll.highlightedEvent == eventRowId,
+    ),
   );
 
   @override

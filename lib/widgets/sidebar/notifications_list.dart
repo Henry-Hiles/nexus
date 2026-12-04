@@ -170,8 +170,14 @@ class const NotificationsList({super.key})
 
                                     await ref.focusRoom(roomId, rowId);
                                   },
-                                  child: IgnorePointer(
-                                    child: EventRenderer(rowId, roomId: roomId),
+                                  child: Padding(
+                                    padding: .symmetric(horizontal: 4),
+                                    child: IgnorePointer(
+                                      child: EventRenderer(
+                                        rowId,
+                                        roomId: roomId,
+                                      ),
+                                    ),
                                   ),
                                 ),
                                 isHighlighted: isHighlighted,

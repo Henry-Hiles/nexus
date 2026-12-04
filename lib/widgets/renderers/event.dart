@@ -82,6 +82,7 @@ class const EventRenderer(
     final colorScheme = theme.colorScheme;
     final focusNode = useFocusNode();
     useListenable(focusNode);
+    final pointerDown = useRef<(Offset, Duration)?>(null);
     final senderRecognizer = useTapRecognizer();
 
     final (event, previousEvent) = ref.watch(
@@ -212,6 +213,7 @@ class const EventRenderer(
                 ? null
                 : () => onOpenThread!(event.eventId),
             isGrouped: isGrouped,
+            showTime: focusNode.hasPrimaryFocus,
             maxLines: maxLines,
             textOnly: textOnly,
           )
@@ -585,51 +587,88 @@ class const EventRenderer(
           if (textOnly)
             child
           else ...[
-            Builder(
-              builder: (context) => FocusableActionDetector(
-                focusNode: focusNode,
-                actions: contextMenuCallback == null
-                    ? null
-                    : {
-                        ActivateIntent: CallbackAction(
-                          onInvoke: (_) {
-                            final renderBox =
-                                context.findRenderObject() as RenderBox;
-                            final topLeft = renderBox.localToGlobal(
-                              Offset.zero,
-                            );
-                            context.showAdaptiveMenu(
-                              getEventOptions!(event).toList(),
-                              globalPosition: topLeft,
-                            );
-                            return null;
-                          },
-                        ),
+            // Spacing between groups is outside the highlight, so it's even
+            Padding(
+              padding: .only(top: isGrouped ? 0 : 4),
+              child: Builder(
+                builder: (context) => FocusableActionDetector(
+                  focusNode: focusNode,
+                  actions: contextMenuCallback == null
+                      ? null
+                      : {
+                          ActivateIntent: CallbackAction(
+                            onInvoke: (_) {
+                              final renderBox =
+                                  context.findRenderObject() as RenderBox;
+                              final topLeft = renderBox.localToGlobal(
+                                Offset.zero,
+                              );
+                              context.showAdaptiveMenu(
+                                getEventOptions!(event).toList(),
+                                globalPosition: topLeft,
+                              );
+                              return null;
+                            },
+                          ),
+                        },
+                  child: Container(
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      // Rounds every corner, as HighlightWrapper's clip only
+                      // reaches the ones at the row's edges
+                      borderRadius: .circular(12),
+                      color: focusNode.hasPrimaryFocus
+                          ? theme.colorScheme.surfaceContainerHighest
+                          : null,
+                    ),
+                    // Tapping focuses the event, e.g. showing when grouped
+                    // messages were sent. A Listener, unlike a GestureDetector,
+                    // sees taps without taking them from links, media and the
+                    // like.
+                    child: Listener(
+                      behavior: .translucent,
+                      onPointerDown: (pointer) => pointerDown.value = (
+                        pointer.position,
+                        pointer.timeStamp,
+                      ),
+                      onPointerUp: (pointer) {
+                        if (pointerDown.value
+                            case (final position, final timeStamp)
+                            when (pointer.position - position).distance <
+                                    kTouchSlop &&
+                                pointer.timeStamp - timeStamp <
+                                    kLongPressTimeout) {
+                          focusNode.hasPrimaryFocus
+                              ? focusNode.unfocus()
+                              : focusNode.requestFocus();
+                        }
+                        pointerDown.value = null;
                       },
-                child: Container(
-                  decoration: BoxDecoration(
-                    color: focusNode.hasPrimaryFocus
-                        ? theme.colorScheme.surfaceContainerHighest
-                        : null,
-                  ),
-                  child: GestureDetector(
-                    onSecondaryTapUp: contextMenuCallback,
-                    onLongPressStart: contextMenuCallback,
-                    child: SwipeToReply(
-                      onSwipe: onSwipe,
-                      Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 8)
-                            .copyWith(top: isGrouped ? 0 : 8),
-                        child: Wrap(
-                          verticalDirection: .up,
-                          spacing: 6,
-                          crossAxisAlignment: .center,
-                          children: [
-                            child,
-                            if (child is! MessageRenderer &&
-                                child is! GenericEventRenderer)
-                              Timestamp(event.timestamp),
-                          ],
+                      onPointerCancel: (_) => pointerDown.value = null,
+                      child: GestureDetector(
+                        onSecondaryTapUp: contextMenuCallback,
+                        onLongPressStart: contextMenuCallback,
+                        child: SwipeToReply(
+                          onSwipe: onSwipe,
+                          Padding(
+                            // Even on every side, so the highlight's centered. Lists
+                            // add more space at their edges.
+                            padding: .symmetric(
+                              horizontal: 4,
+                              vertical: child is MessageRenderer ? 4 : 0,
+                            ),
+                            child: Wrap(
+                              verticalDirection: .up,
+                              spacing: 6,
+                              crossAxisAlignment: .center,
+                              children: [
+                                child,
+                                if (child is! MessageRenderer &&
+                                    child is! GenericEventRenderer)
+                                  Timestamp(event.timestamp),
+                              ],
+                            ),
+                          ),
                         ),
                       ),
                     ),
