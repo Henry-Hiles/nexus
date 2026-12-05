@@ -5,7 +5,8 @@ import "package:nexus/helpers/extensions/focus_room.dart";
 import "package:nexus/models/composer_params.dart";
 
 extension ShareToRoom on MutationTarget {
-  /// Opens [roomId], adding [text] to its composer draft as a new message.
+  /// Opens [roomId], adding [text], formatted like an edit source, to its
+  /// composer draft as a new message.
   ///
   /// Returns the room's composer, so an attachment can be added to it.
   Future<ComposerParams> shareToRoom(String roomId, {String text = ""}) async {
@@ -19,16 +20,7 @@ extension ShareToRoom on MutationTarget {
       container.read(draftProvider.notifier).dismiss();
     }
 
-    if (text.isNotEmpty) {
-      container
-          .read(draftProvider.notifier)
-          .update(
-            (draft) => draft.copyWith(
-              text: draft.text.isEmpty ? text : "${draft.text}\n$text",
-              textReplacements: draft.textReplacements + 1,
-            ),
-          );
-    }
+    if (text.isNotEmpty) container.read(draftProvider.notifier).append(text);
 
     return composer;
   }

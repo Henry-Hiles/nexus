@@ -12,6 +12,7 @@ import "package:nexus/controllers/recent_emoji.dart";
 import "package:nexus/controllers/rooms.dart";
 import "package:nexus/controllers/room_chat.dart";
 import "package:nexus/controllers/via.dart";
+import "package:nexus/helpers/extensions/edit_source.dart";
 import "package:nexus/helpers/extensions/event_id_is_fake.dart";
 import "package:nexus/helpers/extensions/with_latest_edit.dart";
 import "package:nexus/helpers/extensions/get_filename.dart";
@@ -256,12 +257,12 @@ extension BuildEventOptions on Event {
               onPick: (targetRoomId) async {
                 // Forwards the latest edit as a draft, so it can be changed
                 // before sending
-                final content =
-                    (ref
-                                .read(RoomsController.provider)[roomId]
-                                ?.withLatestEdit(rowId) ??
-                            this)
-                        .content;
+                final latest =
+                    ref
+                        .read(RoomsController.provider)[roomId]
+                        ?.withLatestEdit(rowId) ??
+                    this;
+                final content = latest.content;
                 if (content is! MessageContent) return;
 
                 final container = ProviderScope.containerOf(context);
@@ -269,7 +270,7 @@ extension BuildEventOptions on Event {
 
                 final composer = await container.shareToRoom(
                   targetRoomId,
-                  text: content.caption ?? "",
+                  text: latest.editSource,
                 );
 
                 if (content.isMedia) {

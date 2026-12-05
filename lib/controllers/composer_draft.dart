@@ -80,6 +80,24 @@ class ComposerDraftController(final ComposerParams composer)
     _botCommand.clear();
   }
 
+  /// Adds [source], formatted like an edit source, to the end of the draft,
+  /// turning its text commands, mentions and custom emoji back into the
+  /// composer's own.
+  void append(String source) {
+    final (:commands, :text) = TextCommand.parse(source);
+    final tagged = _restoreTags(text);
+
+    state = state.copyWith(
+      text: state.text.isEmpty ? tagged.text : "${state.text}\n${tagged.text}",
+      tags: state.tags.addAll(tagged.tags).toISet().toIList(),
+      textCommands: commands.fold(
+        state.textCommands,
+        (all, command) => command.addTo(all),
+      ),
+      textReplacements: state.textReplacements + 1,
+    );
+  }
+
   static final _tagPattern = RegExp(
     r"\[@[^\]]*\]\(matrix:u/([^)\s]+)\)"
     r"|\[#[^\]]*\]\(matrix:roomid/([^)?\s]+)[^)\s]*\)"
