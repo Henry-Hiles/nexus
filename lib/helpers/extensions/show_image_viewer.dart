@@ -1,3 +1,4 @@
+import "package:flutter_hooks/flutter_hooks.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:m3e_buttons/m3e_buttons.dart";
 import "package:material_ui/material_ui.dart";
@@ -8,7 +9,7 @@ import "package:nexus/models/requests/download_media.dart";
 import "package:nexus/widgets/common/error_dialog.dart";
 
 extension ShowImageViewer on BuildContext {
-  /// Shows the image from [request] fullscreen, zoomable.
+  /// Shows the image from [request] fullscreen, zoomable. Tapping the image toggles the controls.
   ///
   /// The download button suggests [downloadFilename], falling back to the media ID.
   void showImageViewer(
@@ -18,65 +19,87 @@ extension ShowImageViewer on BuildContext {
     int? size,
   }) => showDialog(
     context: this,
-    builder: (context) => SafeArea(
-      child: Stack(
-        children: [
-          Positioned.fill(
-            child: GestureDetector(
-              onTap: Navigator.of(context).pop,
-              child: InteractiveViewer(
-                maxScale: 10,
-                child: Image(
-                  errorBuilder: (_, error, stackTrace) => ErrorDialog(
-                    "Loading failed for ${request.mxc}\nError: $error",
-                    stackTrace,
-                  ),
-                  image: MxcImage(ref, request),
-                ),
-              ),
-            ),
-          ),
-          if (size != null)
-            Align(
-              alignment: .topLeft,
-              child: Padding(
-                padding: .all(32),
-                child: Card(
-                  margin: .zero,
-                  child: Padding(
-                    padding: .symmetric(horizontal: 12, vertical: 8),
-                    child: Text(size.sizeAsString),
-                  ),
-                ),
-              ),
-            ),
-          Align(
-            alignment: .topRight,
-            child: Padding(
-              padding: .all(32),
-              child: Row(
-                mainAxisSize: .min,
-                spacing: 8,
-                children: [
-                  M3EButton(
-                    onPressed: () => context.saveAttachment(
-                      ref,
-                      request.mxc,
-                      encrypted: request.encrypted,
-                      filename: downloadFilename,
+    builder: (context) => HookBuilder(
+      builder: (context) {
+        final controlsShown = useState(true);
+
+        return SafeArea(
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: GestureDetector(
+                  onTap: () => controlsShown.value = !controlsShown.value,
+                  child: InteractiveViewer(
+                    maxScale: 10,
+                    child: Image(
+                      errorBuilder: (_, error, stackTrace) => ErrorDialog(
+                        "Loading failed for ${request.mxc}\nError: $error",
+                        stackTrace,
+                      ),
+                      image: MxcImage(ref, request),
                     ),
-                    child: Icon(Icons.download),
                   ),
-                  M3EButton(
-                    onPressed: Navigator.of(context).pop,
-                    child: Icon(Icons.close),
-                  ),
-                ],
+                ),
               ),
-            ),
+              Positioned.fill(
+                child: IgnorePointer(
+                  ignoring: !controlsShown.value,
+                  child: AnimatedOpacity(
+                    opacity: controlsShown.value ? 1 : 0,
+                    duration: Durations.short4,
+                    child: Stack(
+                      children: [
+                        if (size != null)
+                          Align(
+                            alignment: .topLeft,
+                            child: Padding(
+                              padding: .all(32),
+                              child: Card(
+                                margin: .zero,
+                                child: Padding(
+                                  padding: .symmetric(
+                                    horizontal: 12,
+                                    vertical: 8,
+                                  ),
+                                  child: Text(size.sizeAsString),
+                                ),
+                              ),
+                            ),
+                          ),
+                        Align(
+                          alignment: .topRight,
+                          child: Padding(
+                            padding: .all(32),
+                            child: Row(
+                              mainAxisSize: .min,
+                              spacing: 8,
+                              children: [
+                                M3EButton(
+                                  onPressed: () => context.saveAttachment(
+                                    ref,
+                                    request.mxc,
+                                    encrypted: request.encrypted,
+                                    filename: downloadFilename,
+                                  ),
+                                  child: Icon(Icons.download),
+                                ),
+                                M3EButton(
+                                  onPressed: Navigator.of(context).pop,
+                                  child: Icon(Icons.close),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
+        );
+      },
     ),
   );
 }
