@@ -162,7 +162,11 @@ class const Composer(
     );
 
     final triggerCharacter = useState("");
-    final shouldMention = useState(true);
+    final shouldMention = ref.watch(
+      SettingsController.provider.select(
+        (settings) => settings.value?.mentionOnReply ?? true,
+      ),
+    );
     final query = useState("");
     final canSendStickers =
         ref.watch(
@@ -394,11 +398,11 @@ class const Composer(
         }
 
         if (sticker case (final shortcode, final image)?) {
-          onSendSticker(shortcode, image, shouldMention: shouldMention.value);
+          onSendSticker(shortcode, image, shouldMention: shouldMention);
         } else if (poll case final draft?) {
-          onSendPoll(draft, shouldMention: shouldMention.value);
+          onSendPoll(draft, shouldMention: shouldMention);
         } else if (location case final draft?) {
-          onSendLocation(draft, shouldMention: shouldMention.value);
+          onSendLocation(draft, shouldMention: shouldMention);
         } else if (botCommand != null) {
           onSendBotCommand(botCommand);
         }
@@ -464,7 +468,7 @@ class const Composer(
 
       onSend(
         "${TextCommand.prefixOf(textCommands)}${controller.formattedText}",
-        shouldMention: shouldMention.value,
+        shouldMention: shouldMention,
         tags: .new(controller.tags),
       );
 
@@ -578,9 +582,19 @@ class const Composer(
                 children: [
                   RelationPreview(
                     relatedEvent,
-                    shouldMention: shouldMention.value,
-                    toggleShouldMention: () =>
-                        shouldMention.value = !shouldMention.value,
+                    shouldMention: shouldMention,
+                    toggleShouldMention: () => ref
+                        .read(SettingsController.provider.future)
+                        .then(
+                          (settings) => ref
+                              .read(SettingsController.provider.notifier)
+                              .set(
+                                settings.copyWith(
+                                  mentionOnReply: !shouldMention,
+                                ),
+                              ),
+                        )
+                        .onError(showError),
                     relationType: relationType,
                     onDismiss: dismiss,
                   ),

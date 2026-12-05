@@ -17,6 +17,7 @@ class const Settings({
   final bool showAllInHome = false,
   final bool showMinimizeButton = false,
   final bool swipeToReply = false,
+  final bool mentionOnReply = true,
   final bool hideMembershipEvents = false,
   final bool showHiddenEvents = false,
   @JsonKey(unknownEnumValue: RoomOrder.unreadFirst)
