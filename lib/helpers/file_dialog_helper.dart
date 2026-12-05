@@ -63,6 +63,14 @@ class FileDialogHelper(final Ref ref) {
   /// Lets the user pick a file, or only images if [images] is true. Returns
   /// null if the user cancelled.
   Future<XFile?> pickFile({bool images = false}) async {
+    // FlutterFileDialog is better but only supports Android/iOS
+    if ((Platform.isAndroid || Platform.isIOS) && !images) {
+      return switch (await FlutterFileDialog.pickFile()) {
+        final path? => .new(path),
+        null => null,
+      };
+    }
+
     if (!Platform.isLinux) {
       return images
           ? ref.read(ImagePickerController.provider).pickImage(source: .gallery)
