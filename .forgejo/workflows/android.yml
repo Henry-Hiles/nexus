@@ -8,7 +8,7 @@ on:
 
 jobs:
     build-apk:
-        runs-on: ubuntu-latest
+        runs-on: ["large-mem", "debian-13-x86_64"]
 
         steps:
             - name: Checkout repository
@@ -32,8 +32,9 @@ jobs:
             - name: Set up Android SDK
               run: |
                   ndk=$(nix develop --command printenv ANDROID_NDK_HOME)
-                  sudo mkdir -p /opt/android-sdk/ndk
-                  sudo chown -R "$USER" /opt/android-sdk
+                  sudo=$([ "$(id -u)" -eq 0 ] || echo sudo)
+                  $sudo mkdir -p /opt/android-sdk/ndk
+                  $sudo chown -R "$(id -u)" /opt/android-sdk
                   for entry in "${ndk%/ndk/*}"/*; do
                       [[ $entry == */ndk ]] || ln -s "$entry" /opt/android-sdk/
                   done
@@ -56,7 +57,7 @@ jobs:
                   KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
 
             - name: Upload installer artifact
-              uses: actions/upload-artifact@v6
+              uses: https://code.forgejo.org/forgejo/upload-artifact@v4
               with:
                   name: APK
                   path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk

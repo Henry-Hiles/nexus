@@ -18,7 +18,7 @@ If you want to try out Nexus, download the [latest release](https://git.federate
 
 For the newest changes, grab one of the following nightly artifacts, built by CI from the latest commit on `main`.
 
-- [Android APK](https://nightly.link/Henry-Hiles/nexus/workflows/android/main/APK.zip)
+- [Android APK](https://git.federated.nexus/nexus/nexus/actions?workflow=android.yml)
 - [Unsigned iOS IPA](https://nightly.link/Henry-Hiles/nexus/workflows/ios/main/Nexus.ipa.zip)
 - [Unsigned MacOS DMG](https://nightly.link/Henry-Hiles/nexus/workflows/macos/main/nexus.dmg.zip)
 - [Windows EXE](https://nightly.link/Henry-Hiles/nexus/workflows/windows/main/windows-installer.zip)
