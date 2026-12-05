@@ -12,11 +12,16 @@ import "package:nexus/controllers/rooms.dart";
 import "package:nexus/controllers/room_chat.dart";
 import "package:nexus/controllers/via.dart";
 import "package:nexus/helpers/extensions/event_id_is_fake.dart";
+import "package:nexus/helpers/extensions/with_latest_edit.dart";
+import "package:nexus/helpers/extensions/with_progress_snackbar.dart";
+import "package:nexus/models/content/content.dart";
 import "package:nexus/models/content/message.dart";
+import "package:nexus/models/content/sticker.dart";
 import "package:nexus/models/event.dart";
 import "package:nexus/models/relation_type.dart";
 import "package:nexus/widgets/emoji/emoji_picker.dart";
 import "package:nexus/widgets/emoji/mxc_emoji.dart";
+import "package:nexus/widgets/rooms/room_picker_sheet.dart";
 import "package:nexus/main.dart";
 
 extension BuildEventOptions on Event {
@@ -232,6 +237,49 @@ extension BuildEventOptions on Event {
           child: ListTile(
             leading: const Icon(Icons.push_pin),
             title: Text(isPinned ? "Unpin Event" : "Pin Event"),
+          ),
+        ),
+
+      if (switch (content) {
+        TextMessageContent(botCommand: _?) || UnknownMessageContent() => false,
+        MessageContent() || StickerContent() => true,
+        _ => false,
+      })
+        PopupMenuItem(
+          onTap: () => context.showAdaptiveSheet(
+            (sheetContext) => RoomPickerSheet(
+              title: const Text("Forward To"),
+              onPick: (targetRoomId) async {
+                Navigator.of(sheetContext).pop();
+
+                // Forwards the latest edit, without the reply or mentions
+                final latest =
+                    ref
+                        .read(RoomsController.provider)[roomId]
+                        ?.withLatestEdit(rowId) ??
+                    this;
+
+                await context.withProgressSnackbar(
+                  "Forwarding...",
+                  () => ref
+                      .read(ClientController.provider.notifier)
+                      .sendEvent(
+                        .new(
+                          roomId: targetRoomId,
+                          type: switch (latest.content) {
+                            StickerContent() => EventType.sticker.type,
+                            _ => EventType.message.type,
+                          },
+                          content: latest.content,
+                        ),
+                      ),
+                );
+              },
+            ),
+          ),
+          child: const ListTile(
+            leading: Icon(Icons.forward),
+            title: Text("Forward"),
           ),
         ),
 

@@ -1,45 +1,18 @@
 import "package:better_share_handler/better_share_handler.dart";
-import "package:collection/collection.dart";
-import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:file_selector/file_selector.dart";
-import "package:flutter_hooks/flutter_hooks.dart";
 import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:material_ui/material_ui.dart";
-import "package:material_adaptive_sheets/material_adaptive_sheets.dart";
 import "package:nexus/controllers/attachment.dart";
 import "package:nexus/controllers/composer_draft.dart";
 import "package:nexus/controllers/sidebar_page.dart";
-import "package:nexus/controllers/spaces.dart";
 import "package:nexus/helpers/extensions/focus_room.dart";
-import "package:nexus/helpers/extensions/get_all_child_rooms.dart";
-import "package:nexus/helpers/extensions/weighted_search.dart";
-import "package:nexus/main.dart";
 import "package:nexus/models/composer_params.dart";
-import "package:nexus/widgets/avatars/avatar_or_hash.dart";
+import "package:nexus/widgets/rooms/room_picker_sheet.dart";
 
 class const ShareSheet(final SharedMedia media, {super.key})
-    extends HookConsumerWidget {
+    extends StatelessWidget {
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final controller = useTextEditingController();
-    final query = useValueListenable(controller).text;
-    final spaces = ref.watch(SpacesController.provider).value ?? const .empty();
-
-    final rooms =
-        IMap.fromEntries(
-              spaces
-                  .expand((space) => space.allChildRooms)
-                  .map((room) => room.metadata)
-                  .nonNulls
-                  .map((room) => MapEntry(room.id, room)),
-            ).values
-            .sortedBy((room) => room.sortingTimestamp)
-            .reversed
-            .search(
-              query,
-              (room) => [(room.name, 2), (room.canonicalAlias, 1)],
-            );
-
+  Widget build(BuildContext context) {
     final text = media.content ?? "";
     // The composer takes one attachment
     final file = media.attachments?.nonNulls.firstOrNull;
@@ -80,48 +53,13 @@ class const ShareSheet(final SharedMedia media, {super.key})
       }
     }
 
-    return SheetLayout(
+    return RoomPickerSheet(
       title: Text(switch ((file, text.isNotEmpty)) {
         (_?, _) => "Share File",
         (null, true) => "Share Text",
         (null, false) => "Share",
       }),
-      actions: [
-        TextButton(onPressed: Navigator.of(context).pop, child: Text("Cancel")),
-      ],
-      children: [
-        TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: .new(
-            hintText: "Search rooms",
-            prefixIcon: Icon(Icons.search),
-          ),
-        ),
-        if (rooms.isEmpty)
-          Text("No rooms found")
-        else
-          Column(
-            children: rooms
-                .map(
-                  (room) => ListTile(
-                    leading: AvatarOrHash(
-                      room.avatar,
-                      room.name ?? "Unnamed Room",
-                      fallback: room.dmUserId == null
-                          ? Icon(Icons.numbers)
-                          : null,
-                    ),
-                    title: Text(
-                      room.name ?? "Unnamed Room",
-                      overflow: .ellipsis,
-                    ),
-                    onTap: () => shareTo(room.id).onError(showError),
-                  ),
-                )
-                .toList(),
-          ),
-      ],
+      onPick: shareTo,
     );
   }
 }
