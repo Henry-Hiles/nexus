@@ -6,6 +6,9 @@ on:
         tags: ["*"]
     workflow_dispatch:
 
+# Lets the nightly upload authenticate through an authorized integration, rather than a long-lived token
+enable-openid-connect: true
+
 jobs:
     build-apk:
         runs-on: ["large-mem", "debian-13-x86_64"]
@@ -61,3 +64,16 @@ jobs:
               with:
                   name: APK
                   path: build/app/outputs/flutter-apk/app-arm64-v8a-release.apk
+
+            - name: Publish nightly APK
+              if: github.ref == 'refs/heads/main'
+              run: |
+                  token=$(curl -sS --fail -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+                      "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=$AUDIENCE" | sed -n 's/.*"value":"\([^"]*\)".*/\1/p')
+                  echo "::add-mask::$token"
+                  url="$GITHUB_SERVER_URL/api/packages/$GITHUB_REPOSITORY_OWNER/generic/nexus/nightly/nexus-arm64.apk"
+                  curl -sS -X DELETE -H "Authorization: bearer $token" "$url"
+                  curl -sS --fail-with-body -X PUT -H "Authorization: bearer $token" \
+                      --upload-file build/app/outputs/flutter-apk/app-arm64-v8a-release.apk "$url"
+              env:
+                  AUDIENCE: u:1:0116e3ec-58b5-443f-81f7-6f23582fbd21
