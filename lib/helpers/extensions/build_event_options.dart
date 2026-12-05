@@ -4,6 +4,7 @@ import "package:flutter/services.dart";
 import "package:flutter_hooks/flutter_hooks.dart";
 import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:material_adaptive_sheets/material_adaptive_sheets.dart";
+import "package:nexus/controllers/attachment.dart";
 import "package:nexus/controllers/client.dart";
 import "package:nexus/controllers/pinned_ids.dart";
 import "package:nexus/controllers/power_level.dart";
@@ -13,10 +14,10 @@ import "package:nexus/controllers/room_chat.dart";
 import "package:nexus/controllers/via.dart";
 import "package:nexus/helpers/extensions/event_id_is_fake.dart";
 import "package:nexus/helpers/extensions/with_latest_edit.dart";
-import "package:nexus/helpers/extensions/with_progress_snackbar.dart";
-import "package:nexus/models/content/content.dart";
+import "package:nexus/helpers/extensions/get_filename.dart";
+import "package:nexus/helpers/extensions/is_media.dart";
+import "package:nexus/helpers/extensions/share_to_room.dart";
 import "package:nexus/models/content/message.dart";
-import "package:nexus/models/content/sticker.dart";
 import "package:nexus/models/event.dart";
 import "package:nexus/models/relation_type.dart";
 import "package:nexus/widgets/emoji/emoji_picker.dart";
@@ -241,8 +242,11 @@ extension BuildEventOptions on Event {
         ),
 
       if (switch (content) {
-        TextMessageContent(botCommand: _?) || UnknownMessageContent() => false,
-        MessageContent() || StickerContent() => true,
+        TextMessageContent(botCommand: _?) => false,
+        TextMessageContent() ||
+        NoticeMessageContent() ||
+        EmoteMessageContent() => true,
+        final MessageContent content => content.isMedia,
         _ => false,
       })
         PopupMenuItem(
@@ -250,30 +254,34 @@ extension BuildEventOptions on Event {
             (sheetContext) => RoomPickerSheet(
               title: const Text("Forward To"),
               onPick: (targetRoomId) async {
-                Navigator.of(sheetContext).pop();
+                // Forwards the latest edit as a draft, so it can be changed
+                // before sending
+                final content =
+                    (ref
+                                .read(RoomsController.provider)[roomId]
+                                ?.withLatestEdit(rowId) ??
+                            this)
+                        .content;
+                if (content is! MessageContent) return;
 
-                // Forwards the latest edit, without the reply or mentions
-                final latest =
-                    ref
-                        .read(RoomsController.provider)[roomId]
-                        ?.withLatestEdit(rowId) ??
-                    this;
+                final container = ProviderScope.containerOf(context);
+                Navigator.of(sheetContext).popUntil((route) => route.isFirst);
 
-                await context.withProgressSnackbar(
-                  "Forwarding...",
-                  () => ref
-                      .read(ClientController.provider.notifier)
-                      .sendEvent(
-                        .new(
-                          roomId: targetRoomId,
-                          type: switch (latest.content) {
-                            StickerContent() => EventType.sticker.type,
-                            _ => EventType.message.type,
-                          },
-                          content: latest.content,
-                        ),
-                      ),
+                final composer = await container.shareToRoom(
+                  targetRoomId,
+                  text: content.caption ?? "",
                 );
+
+                if (content.isMedia) {
+                  container
+                      .read(
+                        AttachmentController.provider((
+                          composer: composer,
+                          editingRowId: null,
+                        )).notifier,
+                      )
+                      .set((content.displayFilename ?? "Attachment", content));
+                }
               },
             ),
           ),
