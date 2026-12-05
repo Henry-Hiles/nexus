@@ -7,7 +7,7 @@ part "tombstone.g.dart";
 @JsonSerializable()
 class const TombstoneContent({
   final String body = "",
-  required final String replacementRoom,
+  final String? replacementRoom,
 }) extends Content with _$TombstoneContent {
   @override
   Map<String, Object?> toJson() => _$TombstoneContentToJson(this);

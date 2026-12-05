@@ -37,7 +37,7 @@ class const TombstoneBanner(final Event tombstone, {super.key})
               ],
             ),
           ),
-          if (content case TombstoneContent(:final replacementRoom))
+          if (content case TombstoneContent(:final replacementRoom?))
             FilledButton.icon(
               onPressed: () => ref
                   .openLinkInfo(context, (

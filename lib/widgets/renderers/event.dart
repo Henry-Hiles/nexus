@@ -259,7 +259,8 @@ class const EventRenderer(
               details: [
                 if (body.isNotEmpty)
                   Text(body, style: theme.textTheme.labelMedium),
-                roomLink("Go to new room", replacementRoom),
+                if (replacementRoom != null)
+                  roomLink("Go to new room", replacementRoom),
               ],
             ),
             PollEndContent() => switch (event.relatesTo) {
