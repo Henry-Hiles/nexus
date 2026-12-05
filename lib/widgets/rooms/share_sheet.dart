@@ -1,5 +1,4 @@
 import "package:better_share_handler/better_share_handler.dart";
-import "package:file_selector/file_selector.dart";
 import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:nexus/controllers/attachment.dart";
@@ -33,7 +32,7 @@ class const ShareSheet(final SharedMedia media, {super.key})
                   editingRowId: null,
                 )).notifier,
               )
-              .add(XFile(file.path));
+              .add(.new(file.path));
         }
       },
     );

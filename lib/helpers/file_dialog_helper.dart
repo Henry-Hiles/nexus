@@ -83,7 +83,7 @@ class FileDialogHelper(final Ref ref) {
           .first;
 
       return switch (result.uris.firstOrNull) {
-        final uri? => XFile(Uri.parse(uri).toFilePath()),
+        final uri? => .new(Uri.parse(uri).toFilePath()),
         null => null,
       };
     } on XdgPortalRequestCancelledException catch (_) {

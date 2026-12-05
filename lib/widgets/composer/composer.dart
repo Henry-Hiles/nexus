@@ -276,7 +276,7 @@ class const Composer(
       if (files.firstOrNull case final path?) {
         ref
             .read(attachmentProvider.notifier)
-            .add(XFile(path))
+            .add(.new(path))
             .onError(showError);
         return true;
       }
