@@ -6,6 +6,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   app_links_linux
   audioplayers_linux
   better_player_linux
+  desktop_drop
   dynamic_color
   file_selector_linux
   location

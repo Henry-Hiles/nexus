@@ -112,6 +112,7 @@ dependencies:
     better_player: 1.39.0
     audioplayers: 6.8.1
     better_share_handler: 1.1.1
+    desktop_drop: 0.8.4
 dev_dependencies:
     flutter_test:
         sdk: flutter
