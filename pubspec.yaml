@@ -16,14 +16,15 @@ flutter:
     uses-material-design: true
 
 environment:
-    sdk: 3.13.3
-    flutter: 3.47.4
+    sdk: 3.14.0
+    flutter: 3.50.1
 
 dependency_overrides:
     dynamic_color: 2.1.0
     code_assets: 2.2.0 # webcrypto requires ^1.0.0, but works with 2.x
     webcrypto: 0.6.2
-    window_manager: 0.6.0 # unifiedpush_linux requires ^0.6.0, 0.7 has the Dart 3.14 nativeapi fix
+    dbus: 0.8.1 # xdg_desktop_portal requires ^0.7.9, but 0.8 only broke the code generator
+    window_manager: 0.7.2 # unifiedpush_linux requires ^0.6.0, but works with 0.7, which has the Dart 3.14 nativeapi fix
     m3e_design:
         git:
             url: https://github.com/Henry-Hiles/material_3_expressive
@@ -32,16 +33,6 @@ dependency_overrides:
         git:
             url: https://github.com/Henry-Hiles/material_3_expressive
             path: packages/fab_m3e
-    unifiedpush_linux:
-        git:
-            url: https://codeberg.org/Henry-Hiles/flutter-connector
-            ref: quad/nexus
-            path: unifiedpush_linux
-    unifiedpush_platform_interface:
-        git:
-            url: https://codeberg.org/Henry-Hiles/flutter-connector
-            ref: quad/nexus
-            path: unifiedpush_platform_interface
     linkify:
         git:
             url: https://github.com/appelladev/linkify
@@ -55,7 +46,7 @@ dependencies:
     flutter_riverpod: 3.5.0
     hooks_riverpod: 3.5.0
     intl: 0.20.3
-    fast_immutable_collections: 11.2.1
+    fast_immutable_collections: 12.0.2
     path_provider: 2.1.6
     url_launcher: 6.3.3
     freezed_annotation: 3.1.0
@@ -63,10 +54,10 @@ dependencies:
     path: 1.9.1
     dynamic_color: 2.1.0
     collection: 1.19.1
-    window_manager: 0.7.1
+    window_manager: 0.7.2
     color_hash: 1.0.1
     flutter_widget_from_html_core: 0.18.0-beta.1
-    flutter_svg: 2.5.0
+    flutter_svg: 2.5.1
     json_annotation: 4.12.0
     shared_preferences: 2.5.6
     fluttertagger:
@@ -82,7 +73,7 @@ dependencies:
     linkify: 5.0.0
     html: 0.15.7
     flutter_blurhash: 0.9.1
-    super_sliver_list: 0.4.1
+    pusk_list: 0.3.1
     measure_size: 5.0.2
     m3e_buttons: 1.0.4
     m3e_design: 0.2.1
@@ -95,13 +86,13 @@ dependencies:
     package_info_plus: 10.2.2
     app_links: 7.2.2
     file_selector: 1.1.0
-    material_ui: 1.11.1
+    material_ui: 1.12.0
     multi_state_switch: 1.1.0
-    unifiedpush: 6.2.0
-    unifiedpush_storage_shared_preferences: 1.0.0
-    flutter_local_notifications: 23.0.3
+    unifiedpush: 6.2.1
+    unifiedpush_storage_shared_preferences: 1.0.1
+    flutter_local_notifications: 23.0.4
     timezone: 0.11.2
-    material_emoji_picker: 2.0.1+1
+    material_emoji_picker: 2.0.2
     material_adaptive_sheets: 1.0.0
     xdg_desktop_portal:
         git:
@@ -111,14 +102,14 @@ dependencies:
     flutter_file_dialog: 3.3.6
     mime: 2.1.0
     avif_native: 0.2.0
-    flutter_map: 8.3.2
+    flutter_map: 8.4.0
     latlong2: 0.10.1
     location:
         git:
             url: https://github.com/Henry-Hiles/flutterlocation # Adds an option to leave out proprietary Google Play services, unreleased
             ref: feat/optional-play-services
             path: packages/location
-    better_player: 1.38.0
+    better_player: 1.39.0
     audioplayers: 6.8.1
     better_share_handler: 1.1.1
 dev_dependencies:

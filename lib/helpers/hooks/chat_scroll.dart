@@ -4,23 +4,29 @@ import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:flutter_hooks/flutter_hooks.dart";
 import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:nexus/helpers/hooks/pusk_list_controller.dart";
 import "package:nexus/models/direction.dart";
 import "package:nexus/models/room_chat.dart";
+import "package:pusk_list/pusk_list.dart";
 
 typedef JumpToEvent = Future<void> Function(int rowId);
 
 final class ChatScroll({
-  required final IList<int> historyRows,
-  required final IList<int> liveRows,
-  required final GlobalKey centerKey,
+  /// Event row IDs, newest first
+  required final IList<int> rows,
+  required final PuskListController listController,
   required final ScrollController scrollController,
+
+  /// Whether new events should be shown when at the bottom, rather than
+  /// keeping the current ones in place. Off while viewing history, so
+  /// loading newer events doesn't skip past them.
+  required final bool stickToBottom,
 
   required final bool atBottom,
   required final int? highlightedEvent,
 
   required final JumpToEvent jumpToEvent,
   required final Future<void> Function() jumpToBottom,
-  required final GlobalKey Function(int eventRowId) keyFor,
 }) {
   factory use({
     required AsyncValue<RoomChat?> controllerData,
@@ -28,87 +34,45 @@ final class ChatScroll({
     required Future<void> Function() markRead,
     required ValueNotifier<int?> contextualEvent,
   }) {
-    final anchorId = useState<int?>(null);
     final atBottom = useState(true);
-    final pendingJump = useState<int?>(null);
     final highlightedEvent = useState<int?>(null);
     final hookContext = useContext();
+
+    final scrollController = useScrollController();
+    final listController = usePuskListController();
+
+    final timeline = controllerData.value?.timeline;
+    final rows = useMemoized(
+      () => timeline?.reversed.toIList() ?? const IList<int>.empty(),
+      [timeline],
+    );
+
+    // A jump to an event that isn't loaded yet, done once it is. Opening the
+    // chat at an event starts with one.
+    final pendingJump = useState<int?>(contextualEvent.value);
     final pendingJumpDone = useRef<Completer<void>?>(null);
     void finishPendingJump() {
       pendingJumpDone.value?.complete();
       pendingJumpDone.value = null;
     }
 
-    final scrollController = useScrollController();
-    final centerKey = useMemoized(GlobalKey.new);
-
-    final itemKeys = useMemoized(() => <int, GlobalKey>{}, []);
-    GlobalKey keyFor(int eventRowId) =>
-        itemKeys.putIfAbsent(eventRowId, GlobalKey.new);
-
-    useEffect(() {
-      if (anchorId.value == null) {
-        if (controllerData case AsyncData(:final value?)
-            when value.timeline.isNotEmpty) {
-          anchorId.value = value.timeline.contains(contextualEvent.value)
-              ? contextualEvent.value
-              : value.timeline.last;
-        }
-      }
-
-      return null;
-    }, [controllerData, contextualEvent.value]);
-
     useEffect(() {
       final rowId = pendingJump.value;
-      if (rowId == null || anchorId.value != rowId) return null;
-      pendingJump.value = null;
+      if (rowId == null || !rows.contains(rowId)) return null;
 
-      WidgetsBinding.instance.addPostFrameCallback((_) async {
-        if (!scrollController.hasClients) return finishPendingJump();
+      // Once the list is built with the event
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!hookContext.mounted || pendingJump.value != rowId) return;
+        pendingJump.value = null;
 
-        final position = scrollController.position;
-        scrollController.jumpTo(
-          (-position.viewportDimension)
-              .clamp(position.minScrollExtent, position.maxScrollExtent)
-              .toDouble(),
-        );
-        await WidgetsBinding.instance.endOfFrame;
-
-        final context = keyFor(rowId).currentContext;
-        if (context?.mounted == true) {
-          await Scrollable.ensureVisible(
-            context!,
-            alignment: 0.5,
-            duration: Durations.extralong1,
-            curve: Curves.easeInOut,
-          );
+        if (listController.isAttached) {
+          listController.jumpToKey(rowId, alignment: 0.5);
         }
         finishPendingJump();
       });
 
       return null;
-    }, [anchorId.value, pendingJump.value]);
-
-    final ({IList<int> history, IList<int> live}) split = useMemoized(() {
-      final items = controllerData.value?.timeline;
-      final anchor = anchorId.value;
-
-      if (items == null || anchor == null) {
-        return (history: const .empty(), live: const .empty());
-      }
-
-      final anchorIndex = items.indexOf(anchor);
-
-      final historyLength = anchorIndex == -1 ? items.length : anchorIndex + 1;
-      return (
-        history: items.take(historyLength).toIList().reversed.toIList(),
-        live: items.skip(historyLength).toIList(),
-      );
-    }, [controllerData, anchorId.value]);
-
-    final lastRowId = controllerData.value?.timeline.lastOrNull;
-    final previousLastRowId = useRef<int?>(null);
+    }, [rows, pendingJump.value]);
 
     void updateAtBottom() {
       if (!hookContext.mounted || !scrollController.hasClients) return;
@@ -116,29 +80,6 @@ final class ChatScroll({
       final isAtBottom = scrollController.position.extentBefore <= 0;
       if (isAtBottom != atBottom.value) atBottom.value = isAtBottom;
     }
-
-    useEffect(() {
-      final previous = previousLastRowId.value;
-      previousLastRowId.value = lastRowId;
-
-      if (previous == null || lastRowId == null || previous == lastRowId) {
-        return null;
-      }
-      if (!atBottom.value || contextualEvent.value != null) return null;
-
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!scrollController.hasClients) return;
-
-        anchorId.value = lastRowId;
-        scrollController.position.correctPixels(0);
-
-        // Other callbacks this frame still see the new event below the old
-        // anchor, so they think it isn't at the bottom until the next frame
-        WidgetsBinding.instance.addPostFrameCallback((_) => updateAtBottom());
-      });
-
-      return null;
-    }, [lastRowId]);
 
     useEffect(
       () {
@@ -170,7 +111,6 @@ final class ChatScroll({
               position.extentBefore <= 0 &&
               controllerData.value?.hasMoreForward == false &&
               isHistorical) {
-            anchorId.value = null;
             contextualEvent.value = null;
           }
         }
@@ -190,12 +130,9 @@ final class ChatScroll({
     );
 
     Future<void> scrollToEvent(int rowId) async {
-      if (!scrollController.hasClients) return;
-
-      final context = keyFor(rowId).currentContext;
-      if (context != null) {
-        await Scrollable.ensureVisible(
-          context,
+      if (rows.contains(rowId) && listController.isAttached) {
+        await listController.animateToKey(
+          rowId,
           alignment: 0.5,
           duration: Durations.extralong1,
           curve: Curves.easeInOut,
@@ -206,23 +143,19 @@ final class ChatScroll({
       finishPendingJump();
       final done = pendingJumpDone.value = Completer();
       pendingJump.value = rowId;
-      if (controllerData.value?.timeline.contains(rowId) ?? false) {
-        anchorId.value = rowId;
-      } else {
-        anchorId.value = null;
+      if (!(controllerData.value?.timeline.contains(rowId) ?? false)) {
         contextualEvent.value = rowId;
       }
       await done.future;
     }
 
     return .new(
-      historyRows: split.history,
-      liveRows: split.live,
-      centerKey: centerKey,
+      rows: rows,
+      listController: listController,
       scrollController: scrollController,
+      stickToBottom: contextualEvent.value == null,
       atBottom: atBottom.value && contextualEvent.value == null,
       highlightedEvent: highlightedEvent.value,
-      keyFor: keyFor,
       jumpToEvent: (int rowId) async {
         highlightedEvent.value = rowId;
 
@@ -235,10 +168,8 @@ final class ChatScroll({
       },
       jumpToBottom: () async {
         finishPendingJump();
-        if (contextualEvent.value != null) {
-          anchorId.value = null;
-          contextualEvent.value = null;
-        }
+        pendingJump.value = null;
+        contextualEvent.value = null;
 
         if (!scrollController.hasClients) return;
 

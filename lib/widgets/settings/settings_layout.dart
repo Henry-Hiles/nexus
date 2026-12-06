@@ -1,3 +1,5 @@
+import "dart:async";
+
 import "package:collection/collection.dart";
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:material_ui/material_ui.dart";
@@ -6,6 +8,7 @@ import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:hooks_riverpod/misc.dart";
 import "package:m3e_card_list/m3e_card_list.dart";
 import "package:navigation_rail_m3e/navigation_rail_m3e.dart";
+import "package:nexus/helpers/hooks/pusk_list_controller.dart";
 import "package:nexus/helpers/extensions/better_when.dart";
 import "package:nexus/helpers/extensions/weighted_search.dart";
 import "package:nexus/models/settings_category.dart";
@@ -13,7 +16,7 @@ import "package:nexus/widgets/pages/settings_category.dart";
 import "package:nexus/widgets/common/divider_text.dart";
 import "package:nexus/widgets/common/highlight_wrapper.dart";
 import "package:nexus/widgets/common/m3e_rail_theme.dart";
-import "package:super_sliver_list/super_sliver_list.dart";
+import "package:pusk_list/pusk_list.dart";
 
 /// A settings screen split into categories: a list of them that opens each
 /// as its own page on narrow screens, or a rail beside the selected one.
@@ -35,8 +38,7 @@ class const SettingsLayout({
         final selected = useState(0);
 
         final highlightedMatch = useState<(int, int)?>(null);
-        final listController = useRef(ListController());
-        final scrollController = useScrollController();
+        final listController = usePuskListController();
 
         final searchBar = SearchAnchor.bar(
           barHintText: "Search...",
@@ -80,14 +82,19 @@ class const SettingsLayout({
                     );
                   } else {
                     selected.value = match.$1.$1;
-                    listController.value.animateToItem(
-                      index: match.$1.$2,
-                      scrollController: scrollController,
-                      alignment: 0.5,
-                      duration: (_) => Durations.extralong1,
-                      curve: (_) => Curves.easeInOut,
-                    );
                     highlightedMatch.value = match.$1;
+                    // Wait for the selected category's list to be built
+                    await WidgetsBinding.instance.endOfFrame;
+                    if (listController.isAttached) {
+                      unawaited(
+                        listController.animateToKey(
+                          match.$1,
+                          alignment: 0.5,
+                          duration: Durations.extralong1,
+                          curve: Curves.easeInOut,
+                        ),
+                      );
+                    }
                     await Future.delayed(Durations.extralong4, () {
                       if (highlightedMatch.value == match.$1) {
                         highlightedMatch.value = null;
@@ -202,16 +209,22 @@ class const SettingsLayout({
                           ),
                           VerticalDivider(),
                           Expanded(
-                            child: SuperListView(
-                              listController: listController.value,
-                              controller: scrollController,
-                              padding: .symmetric(vertical: 12),
-                              children: sections
-                                  .values
-                                  .flattenedToList[selected.value]
-                                  .settings
-                                  .mapIndexed(
-                                    (index, setting) => Padding(
+                            child: Builder(
+                              builder: (context) {
+                                final settings = sections
+                                    .values
+                                    .flattenedToList[selected.value]
+                                    .settings;
+
+                                return PuskList(
+                                  controller: listController,
+                                  padding: .symmetric(vertical: 12),
+                                  itemCount: settings.length,
+                                  itemKey: (index) => (selected.value, index),
+                                  estimatedExtent: 72,
+                                  itemBuilder: (_, index) {
+                                    final setting = settings[index];
+                                    return Padding(
                                       padding: .only(bottom: 4),
                                       child: HighlightWrapper(
                                         setting.builder(
@@ -223,9 +236,10 @@ class const SettingsLayout({
                                             highlightedMatch.value ==
                                             (selected.value, index),
                                       ),
-                                    ),
-                                  )
-                                  .toList(),
+                                    );
+                                  },
+                                );
+                              },
                             ),
                           ),
                         ],

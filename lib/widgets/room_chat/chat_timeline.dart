@@ -6,7 +6,7 @@ import "package:nexus/models/event.dart";
 import "package:nexus/models/swipe_to_reply.dart";
 import "package:nexus/widgets/renderers/event.dart";
 import "package:nexus/widgets/common/highlight_wrapper.dart";
-import "package:super_sliver_list/super_sliver_list.dart";
+import "package:pusk_list/pusk_list.dart";
 
 class const ChatTimeline({
   required final ChatParams chat,
@@ -22,82 +22,57 @@ class const ChatTimeline({
   final void Function(String threadRoot)? onOpenThread,
   super.key,
 }) extends StatelessWidget {
-  Widget eventRow(
-    int eventRowId,
-    int? previousEventRowId, {
-    required Key key,
-  }) => Padding(
-    key: key,
+  Widget eventRow(int eventRowId, int? previousEventRowId) => Padding(
     // Spacing at the edges, outside events' focus highlight
     padding: .symmetric(horizontal: 4),
     child: HighlightWrapper(
-      // To work around an AWFUL SuperSliverList bug
-      ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 0.01),
-        child: EventRenderer(
-          eventRowId,
-          previousEventRowId: previousEventRowId,
-          roomId: chat.roomId,
-          jumpToEvent: jumpToEvent,
-          onOpenThread: onOpenThread,
-          getEventOptions: getEventOptions,
-          onSwipe: onSwipe == null ? null : () => onSwipe!(eventRowId),
-          swipeDirection: swipeDirection,
-          readReceiptsChat: chat,
-          threadRoot: chat.threadRoot,
-        ),
+      EventRenderer(
+        eventRowId,
+        previousEventRowId: previousEventRowId,
+        roomId: chat.roomId,
+        jumpToEvent: jumpToEvent,
+        onOpenThread: onOpenThread,
+        getEventOptions: getEventOptions,
+        onSwipe: onSwipe == null ? null : () => onSwipe!(eventRowId),
+        swipeDirection: swipeDirection,
+        readReceiptsChat: chat,
+        threadRoot: chat.threadRoot,
       ),
       isHighlighted: scroll.highlightedEvent == eventRowId,
     ),
   );
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) => TweenAnimationBuilder(
-      // Makes room for the typing indicator, with a small gap above it, so it
-      // doesn't cover messages
-      tween: Tween(
-        end: typingIndicatorHeight == 0 ? 0.0 : typingIndicatorHeight + 4,
-      ),
-      duration: Durations.medium2,
-      curve: Curves.easeInOutCubicEmphasized,
-      builder: (context, typingIndicatorGap, _) {
-        final bottomPadding = composerHeight + typingIndicatorGap;
-
-        return CustomScrollView(
-          reverse: true,
-          center: scroll.centerKey,
-          // Offset 0 is the newest event above the padding, so short
-          // timelines can't be scrolled past either end
-          anchor: (bottomPadding / constraints.maxHeight).clamp(0, 1),
-          keyboardDismissBehavior: .onDrag,
-          controller: scroll.scrollController,
-          slivers: [
-            SliverToBoxAdapter(child: SizedBox(height: bottomPadding)),
-
-            SuperSliverList.builder(
-              itemCount: scroll.liveRows.length,
-              itemBuilder: (_, index) => eventRow(
-                scroll.liveRows[index],
-                index > 0
-                    ? scroll.liveRows.getOrNull(index - 1)
-                    : scroll.historyRows.firstOrNull,
-                key: scroll.keyFor(scroll.liveRows[index]),
-              ),
-            ),
-
-            SuperSliverList.builder(
-              key: scroll.centerKey,
-              itemCount: scroll.historyRows.length,
-              itemBuilder: (_, index) => eventRow(
-                scroll.historyRows[index],
-                scroll.historyRows.getOrNull(index + 1),
-                key: scroll.keyFor(scroll.historyRows[index]),
-              ),
-            ),
-          ],
-        );
-      },
+  Widget build(BuildContext context) => TweenAnimationBuilder(
+    // Makes room for the typing indicator, with a small gap above it, so it
+    // doesn't cover messages
+    tween: Tween(
+      end: typingIndicatorHeight == 0 ? 0.0 : typingIndicatorHeight + 4,
     ),
+    duration: Durations.medium2,
+    curve: Curves.easeInOutCubicEmphasized,
+    builder: (context, typingIndicatorGap, _) {
+      final bottomPadding = composerHeight + typingIndicatorGap;
+
+      return CustomScrollView(
+        reverse: true,
+        keyboardDismissBehavior: .onDrag,
+        controller: scroll.scrollController,
+        slivers: [
+          SliverToBoxAdapter(child: SizedBox(height: bottomPadding)),
+          PuskSliverList(
+            controller: scroll.listController,
+            itemCount: scroll.rows.length,
+            itemKey: (index) => scroll.rows[index],
+            estimatedExtent: 60,
+            anchoring: PuskAnchoring(stickToStartEdge: scroll.stickToBottom),
+            // Jumps center events in the part the composer doesn't cover
+            obscuredInsets: .only(bottom: bottomPadding),
+            itemBuilder: (_, index) =>
+                eventRow(scroll.rows[index], scroll.rows.getOrNull(index + 1)),
+          ),
+        ],
+      );
+    },
   );
 }

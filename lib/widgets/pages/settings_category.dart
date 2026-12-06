@@ -6,10 +6,11 @@ import "package:flutter_hooks/flutter_hooks.dart";
 import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:hooks_riverpod/misc.dart";
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
+import "package:nexus/helpers/hooks/pusk_list_controller.dart";
 import "package:nexus/models/settings_category.dart";
 import "package:nexus/helpers/extensions/better_when.dart";
 import "package:nexus/widgets/common/highlight_wrapper.dart";
-import "package:super_sliver_list/super_sliver_list.dart";
+import "package:pusk_list/pusk_list.dart";
 
 class const SettingsCategoryPage(
   final int index, {
@@ -23,64 +24,68 @@ class const SettingsCategoryPage(
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final highlight = useState<int?>(initialHighlight);
-    final listController = useRef(ListController());
-    final scrollController = useScrollController();
+    final listController = usePuskListController();
+    final sectionsValue = ref.watch(sectionsProvider);
+    final scrolled = useRef(false);
 
+    // Retried until the list has loaded
     useEffect(() {
-      if (initialHighlight == null) return null;
+      if (initialHighlight == null || scrolled.value) return null;
       Timer? timer;
+      var disposed = false;
 
-      void listener() => WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!listController.value.isAttached) return;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (disposed || scrolled.value || !listController.isAttached) return;
+        scrolled.value = true;
 
-        listController.value.animateToItem(
-          index: initialHighlight!,
-          scrollController: scrollController,
+        listController.animateToIndex(
+          initialHighlight!,
           alignment: 0.5,
-          duration: (_) => Durations.extralong1,
-          curve: (_) => Curves.easeInOut,
+          duration: Durations.extralong1,
+          curve: Curves.easeInOut,
         );
         timer = Timer(Durations.extralong4, () {
           highlight.value = null;
         });
-        listController.value.removeListener(listener);
       });
 
-      listController.value.addListener(listener);
-      return timer?.cancel;
-    }, []);
+      return () {
+        disposed = true;
+        timer?.cancel();
+      };
+    }, [sectionsValue.hasValue]);
 
-    return ref
-        .watch(sectionsProvider)
-        .betterWhen(
-          skipLoadingOnReload: true,
-          data: (sections) => Scaffold(
-            appBar: AppBar(
-              title: Text(sections.values.flattenedToList[index].title),
-            ),
-            body: SafeArea(
-              child: SuperListView(
-                controller: scrollController,
-                listController: listController.value,
-                padding: .symmetric(vertical: 12, horizontal: 8),
-                children: sections.values.flattenedToList[index].settings
-                    .mapIndexed(
-                      (index, setting) => Padding(
-                        padding: .only(bottom: 4),
-                        child: HighlightWrapper(
-                          setting.builder(
-                            setting.title,
-                            setting.description,
-                            setting.icon,
-                          ),
-                          isHighlighted: highlight.value == index,
-                        ),
-                      ),
-                    )
-                    .toList(),
-              ),
-            ),
+    return sectionsValue.betterWhen(
+      skipLoadingOnReload: true,
+      data: (sections) => Scaffold(
+        appBar: AppBar(
+          title: Text(sections.values.flattenedToList[index].title),
+        ),
+        body: SafeArea(
+          child: PuskList(
+            controller: listController,
+            padding: .symmetric(vertical: 12, horizontal: 8),
+            itemCount: sections.values.flattenedToList[index].settings.length,
+            itemKey: (index) => index,
+            estimatedExtent: 72,
+            itemBuilder: (_, settingIndex) {
+              final setting =
+                  sections.values.flattenedToList[index].settings[settingIndex];
+              return Padding(
+                padding: .only(bottom: 4),
+                child: HighlightWrapper(
+                  setting.builder(
+                    setting.title,
+                    setting.description,
+                    setting.icon,
+                  ),
+                  isHighlighted: highlight.value == settingIndex,
+                ),
+              );
+            },
           ),
-        );
+        ),
+      ),
+    );
   }
 }
