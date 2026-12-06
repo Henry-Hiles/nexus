@@ -17,7 +17,7 @@ buildGoModule (
 
     src = "${src}/gomuks";
 
-    vendorHash = "sha256-MJu9qN1NhUkjF3MAz+ejVMY9dxg8yxMBqCCHzPh9RHc=";
+    vendorHash = "sha256-fDsDiHHBFYJSfJTXW8M3sXt/7x1syXLmS9yAdfSxls4=";
 
     buildPhase = ''
       runHook preBuild
