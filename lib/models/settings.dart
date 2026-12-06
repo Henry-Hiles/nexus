@@ -4,6 +4,7 @@ import "package:freezed_annotation/freezed_annotation.dart";
 import "package:nexus/models/name_color.dart";
 import "package:nexus/models/room_order.dart";
 import "package:nexus/models/show_and_send.dart";
+import "package:nexus/models/swipe_to_reply.dart";
 
 part "settings.freezed.dart";
 part "settings.g.dart";
@@ -16,7 +17,11 @@ class const Settings({
   final bool linuxMobileMode = false,
   final bool showAllInHome = false,
   final bool showMinimizeButton = false,
-  final bool swipeToReply = false,
+  @JsonKey(
+    readValue: Settings.readSwipeToReply,
+    unknownEnumValue: SwipeToReplyDirection.off,
+  )
+  final SwipeToReplyDirection swipeToReply = .off,
   final bool mentionOnReply = true,
   final bool hideMembershipEvents = false,
   final bool showHiddenEvents = false,
@@ -35,6 +40,14 @@ class const Settings({
     "matrixrooms.info",
   ]),
 }) with _$Settings {
+  /// Migrates the old boolean setting, where `true` meant swiping right.
+  static Object? readSwipeToReply(Map<dynamic, dynamic> json, String key) =>
+      switch (json[key]) {
+        true => SwipeToReplyDirection.right.name,
+        false => SwipeToReplyDirection.off.name,
+        final value => value,
+      };
+
   Map<String, Object?> toJson() => _$SettingsToJson(this);
 
   factory Settings.fromJson(Map<String, Object?> json) =>

@@ -41,7 +41,7 @@ final class const ChatBody({
 
     final swipeToReply = ref.watch(
       SettingsController.provider.select(
-        (settings) => settings.value?.swipeToReply ?? false,
+        (settings) => settings.value?.swipeToReply ?? .off,
       ),
     );
     final tombstone = ref.watch(TombstoneController.provider(roomId));
@@ -64,9 +64,10 @@ final class const ChatBody({
                 jumpToEvent: jumpToEvent,
                 chat: chat,
                 getEventOptions: getEventOptions,
-                onSwipe: swipeToReply && canReply
+                onSwipe: swipeToReply != .off && canReply
                     ? (rowId) => composer.relate(rowId, .reply)
                     : null,
+                swipeDirection: swipeToReply,
                 onOpenThread: onOpenThread,
                 composerHeight: composerSize.value,
                 typingIndicatorHeight: typingIndicatorSize.value,

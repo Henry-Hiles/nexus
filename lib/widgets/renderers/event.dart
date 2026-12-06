@@ -49,6 +49,7 @@ import "package:nexus/widgets/renderers/diffs/join_rules_diff.dart";
 import "package:nexus/widgets/renderers/diffs/power_levels_diff.dart";
 import "package:nexus/widgets/renderers/diffs/pinned_events_diff.dart";
 import "package:nexus/widgets/renderers/diffs/server_acl_diff.dart";
+import "package:nexus/models/swipe_to_reply.dart";
 import "package:nexus/widgets/renderers/swipe_to_reply.dart";
 import "package:nexus/widgets/threads/thread_summary.dart";
 import "package:nexus/widgets/common/timestamp.dart";
@@ -66,6 +67,7 @@ class const EventRenderer(
 
   /// If set, events can be swiped, calling this
   final VoidCallback? onSwipe,
+  final SwipeToReplyDirection swipeDirection = .right,
 
   /// If set, shows who in this chat has read up to this event, e.g. in the
   /// timeline.
@@ -651,6 +653,7 @@ class const EventRenderer(
                         onLongPressStart: contextMenuCallback,
                         child: SwipeToReply(
                           onSwipe: onSwipe,
+                          direction: swipeDirection,
                           Padding(
                             // Even on every side, so the highlight's centered. Lists
                             // add more space at their edges.

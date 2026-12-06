@@ -3,6 +3,7 @@ import "package:material_ui/material_ui.dart";
 import "package:nexus/controllers/room_chat.dart";
 import "package:nexus/helpers/hooks/chat_scroll.dart";
 import "package:nexus/models/event.dart";
+import "package:nexus/models/swipe_to_reply.dart";
 import "package:nexus/widgets/renderers/event.dart";
 import "package:nexus/widgets/common/highlight_wrapper.dart";
 import "package:super_sliver_list/super_sliver_list.dart";
@@ -17,6 +18,7 @@ class const ChatTimeline({
   /// The typing indicator's height, or zero while it's hidden.
   required final double typingIndicatorHeight,
   final void Function(int rowId)? onSwipe,
+  final SwipeToReplyDirection swipeDirection = .right,
   final void Function(String threadRoot)? onOpenThread,
   super.key,
 }) extends StatelessWidget {
@@ -40,6 +42,7 @@ class const ChatTimeline({
           onOpenThread: onOpenThread,
           getEventOptions: getEventOptions,
           onSwipe: onSwipe == null ? null : () => onSwipe!(eventRowId),
+          swipeDirection: swipeDirection,
           readReceiptsChat: chat,
           threadRoot: chat.threadRoot,
         ),

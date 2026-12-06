@@ -35,6 +35,7 @@ import "package:nexus/models/setting.dart";
 import "package:nexus/models/settings.dart";
 import "package:nexus/models/settings_category.dart";
 import "package:nexus/models/show_and_send.dart";
+import "package:nexus/models/swipe_to_reply.dart";
 import "package:nexus/main.dart";
 import "package:nexus/widgets/avatars/avatar_or_hash.dart";
 import "package:nexus/widgets/common/divider_text.dart";
@@ -315,18 +316,28 @@ class SettingsSectionsController
             ),
             .new(
               title: "Swipe To Reply",
-              description: "Swipe a message to the right to reply to it.",
-              icon: Icons.swipe_right,
-              builder: (title, description, icon) => SwitchListTile(
-                title: Text(title),
-                subtitle: Text(description),
-                secondary: Icon(icon),
-                value: settings.swipeToReply,
-                onChanged: (value) => ref
-                    .read(SettingsController.provider.notifier)
-                    .set(settings.copyWith(swipeToReply: value))
-                    .onError(showError),
-              ),
+              description: "Swipe a message left or right to reply to it.",
+              icon: switch (settings.swipeToReply) {
+                .left => Icons.swipe_left,
+                .right || .off => Icons.swipe_right,
+              },
+              builder: (title, description, icon) =>
+                  DialogListTile<SwipeToReplyDirection>(
+                    icon: Icon(icon),
+                    title: title,
+                    subtitle: Text(description),
+                    value: settings.swipeToReply,
+                    options: SwipeToReplyDirection.values,
+                    getName: (option) => switch (option) {
+                      .off => "Off",
+                      .right => "Swipe right",
+                      .left => "Swipe left",
+                    },
+                    onChanged: (value) => ref
+                        .read(SettingsController.provider.notifier)
+                        .set(settings.copyWith(swipeToReply: value))
+                        .onError(showError),
+                  ),
             ),
             .new(
               title: "Mention On Reply",
