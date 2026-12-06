@@ -8,6 +8,7 @@ import "package:nexus/helpers/extensions/build_event_options.dart";
 import "package:nexus/helpers/hooks/chat_composer.dart";
 import "package:nexus/helpers/hooks/chat_scroll.dart";
 import "package:nexus/widgets/room_chat/chat_body.dart";
+import "package:nexus/widgets/room_chat/chat_drop_target.dart";
 
 /// The thread from [threadRoot], with a composer to send to it.
 final class const ThreadDrawer(
@@ -106,18 +107,21 @@ final class const ThreadDrawer(
             ),
           ],
         ),
-        body: ChatBody(
-          chat: chat,
-          scroll: scroll,
-          jumpToEvent: jumpToEvent,
-          getEventOptions: (event) => event.buildEventOptions(
-            context: context,
-            ref: ref,
-            roomId: roomId,
-            userId: userId,
-            onRelation: composer.relate,
+        body: ChatDropTarget(
+          (roomId: roomId, threadRoot: threadRoot),
+          child: ChatBody(
+            chat: chat,
+            scroll: scroll,
+            jumpToEvent: jumpToEvent,
+            getEventOptions: (event) => event.buildEventOptions(
+              context: context,
+              ref: ref,
+              roomId: roomId,
+              userId: userId,
+              onRelation: composer.relate,
+            ),
+            composer: composer,
           ),
-          composer: composer,
         ),
       ),
     );

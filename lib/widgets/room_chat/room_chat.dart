@@ -25,6 +25,8 @@ import "package:nexus/widgets/common/sync_status_banner.dart";
 import "package:nexus/widgets/threads/thread_drawer.dart";
 import "package:nexus/widgets/threads/threads_drawer.dart";
 import "package:nexus/widgets/room_chat/chat_body.dart";
+import "package:nexus/widgets/room_chat/chat_drop_target.dart";
+import "package:nexus/models/composer_params.dart";
 import "package:nexus/helpers/extensions/build_event_options.dart";
 import "package:nexus/controllers/jump_request.dart";
 import "package:nexus/main.dart";
@@ -267,13 +269,19 @@ final class const RoomChat({
     );
 
     final showMembers = memberListOpened && showMembersByDefault;
-    final chatPane = Column(
-      spacing: Pane.spacing,
-      children: [
-        Expanded(child: Pane(child: chatScaffold)),
-        // Shaped like a pane itself
-        ChatComposerArea(chat: chat, composer: composer, isPane: true),
-      ],
+    final ComposerParams composerParams = (roomId: roomId, threadRoot: null);
+    // Over the composer's pane too
+    final chatPane = ChatDropTarget(
+      composerParams,
+      isPane: true,
+      child: Column(
+        spacing: Pane.spacing,
+        children: [
+          Expanded(child: Pane(child: chatScaffold)),
+          // Shaped like a pane itself
+          ChatComposerArea(chat: chat, composer: composer, isPane: true),
+        ],
+      ),
     );
 
     return isDesktop
@@ -313,7 +321,9 @@ final class const RoomChat({
           )
         : Row(
             children: [
-              Expanded(child: chatScaffold),
+              Expanded(
+                child: ChatDropTarget(composerParams, child: chatScaffold),
+              ),
               if (showMembers) MemberList(roomId),
             ],
           );

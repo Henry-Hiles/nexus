@@ -7,6 +7,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   audioplayers_windows
   better_player_windows
   connectivity_plus
+  desktop_drop
   dynamic_color
   file_selector_windows
   flutter_webrtc
