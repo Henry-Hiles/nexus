@@ -21,7 +21,7 @@ in
       ffmpeg-headless
 
       libGL
-      (flutter347.override {
+      (flutter.override {
         extraPkgConfigPackages = [
           # audioplayers plays audio through GStreamer
           gst_all_1.gstreamer

@@ -8,13 +8,14 @@ import "package:nexus/widgets/common/empty_state.dart";
 import "package:nexus/controllers/notification_request.dart";
 import "package:nexus/controllers/notifications.dart";
 import "package:nexus/helpers/extensions/focus_room.dart";
+import "package:nexus/helpers/hooks/pusk_list_controller.dart";
 import "package:nexus/models/event.dart";
 import "package:nexus/models/nav_page.dart";
 import "package:nexus/widgets/common/error_dialog.dart";
 import "package:nexus/widgets/common/highlight_wrapper.dart";
 import "package:nexus/widgets/common/loading.dart";
 import "package:nexus/widgets/renderers/event.dart";
-import "package:super_sliver_list/super_sliver_list.dart";
+import "package:pusk_list/pusk_list.dart";
 
 class const NotificationsList({super.key})
     extends HookConsumerWidget
@@ -31,9 +32,11 @@ class const NotificationsList({super.key})
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final options = <M3EToggleButtonGroupAction, UnreadType>{
-      .new(checkedLabel: Text("Mentions"), icon: Icon(Icons.alternate_email)):
-          .highlight,
-      .new(
+      M3EToggleButtonGroupAction(
+        checkedLabel: Text("Mentions"),
+        icon: Icon(Icons.alternate_email),
+      ): .highlight,
+      M3EToggleButtonGroupAction(
         checkedLabel: Text("All Notifications"),
         icon: Icon(Icons.notifications),
       ): .notify,
@@ -47,8 +50,15 @@ class const NotificationsList({super.key})
       initialRequest == null ? 0 : allNotificationsIndex,
     );
     final highlightedId = useState(initialRequest);
-    final listController = useRef(ListController());
+    final listController = usePuskListController();
     final scrollController = useScrollController();
+    final scrolledTo = useRef<int?>(null);
+    final unhighlightTimer = useRef<Timer?>(null);
+    useEffect(
+      () =>
+          () => unhighlightTimer.value?.cancel(),
+      [],
+    );
 
     final provider = NotificationsController.provider((
       options.values.toList()[unreadTypeIndex.value],
@@ -73,48 +83,36 @@ class const NotificationsList({super.key})
       consumeRequest();
     });
 
+    // Retried whenever the notifications change, until the target is loaded
     useEffect(() {
       final target = highlightedId.value;
-      if (target == null) return null;
+      if (target == null || scrolledTo.value == target) return null;
 
-      Timer? timer;
-      var done = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!context.mounted ||
+            highlightedId.value != target ||
+            scrolledTo.value == target ||
+            !listController.isAttached ||
+            listController.indexOfKey(target) == null) {
+          return;
+        }
+        scrolledTo.value = target;
 
-      void listener() => WidgetsBinding.instance.addPostFrameCallback((
-        _,
-      ) async {
-        if (done || !listController.value.isAttached) return;
-
-        final notifications = await ref.read(provider.future);
-
-        final index = notifications.indexWhere((tuple) => tuple.$1 == target);
-
-        if (done || index == -1) return;
-        done = true;
-        listController.value.removeListener(listener);
-
-        listController.value.animateToItem(
-          index: index,
-          scrollController: scrollController,
+        listController.animateToKey(
+          target,
           alignment: 0.5,
-          duration: (_) => Durations.extralong1,
-          curve: (_) => Curves.easeInOut,
+          duration: Durations.extralong1,
+          curve: Curves.easeInOut,
         );
-        timer = .new(Durations.extralong4, () {
+        unhighlightTimer.value?.cancel();
+        unhighlightTimer.value = .new(Durations.extralong4, () {
           highlightedId.value = null;
+          scrolledTo.value = null;
         });
       });
 
-      listController.value.addListener(listener);
-      // The list may already be laid out, in which case no change is notified
-      listener();
-
-      return () {
-        done = true;
-        listController.value.removeListener(listener);
-        timer?.cancel();
-      };
-    }, [highlightedId.value]);
+      return null;
+    }, [highlightedId.value, notifications.value]);
 
     useEffect(() {
       Future<void> listener() async {
@@ -144,10 +142,12 @@ class const NotificationsList({super.key})
                           Icons.notifications_none,
                           "No notifications yet",
                         )
-                      : SuperListView.builder(
-                          listController: listController.value,
-                          controller: scrollController,
+                      : PuskList(
+                          controller: listController,
+                          scrollController: scrollController,
                           itemCount: value.length,
+                          itemKey: (index) => value[index].$1,
+                          estimatedExtent: 80,
                           padding: const .symmetric(
                             horizontal: 8,
                             vertical: 12,

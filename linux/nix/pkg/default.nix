@@ -10,7 +10,7 @@
   alsa-lib,
   pipewire,
   libclang,
-  flutter347,
+  flutter,
   stdenv,
   runCommand,
   yq,
@@ -25,7 +25,7 @@ let
     ''
   );
 in
-flutter347.buildFlutterApplication {
+flutter.buildFlutterApplication {
   pname = "nexus";
   version = lib.head (lib.splitString "+" pubspec.version);
   inherit src;
@@ -72,8 +72,6 @@ flutter347.buildFlutterApplication {
     m3e_design = "sha256-5V9m6yY0jimx2gh7lQHYg4HDKQ4Wrl0ATmBhw5DkQMI=";
     navigation_rail_m3e = "sha256-5V9m6yY0jimx2gh7lQHYg4HDKQ4Wrl0ATmBhw5DkQMI=";
     unifiedpush_android = "sha256-egh6GGhV8awEKRhtWvvT5zrtcbyZ11kr6Xb4s9MuO/w=";
-    unifiedpush_linux = "sha256-KQKyBPL2ORK9O89C4K3RHGve/lvFaU1vIjSDnj6+bj4=";
-    unifiedpush_platform_interface = "sha256-KQKyBPL2ORK9O89C4K3RHGve/lvFaU1vIjSDnj6+bj4=";
     xdg_desktop_portal = "sha256-8GgiXHGv+wy6hJgj/rZxbymMitNVmdDLAnedZm9STSc=";
   };
 
