@@ -245,29 +245,42 @@ class const MessageRenderer(
                             child: Padding(
                               padding: .symmetric(vertical: 8, horizontal: 12),
                               child: SizedBox(
-                                // Two lines of text, plus EventPreview's padding
+                                // Two lines of text, plus EventPreview's padding.
+                                // Fixed so it can't resize (and jump the scroll)
+                                // on load; content with taller fallback fonts
+                                // (e.g. CJK) is clipped rather than overflowing.
                                 height:
                                     MediaQuery.textScalerOf(context).scale(40) +
                                     8,
-                                child: switch (ref.watch(
-                                  EventController.provider(
-                                    .new(
-                                      roomId: event.roomId,
-                                      eventId: event.replyTo!,
-                                    ),
+                                child: ClipRect(
+                                  child: OverflowBox(
+                                    alignment: .centerLeft,
+                                    minHeight: 0,
+                                    maxHeight: .infinity,
+                                    fit: .deferToChild,
+                                    child: switch (ref.watch(
+                                      EventController.provider(
+                                        .new(
+                                          roomId: event.roomId,
+                                          eventId: event.replyTo!,
+                                        ),
+                                      ),
+                                    )) {
+                                      AsyncData(:final value?) ||
+                                      AsyncLoading(
+                                        :final value?,
+                                      ) => EventPreview(
+                                        value,
+                                        roomId: event.roomId,
+                                      ),
+                                      AsyncError _ => Text(
+                                        "An error occurred while fetching the reply",
+                                        style: errorStyle,
+                                      ),
+                                      _ => Loading(dimension: 12),
+                                    },
                                   ),
-                                )) {
-                                  AsyncData(:final value?) ||
-                                  AsyncLoading(:final value?) => EventPreview(
-                                    value,
-                                    roomId: event.roomId,
-                                  ),
-                                  AsyncError _ => Text(
-                                    "An error occurred while fetching the reply",
-                                    style: errorStyle,
-                                  ),
-                                  _ => Loading(dimension: 12),
-                                },
+                                ),
                               ),
                             ),
                           ),
