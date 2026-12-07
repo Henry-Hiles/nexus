@@ -36,9 +36,12 @@ class MxcImage(final WidgetRef ref, final DownloadMediaRequest request)
       }
 
       // flutter_svg only parses the SVG into drawing commands, so scripts and external resources are never loaded
-      if (utf8
+      // The document itself must start as XML: raster formats can embed SVGs in metadata (e.g. C2PA manifests in JPEGs)
+      final head = utf8
           .decode(bytes.take(1024).toList(), allowMalformed: true)
-          .contains("<svg")) {
+          .replaceFirst("\uFEFF", "")
+          .trimLeft();
+      if (head.startsWith("<") && head.contains("<svg")) {
         return SingleImageCodec(await _rasterizeSvg(bytes));
       }
 
