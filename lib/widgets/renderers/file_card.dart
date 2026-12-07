@@ -15,8 +15,10 @@ final class const FileCard(
   Widget build(BuildContext context, WidgetRef ref) => SizedBox(
     width: 320,
     child: Card(
+      margin: .only(top: 4),
       color: Theme.of(context).colorScheme.surfaceContainer,
       child: ListTile(
+        contentPadding: .only(left: 16, right: 8),
         leading: Icon(Icons.file_copy),
         title: Text(filename ?? "file", maxLines: 1, overflow: .ellipsis),
         subtitle: info?.size == null ? null : Text(info!.size!.sizeAsString),
@@ -27,6 +29,7 @@ final class const FileCard(
             encrypted: encrypted,
             filename: filename,
           ),
+          tooltip: "Download",
           icon: Icon(Icons.download),
         ),
       ),

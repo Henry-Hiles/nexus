@@ -18,7 +18,8 @@ extension GetFilename on MessageContent {
   /// body of media is only a caption if there's a different filename.
   String? get caption => switch (filename) {
     _ when !isMedia => body,
-    final filename? when filename != body => body,
+    final filename? when filename != body && body?.trim().isNotEmpty == true =>
+      body,
     _ => null,
   };
 }
