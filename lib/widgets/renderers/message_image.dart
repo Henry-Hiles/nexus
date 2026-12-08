@@ -7,6 +7,7 @@ import "package:nexus/models/info/image.dart" as i;
 import "package:nexus/models/requests/download_media.dart";
 import "package:nexus/widgets/common/expandable_image.dart";
 import "package:nexus/widgets/common/loading.dart";
+import "package:nexus/widgets/common/slop_badge.dart";
 
 final class const MessageImage(
   final Uri url, {
@@ -60,36 +61,6 @@ final class const MessageImage(
             if (ref.watch(SlopDetectorController.provider(request)).value
                 case final generator?)
               Positioned(top: 6, right: 6, child: SlopBadge(generator)),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-final class const SlopBadge(final String generator, {super.key})
-    extends StatelessWidget {
-  @override
-  Widget build(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return Tooltip(
-      message: "AI generated with $generator",
-      child: Container(
-        padding: .symmetric(horizontal: 6, vertical: 2),
-        decoration: BoxDecoration(
-          color: colorScheme.errorContainer,
-          borderRadius: .all(.circular(6)),
-        ),
-        child: Row(
-          mainAxisSize: .min,
-          spacing: 4,
-          children: [
-            Icon(Icons.warning, size: 14, color: colorScheme.onErrorContainer),
-            Text(
-              "AI",
-              style: Theme.of(context).textTheme.labelSmall
-                  ?.copyWith(color: colorScheme.onErrorContainer),
-            ),
           ],
         ),
       ),

@@ -2,11 +2,13 @@ import "package:flutter_hooks/flutter_hooks.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:m3e_buttons/m3e_buttons.dart";
 import "package:material_ui/material_ui.dart";
+import "package:nexus/controllers/slop_detector.dart";
 import "package:nexus/helpers/extensions/save_attachment.dart";
 import "package:nexus/helpers/extensions/size_to_string.dart";
 import "package:nexus/helpers/mxc_image.dart";
 import "package:nexus/models/requests/download_media.dart";
 import "package:nexus/widgets/common/error_dialog.dart";
+import "package:nexus/widgets/common/slop_badge.dart";
 
 extension ShowImageViewer on BuildContext {
   /// Shows the image from [request] fullscreen, zoomable. Tapping the image toggles the controls.
@@ -49,23 +51,45 @@ extension ShowImageViewer on BuildContext {
                     duration: Durations.short4,
                     child: Stack(
                       children: [
-                        if (size != null)
-                          Align(
-                            alignment: .topLeft,
-                            child: Padding(
-                              padding: .all(32),
-                              child: Card(
-                                margin: .zero,
-                                child: Padding(
-                                  padding: .symmetric(
-                                    horizontal: 12,
-                                    vertical: 8,
+                        Align(
+                          alignment: .topLeft,
+                          child: Padding(
+                            padding: .all(32),
+                            child: Column(
+                              mainAxisSize: .min,
+                              crossAxisAlignment: .start,
+                              spacing: 8,
+                              children: [
+                                if (size != null)
+                                  Card(
+                                    margin: .zero,
+                                    child: Padding(
+                                      padding: .symmetric(
+                                        horizontal: 12,
+                                        vertical: 8,
+                                      ),
+                                      child: Text(size.sizeAsString),
+                                    ),
                                   ),
-                                  child: Text(size.sizeAsString),
+                                Consumer(
+                                  builder: (_, ref, _) => switch (ref
+                                      .watch(
+                                        SlopDetectorController.provider(
+                                          request,
+                                        ),
+                                      )
+                                      .value) {
+                                    final generator? => SlopBadge(
+                                      generator,
+                                      expanded: true,
+                                    ),
+                                    null => SizedBox.shrink(),
+                                  },
                                 ),
-                              ),
+                              ],
                             ),
                           ),
+                        ),
                         Align(
                           alignment: .topRight,
                           child: Padding(
