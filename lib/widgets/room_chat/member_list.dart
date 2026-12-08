@@ -5,7 +5,8 @@ import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:m3e_buttons/m3e_buttons.dart";
 import "package:m3e_card_list/m3e_card_list.dart";
 import "package:nexus/controllers/banned_warning_dismissed.dart";
-import "package:nexus/controllers/members_by_status.dart";
+import "package:nexus/controllers/members.dart";
+import "package:nexus/controllers/power_level.dart";
 import "package:nexus/controllers/members_grouped.dart";
 import "package:nexus/helpers/extensions/get_localpart.dart";
 import "package:nexus/helpers/extensions/show_user_popover.dart";
@@ -38,44 +39,27 @@ class const MemberList(final String roomId, {super.key})
         backgroundColor: Colors.transparent,
         body: Column(
           children: [
-            Padding(
-              padding: .all(8),
-              child: M3EToggleButtonGroup(
-                selectedIndex: statusIndex.value,
-                onSelectedIndexChanged: (index) async {
-                  if (index == null) return;
-                  if (options.values.toIList()[index] == .ban &&
-                      !await ref.read(
-                        BannedWarningDismissedController.provider.future,
-                      )) {
-                    if (!context.mounted) return;
-                    final confirmed = await showDialog<bool>(
-                      context: context,
-                      builder: (_) => BannedWarningDialog(),
-                    );
-                    if (confirmed != true) return;
-                    await ref
-                        .read(
-                          BannedWarningDismissedController.provider.notifier,
-                        )
-                        .set(true);
-                  }
-                  statusIndex.value = index;
-                },
-                actions: options
-                    .mapTo(
-                      (name, value) => M3EToggleButtonGroupAction(
-                        checkedLabel: Text(
-                          "$name${switch (ref.watch(MembersByStatusController.provider(.new(roomId: roomId, status: value)))) {
-                            AsyncData(:final value) || AsyncLoading(:final value?) => " (${value.length})",
-                            _ => "",
-                          }}",
-                        ),
-                        label: Text(name),
-                      ),
-                    )
-                    .toList(),
-              ),
+            MemberStatusFilter(
+              roomId,
+              options: options,
+              selectedIndex: statusIndex.value,
+              onSelected: (index) async {
+                if (options.values.toIList()[index] == .ban &&
+                    !await ref.read(
+                      BannedWarningDismissedController.provider.future,
+                    )) {
+                  if (!context.mounted) return;
+                  final confirmed = await showDialog<bool>(
+                    context: context,
+                    builder: (_) => BannedWarningDialog(),
+                  );
+                  if (confirmed != true) return;
+                  await ref
+                      .read(BannedWarningDismissedController.provider.notifier)
+                      .set(true);
+                }
+                statusIndex.value = index;
+              },
             ),
 
             switch (ref.watch(
@@ -195,6 +179,66 @@ class const MemberList(final String roomId, {super.key})
                 ],
               )
             : null,
+      ),
+    );
+  }
+}
+
+class const MemberStatusFilter(
+  final String roomId, {
+  required final Map<String, MembershipStatus> options,
+  required final int selectedIndex,
+  required final void Function(int index) onSelected,
+  super.key,
+}) extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final counts = ref.watch(
+      MembersController.provider(roomId).select(
+        (members) => members.value
+            ?.map(
+              (event) => switch (event.content) {
+                MembershipContent(:final status) => status,
+                _ => null,
+              },
+            )
+            .nonNulls
+            .fold<IMap<MembershipStatus, int>>(
+              .new(),
+              (counts, status) => counts.update(
+                status,
+                (count) => count + 1,
+                ifAbsent: () => 1,
+              ),
+            ),
+      ),
+    );
+    final canAcceptKnocks = ref.watch(
+      PowerLevelController.provider(
+        .membershipAction(action: .invite, roomId: roomId, targetUser: ""),
+      ),
+    );
+
+    return Padding(
+      padding: .all(8),
+      child: M3EToggleButtonGroup(
+        selectedIndex: selectedIndex,
+        onSelectedIndexChanged: (index) {
+          if (index != null) onSelected(index);
+        },
+        actions: options.mapTo((name, status) {
+          final count = counts == null ? null : counts[status] ?? 0;
+          return M3EToggleButtonGroupAction(
+            checkedLabel: Text(count == null ? name : "$name ($count)"),
+            label: status == .knock && canAcceptKnocks && (count ?? 0) > 0
+                ? Badge.count(
+                    count: count!,
+                    offset: .new(14, -10),
+                    child: Text(name),
+                  )
+                : Text(name),
+          );
+        }).toList(),
       ),
     );
   }

@@ -1,6 +1,7 @@
 import "package:material_ui/material_ui.dart";
 import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:material_adaptive_sheets/material_adaptive_sheets.dart";
+import "package:nexus/controllers/knock_count.dart";
 import "package:nexus/controllers/rooms.dart";
 import "package:nexus/widgets/common/appbar.dart";
 import "package:nexus/widgets/avatars/avatar_or_hash.dart";
@@ -76,7 +77,12 @@ final class const RoomAppbar({
                 IconButton(
                   onPressed: () => onOpenMemberList?.call(context),
                   tooltip: "Open member list",
-                  icon: Icon(Icons.people),
+                  icon: CountBadge(switch (ref.watch(
+                    KnockCountController.provider(roomId!),
+                  )) {
+                    0 => null,
+                    final count => count,
+                  }, child: Icon(Icons.people)),
                 ),
                 RoomMenuButton(room, onOpenSearch: onOpenSearch),
               ],
