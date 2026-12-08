@@ -77,12 +77,30 @@ class FileDialogHelper(final Ref ref) {
           : openFile();
     }
 
+    return (await pickLinuxFiles(images: images)).firstOrNull;
+  }
+
+  Future<List<XFile>> pickImages() => Platform.isLinux
+      ? pickLinuxFiles(images: true, multiple: true)
+      : ref.read(ImagePickerController.provider).pickMultiImage();
+
+  Future<List<XFile>> pickLinuxFiles({
+    bool images = false,
+    bool multiple = false,
+  }) async {
     final portal = await ref.read(PortalController.provider.future);
 
     try {
       final result = await portal.fileChooser
           .openFile(
-            title: images ? "Pick image" : "Pick file",
+            title: multiple
+                ? images
+                      ? "Pick images"
+                      : "Pick files"
+                : images
+                ? "Pick image"
+                : "Pick file",
+            multiple: multiple,
             filters: [
               if (images)
                 .new("Images", [XdgFileChooserMimeTypePattern("image/*")]),
@@ -90,12 +108,9 @@ class FileDialogHelper(final Ref ref) {
           )
           .first;
 
-      return switch (result.uris.firstOrNull) {
-        final uri? => .new(Uri.parse(uri).toFilePath()),
-        null => null,
-      };
+      return [for (final uri in result.uris) .new(Uri.parse(uri).toFilePath())];
     } on XdgPortalRequestCancelledException catch (_) {
-      return null;
+      return [];
     }
   }
 

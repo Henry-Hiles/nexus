@@ -1,4 +1,5 @@
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
+import "package:file_selector/file_selector.dart";
 import "package:flutter_hooks/flutter_hooks.dart";
 import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:material_ui/material_ui.dart";
@@ -39,26 +40,43 @@ class const ImagePackSheet({
         : usage.value;
     final valid = !uploading.active && name.isNotEmpty;
 
-    Future<void> upload(
-      void Function(String filename, PackImage image) onUploaded,
-    ) async {
+    Future<PackImage> uploadImage(XFile file) async {
+      final content = await ref
+          .read(ClientController.provider.notifier)
+          .uploadMedia(.new(path: file.path, encrypt: false));
+
+      if (content case ImageMessageContent(:final url, :final info)) {
+        return .new(url: url, info: info);
+      }
+      throw Exception("${file.name} isn't an image");
+    }
+
+    Future<void> uploadAvatar() async {
       final file = await ref
           .read(FileDialogHelper.provider)
           .pickFile(images: true);
       if (file == null || !context.mounted) return;
 
       await uploading.run(() async {
-        final content = await ref
-            .read(ClientController.provider.notifier)
-            .uploadMedia(.new(path: file.path, encrypt: false));
-        if (!context.mounted) return;
-
-        if (content case ImageMessageContent(:final url, :final info)) {
-          onUploaded(file.name, PackImage(url: url, info: info));
-        } else {
-          throw Exception("The file isn't an image");
-        }
+        final image = await uploadImage(file);
+        if (context.mounted) avatar.value = image.url;
       });
+    }
+
+    /// A shortcode for [filename] that no other image in the pack has.
+    String shortcodeFor(String filename, ISet<String> taken) {
+      final sanitized = filename
+          .split(".")
+          .first
+          .replaceAll(RegExp(r"[^\w-]"), "");
+      final base = sanitized.isEmpty ? "image" : sanitized;
+      if (!taken.contains(base)) return base;
+
+      var suffix = 2;
+      while (taken.contains("${base}_$suffix")) {
+        suffix++;
+      }
+      return "${base}_$suffix";
     }
 
     void editImage(String shortcode, PackImage image, {bool isNew = false}) =>
@@ -92,6 +110,33 @@ class const ImagePackSheet({
                 : null,
           ),
         );
+
+    Future<void> addImages() async {
+      final files = await ref.read(FileDialogHelper.provider).pickImages();
+      if (files.isEmpty || !context.mounted) return;
+
+      await uploading.run(() async {
+        if (files case [final file]) {
+          final image = await uploadImage(file);
+          if (!context.mounted) return;
+          editImage(
+            shortcodeFor(file.name, images.value.keys.toISet()),
+            image,
+            isNew: true,
+          );
+          return;
+        }
+
+        for (final file in files) {
+          final image = await uploadImage(file);
+          if (!context.mounted) return;
+          images.value = images.value.add(
+            shortcodeFor(file.name, images.value.keys.toISet()),
+            image,
+          );
+        }
+      });
+    }
 
     Future<void> delete() async {
       final confirmed = await context.showAdaptiveSheet<bool>(
@@ -186,8 +231,7 @@ class const ImagePackSheet({
                 ),
             ],
           ),
-          onTap: () =>
-              upload((_, image) => avatar.value = image.url).onError(showError),
+          onTap: () => uploadAvatar().onError(showError),
         ),
         Text("Default usage", style: textTheme.titleSmall),
         ImageUsageChips(
@@ -227,18 +271,9 @@ class const ImagePackSheet({
                 child: uploading.active
                     ? Center(child: CircularProgressIndicator())
                     : IconButton(
-                        tooltip: "Add image",
+                        tooltip: "Add images",
                         icon: Icon(Icons.add_photo_alternate),
-                        onPressed: () => upload(
-                          (filename, image) => editImage(
-                            filename
-                                .split(".")
-                                .first
-                                .replaceAll(RegExp(r"[^\w-]"), ""),
-                            image,
-                            isNew: true,
-                          ),
-                        ).onError(showError),
+                        onPressed: () => addImages().onError(showError),
                       ),
               ),
           ],
