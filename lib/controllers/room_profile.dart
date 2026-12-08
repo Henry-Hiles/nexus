@@ -64,18 +64,17 @@ class RoomProfileController(final String roomId)
     final userId = _userId;
     if (userId == null) return;
 
-    final eventId = await ref
-        .read(ClientController.provider.notifier)
-        .updateMembership(roomId, userId, changes);
+    final client = ref.read(ClientController.provider.notifier);
+    final rooms = ref.read(RoomsController.provider.notifier);
+
+    final eventId = await client.updateMembership(roomId, userId, changes);
     if (eventId != null) {
-      await ref
-          .read(RoomsController.provider.notifier)
-          .awaitState(
-            roomId,
-            EventType.membership.type,
-            eventId,
-            stateKey: userId,
-          );
+      await rooms.awaitState(
+        roomId,
+        EventType.membership.type,
+        eventId,
+        stateKey: userId,
+      );
     }
   }
 
