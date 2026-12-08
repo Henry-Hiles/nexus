@@ -6,17 +6,19 @@ import "package:linkify/linkify.dart";
 import "package:nexus/controllers/client_state.dart";
 import "package:nexus/controllers/event.dart";
 import "package:nexus/helpers/extensions/get_filename.dart";
+import "package:nexus/helpers/extensions/linkify_html.dart";
 import "package:nexus/models/content/encrypted.dart";
 import "package:nexus/models/content/message.dart";
 import "package:nexus/models/location.dart";
 import "package:nexus/models/content/poll_start.dart";
 import "package:nexus/models/content/sticker.dart";
 import "package:nexus/models/event.dart";
+import "package:nexus/widgets/html/html.dart";
 import "package:nexus/widgets/lazy_loading/message_avatar.dart";
 import "package:nexus/widgets/lazy_loading/message_displayname.dart";
+import "package:nexus/widgets/common/linkified_text.dart";
 import "package:nexus/widgets/location/location_message.dart";
 import "package:nexus/widgets/common/loading.dart";
-import "package:nexus/widgets/renderers/message_body.dart";
 import "package:nexus/widgets/renderers/message_image.dart";
 import "package:nexus/widgets/reactions/reaction_row.dart";
 import "package:nexus/widgets/common/timestamp.dart";
@@ -118,9 +120,14 @@ class const MessageRenderer(
                 // Media without a caption has its filename as its body
                 : content.caption == null
                 ? SizedBox.shrink()
-                : MessageBody(
+                : format == .html && formattedBody != null
+                ? Html(
+                    roomId: event.roomId,
+                    textStyle: textStyle,
+                    formattedBody.linkifiedHtml,
+                  )
+                : LinkifiedText(
                     body,
-                    html: format == .html ? formattedBody : null,
                     roomId: event.roomId,
                     style: textStyle,
                     maxLines: maxLines,

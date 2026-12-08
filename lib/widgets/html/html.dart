@@ -51,14 +51,16 @@ class const Html(
                   lang: element.className.replaceAll("language-", ""),
                 )
               : InlineCustomWidget(
-                  child: ClipRRect(
-                    borderRadius: .all(.circular(4)),
-                    child: Container(
-                      padding: .all(8),
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
                       color: Theme.of(context)
                           .colorScheme
                           .surfaceContainerHighest,
-                      child: SelectableText(
+                      borderRadius: .circular(4),
+                    ),
+                    child: Padding(
+                      padding: .symmetric(horizontal: 4, vertical: 2),
+                      child: Text(
                         element.text,
                         style: .new(fontFamily: "bundled-mono"),
                       ),
