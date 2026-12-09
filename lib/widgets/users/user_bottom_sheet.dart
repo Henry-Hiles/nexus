@@ -30,6 +30,7 @@ import "package:nexus/main.dart";
 import "package:nexus/widgets/avatars/editable_avatar.dart";
 import "package:nexus/widgets/common/expandable_image.dart";
 import "package:nexus/widgets/settings/inline_text_field.dart";
+import "package:nexus/widgets/users/profile_parse_error.dart";
 import "package:nexus/widgets/users/start_dm_sheet.dart";
 import "package:nexus/widgets/users/timezone_field.dart";
 
@@ -254,6 +255,12 @@ final class const UserBottomSheet(
                     loading: () => Text(""),
                     data: (profileResponse) => Column(
                       children: [
+                        if (profileResponse.profile.parseError
+                            case final parseError?)
+                          Padding(
+                            padding: .only(top: 2),
+                            child: ProfileParseError(parseError),
+                          ),
                         Wrap(
                           crossAxisAlignment: .center,
                           alignment: .center,

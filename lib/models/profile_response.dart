@@ -8,7 +8,7 @@ part "profile_response.g.dart";
 @Freezed(toJson: false, fromJson: false)
 @JsonSerializable()
 class const ProfileResponse({
-  @JsonKey(fromJson: Profile.fromJson) required final Profile profile,
+  @JsonKey(fromJson: Profile.fromJsonWithCatch) required final Profile profile,
   final Bio? bio,
 }) with _$ProfileResponse {
   Map<String, Object?> toJson() => _$ProfileResponseToJson(this);

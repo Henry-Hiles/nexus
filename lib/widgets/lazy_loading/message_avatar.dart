@@ -15,8 +15,7 @@ class const MessageAvatar(
   Widget build(BuildContext context, WidgetRef ref) =>
       switch (ref.watch(AuthorController.provider(.fromEvent(event)))) {
         AsyncData(:final value) || AsyncLoading(:final value?) => InkWell(
-          onTap: () =>
-              context.showUserPopover(event.sender, roomId: event.roomId),
+          onTap: () => context.showSenderPopover(event),
           child: AvatarOrHash(
             value.avatarUrl,
             value.displayName ?? event.sender.localpart!,

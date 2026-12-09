@@ -23,9 +23,7 @@ class const MessageDisplayname(
       AsyncData(:final MembershipContent? value) ||
       AsyncLoading(:final value) ||
       AsyncError(:final value) => InkWell(
-        onTap: clickable
-            ? () => context.showUserPopover(event.sender, roomId: event.roomId)
-            : null,
+        onTap: clickable ? () => context.showSenderPopover(event) : null,
         child: switch ([
           Text(
             value?.displayName ?? event.sender.localpart!,

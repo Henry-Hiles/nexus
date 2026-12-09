@@ -16,6 +16,9 @@ class UserSpan(
   required String userId,
   required TapGestureRecognizer recognizer,
   String? roomId,
+
+  /// When set, opens the event's per-message profile if it has one.
+  Event? event,
   super.style,
   super.children,
 }) extends TextSpan {
@@ -26,11 +29,12 @@ class UserSpan(
           ..onTapUp = (details) {
             if (!context.mounted) return;
 
-            context.showUserPopover(
-              userId,
-              roomId: roomId,
-              anchor: context.globalRectAt(details.globalPosition),
-            );
+            final anchor = context.globalRectAt(details.globalPosition);
+            if (event != null) {
+              context.showSenderPopover(event, anchor: anchor);
+            } else {
+              context.showUserPopover(userId, roomId: roomId, anchor: anchor);
+            }
           },
       );
 
@@ -51,6 +55,7 @@ class UserSpan(
           event.sender.localpart!,
       userId: event.sender,
       roomId: event.roomId,
+      event: event,
       recognizer: recognizer,
       style: TextStyle(color: color, fontWeight: .bold),
       children: [
