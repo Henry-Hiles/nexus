@@ -82,7 +82,7 @@ class const Profile({
 @Freezed(toJson: false, fromJson: false)
 @JsonSerializable()
 class const Pronoun({
-  required final String language,
+  final String language = "en",
   required final String summary,
 }) with _$Pronoun {
   Map<String, Object?> toJson() => _$PronounToJson(this);
