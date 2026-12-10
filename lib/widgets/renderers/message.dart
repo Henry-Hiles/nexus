@@ -273,11 +273,17 @@ class const MessageRenderer(
                                         value,
                                         roomId: event.roomId,
                                       ),
-                                      AsyncError _ => Text(
+                                      // Not found, like a blocked user's
+                                      // message, which servers won't return
+                                      AsyncData() => Text(
+                                        "Message not found",
+                                        style: errorStyle,
+                                      ),
+                                      AsyncLoading() => Loading(dimension: 12),
+                                      AsyncError() => Text(
                                         "An error occurred while fetching the reply",
                                         style: errorStyle,
                                       ),
-                                      _ => Loading(dimension: 12),
                                     },
                                   ),
                                 ),
