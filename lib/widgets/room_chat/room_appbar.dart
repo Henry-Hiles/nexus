@@ -60,33 +60,39 @@ final class const RoomAppbar({
               room.metadata?.name ?? "Unnamed Room",
               topic: room.metadata?.topic,
             ),
-      actions: .new(
-        room == null
-            ? []
-            : [
-                IconButton(
-                  onPressed: onOpenThreads?.call,
-                  icon: Icon(Icons.forum),
-                  tooltip: "Open threads",
-                ),
-                IconButton(
-                  onPressed: onOpenPinnedMessagesList?.call,
-                  icon: Icon(Icons.push_pin),
-                  tooltip: "Open pinned messages",
-                ),
-                IconButton(
-                  onPressed: () => onOpenMemberList?.call(context),
-                  tooltip: "Open member list",
-                  icon: CountBadge(switch (ref.watch(
-                    KnockCountController.provider(roomId!),
-                  )) {
-                    0 => null,
-                    final count => count,
-                  }, child: Icon(Icons.people)),
-                ),
-                RoomMenuButton(room, onOpenSearch: onOpenSearch),
-              ],
-      ),
+      actions: .new(switch ((room, roomId)) {
+        (final room?, final roomId?) => [
+          if (isDesktop) ...[
+            IconButton(
+              onPressed: onOpenThreads?.call,
+              icon: Icon(Icons.forum),
+              tooltip: "Open threads",
+            ),
+            IconButton(
+              onPressed: onOpenPinnedMessagesList?.call,
+              icon: Icon(Icons.push_pin),
+              tooltip: "Open pinned messages",
+            ),
+          ],
+          IconButton(
+            onPressed: () => onOpenMemberList?.call(context),
+            tooltip: "Open member list",
+            icon: CountBadge(switch (ref.watch(
+              KnockCountController.provider(roomId),
+            )) {
+              0 => null,
+              final count => count,
+            }, child: Icon(Icons.people)),
+          ),
+          RoomMenuButton(
+            room,
+            onOpenSearch: onOpenSearch,
+            onOpenThreads: isDesktop ? null : onOpenThreads,
+            onOpenPinnedMessages: isDesktop ? null : onOpenPinnedMessagesList,
+          ),
+        ],
+        _ => [],
+      }),
     );
   }
 }

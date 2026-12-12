@@ -21,6 +21,8 @@ final class const RoomMenuButton(
   final Room? room, {
   final IList<Room> children = const .empty(),
   final VoidCallback? onOpenSearch,
+  final VoidCallback? onOpenThreads,
+  final VoidCallback? onOpenPinnedMessages,
   super.key,
 }) extends ConsumerWidget {
   @override
@@ -36,6 +38,19 @@ final class const RoomMenuButton(
           PopupMenuItem(
             onTap: onOpenSearch,
             child: ListTile(leading: Icon(Icons.search), title: Text("Search")),
+          ),
+        if (onOpenThreads != null)
+          PopupMenuItem(
+            onTap: onOpenThreads,
+            child: ListTile(leading: Icon(Icons.forum), title: Text("Threads")),
+          ),
+        if (onOpenPinnedMessages != null)
+          PopupMenuItem(
+            onTap: onOpenPinnedMessages,
+            child: ListTile(
+              leading: Icon(Icons.push_pin),
+              title: Text("Pinned Messages"),
+            ),
           ),
         PopupMenuItem(
           onTap: () async {
