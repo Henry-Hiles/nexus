@@ -4,6 +4,7 @@ import "package:dynamic_color/dynamic_color.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_emoji_picker/material_emoji_picker.dart";
+import "package:nexus/helpers/desktop_platform.dart";
 import "package:nexus/controllers/active_account.dart";
 import "package:nexus/controllers/client.dart";
 import "package:nexus/controllers/client_state.dart";
@@ -93,7 +94,7 @@ void main(List<String> args) async {
     await Future.delayed(Duration(seconds: 10));
     exit(0);
   } else {
-    if (Platform.isLinux || Platform.isMacOS || Platform.isWindows) {
+    if (isDesktopPlatform) {
       WindowManager.instance.getCurrent()
         ?..titleBarStyle = .hidden
         ..isWindowControlButtonsVisible = false

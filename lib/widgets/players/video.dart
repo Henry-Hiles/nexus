@@ -1,5 +1,4 @@
 import "dart:async";
-import "dart:io";
 
 import "package:better_player/better_player.dart";
 import "package:flutter/services.dart";
@@ -7,12 +6,12 @@ import "package:material_ui/material_ui.dart";
 import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:nexus/controllers/client.dart";
 import "package:nexus/helpers/extensions/save_attachment.dart";
+import "package:nexus/helpers/hooks/window_full_screen.dart";
 import "package:mime/mime.dart";
 import "package:nexus/models/info/video.dart";
 import "package:nexus/widgets/common/error_dialog.dart";
 import "package:flutter_hooks/flutter_hooks.dart";
 import "package:nexus/widgets/players/player_controls.dart";
-import "package:window_manager/window_manager.dart";
 
 class const VideoPlayer(
   final Uri uri,
@@ -43,18 +42,7 @@ class const VideoPlayer(
           routePageBuilder:
               (context, animation, secondaryAnimation, provider) => HookBuilder(
                 builder: (context) {
-                  useEffect(() {
-                    if (!(Platform.isLinux ||
-                        Platform.isMacOS ||
-                        Platform.isWindows)) {
-                      return null;
-                    }
-                    final window = WindowManager.instance.getCurrent();
-                    if (window == null || window.isFullScreen) return null;
-
-                    window.isFullScreen = true;
-                    return () => window.isFullScreen = false;
-                  }, []);
+                  useWindowFullScreen();
 
                   return Focus(
                     autofocus: true,
