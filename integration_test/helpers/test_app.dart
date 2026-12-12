@@ -1,13 +1,16 @@
 import "package:app_links_platform_interface/app_links_platform_interface.dart";
+import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
 import "package:nexus/controllers/active_account.dart";
+import "package:nexus/controllers/key.dart";
 import "package:nexus/main.dart" as nexus;
 import "package:nexus/widgets/account_scope.dart";
 import "package:nexus/widgets/pages/chat.dart";
 import "package:nexus/widgets/pages/select_server.dart";
 import "package:nexus/widgets/pages/verify.dart";
 import "package:nexus/widgets/room_chat/room_chat.dart";
+import "package:nexus/widgets/sidebar/invite_card.dart";
 import "package:url_launcher_platform_interface/url_launcher_platform_interface.dart";
 
 import "matrix_user.dart";
@@ -41,9 +44,32 @@ class TestApp(final String username, final String password) {
     await selectRoom(tester, roomName);
   }
 
+  /// Accepts the invite to [roomId] from the invites page, as a user would.
+  Future<void> acceptInvite(WidgetTester tester, String roomId) async {
+    await openDrawer(tester);
+    await tester.tapWhenShown(find.text("Invites"));
+    await tester.tapWhenShown(
+      find.byWidgetPredicate(
+        (widget) => widget is InviteCard && widget.invite.roomId == roomId,
+      ),
+    );
+    await tester.tapWhenShown(find.text("Accept"));
+  }
+
   /// Taps [roomName] in the room list, opening the drawer it's in first when
   /// the window is narrow enough for the mobile layout.
   Future<void> selectRoom(WidgetTester tester, String roomName) async {
+    await openDrawer(tester);
+    // Earlier tests may have left another space, like DMs, open
+    await ProviderScope.containerOf(tester.element(find.byType(RoomChat)))
+        .read(KeyController.provider(KeyController.spaceKey).notifier)
+        .set("home");
+    await tester.tapWhenShown(find.text(roomName));
+  }
+
+  /// Opens the sidebar's drawer, when the window is narrow enough for the
+  /// mobile layout to have one.
+  Future<void> openDrawer(WidgetTester tester) async {
     // Shown once the first sync is done, as is the drawer button on mobile
     await tester.pumpUntil(find.byType(RoomChat));
 
@@ -51,7 +77,6 @@ class TestApp(final String username, final String password) {
         .byTooltip(const DefaultMaterialLocalizations().openAppDrawerTooltip)
         .hitTestable();
     if (drawerButton.evaluate().isNotEmpty) await tester.tap(drawerButton);
-    await tester.tapWhenShown(find.text(roomName));
   }
 
   /// Starts Nexus, logged in and verified, logging in and setting up

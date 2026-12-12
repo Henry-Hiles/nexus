@@ -60,6 +60,26 @@ extension PumpUntil on WidgetTester {
     );
   }
 
+  /// Pumps until [condition] holds, failing with [description] if it doesn't
+  /// within [timeout].
+  Future<void> pumpUntilTrue(
+    String description,
+    bool Function() condition, {
+    Duration timeout = const .new(seconds: 30),
+  }) async {
+    final stopwatch = Stopwatch()..start();
+    while (stopwatch.elapsed < timeout) {
+      await pump(const .new(milliseconds: 100));
+      if (condition()) return;
+    }
+    fail("Timed out after $timeout waiting for $description");
+  }
+
+  /// Pumps until [finder] finds nothing, failing if it still does after 30
+  /// seconds.
+  Future<void> pumpUntilGone(Finder finder) =>
+      pumpUntilTrue("$finder to go away", () => finder.evaluate().isEmpty);
+
   /// Taps [finder] once it can be tapped, like after animating in.
   Future<void> tapWhenShown(Finder finder) async {
     final tappable = finder.hitTestable();
