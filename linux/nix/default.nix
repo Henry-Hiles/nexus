@@ -116,12 +116,28 @@
             name = "nexus-e2e";
             runtimeInputs =
               buildEnv.packages
+              ++ [ inputs.continuwuity.packages.${system}.default ]
               ++ (with pkgs; [
-                matrix-continuwuity
+                livekit
+                livekit-cli
                 curl
+                openssl
                 dbus
+                go
+                # Audio and screen capture for calls, in headless runs
+                pipewire
+                wireplumber
+                pulseaudio
+                wlr-randr
               ]);
-            runtimeEnv = testEnv;
+            runtimeEnv = testEnv // {
+              NEXUS_E2E_PORTAL = "${pkgs.xdg-desktop-portal}/libexec/xdg-desktop-portal";
+              NEXUS_E2E_PORTAL_WLR = "${pkgs.xdg-desktop-portal-wlr}/libexec/xdg-desktop-portal-wlr";
+              NEXUS_E2E_PORTAL_DATA = lib.makeSearchPath "share" [
+                pkgs.xdg-desktop-portal
+                pkgs.xdg-desktop-portal-wlr
+              ];
+            };
             text = builtins.readFile ./e2e.sh;
           };
           screenshots = pkgs.writeShellApplication {
@@ -149,9 +165,10 @@
                 };
                 text = ''
                   unset DISPLAY WAYLAND_DISPLAY
-                  # Wayland needs one, which CI may not have
-                  XDG_RUNTIME_DIR="''${XDG_RUNTIME_DIR:-$(mktemp -d)}"
-                  export XDG_RUNTIME_DIR
+                  # A fresh one, which CI may not have, and so the PipeWire and
+                  # portals the tests start don't meet the desktop's
+                  XDG_RUNTIME_DIR="$(mktemp -d)"
+                  export XDG_RUNTIME_DIR XDG_SESSION_TYPE=wayland NEXUS_E2E_HEADLESS=1
 
                   exec cage -- ${lib.getExe program} "$@"
                 '';

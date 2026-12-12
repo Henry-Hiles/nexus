@@ -5,6 +5,7 @@ import "package:material_adaptive_sheets/material_adaptive_sheets.dart";
 import "package:nexus/controllers/client_state.dart";
 import "package:nexus/helpers/extensions/create_room.dart";
 import "package:nexus/helpers/extensions/get_localpart.dart";
+import "package:nexus/models/requests/create_room.dart";
 
 class const CreateRoomSheet({super.key}) extends HookConsumerWidget {
   @override
@@ -35,9 +36,16 @@ class const CreateRoomSheet({super.key}) extends HookConsumerWidget {
           roomAliasName: isPublic.value && alias.isNotEmpty ? alias : null,
           visibility: isPublic.value && isPublished.value ? .public : .private,
           preset: isPublic.value ? .publicChat : .privateChat,
-          initialState: isEncrypted.value && !isSpace.value
-              ? .new([.encryption])
-              : const .empty(),
+          initialState: switch ((isSpace.value, isPublic.value)) {
+            (true, _) => const .empty(),
+            // Public rooms don't come with a slot, so that only those with
+            // the power level to open one can start calls
+            (false, true) =>
+              isEncrypted.value ? .new([.encryption]) : const .empty(),
+            (false, false) => InitialStateEvent.private(
+              encrypted: isEncrypted.value,
+            ),
+          },
           creationContent: isSpace.value ? .new({"type": "m.space"}) : null,
         ),
         name: name,

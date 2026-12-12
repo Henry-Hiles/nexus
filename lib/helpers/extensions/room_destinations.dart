@@ -3,6 +3,7 @@ import "package:material_ui/material_ui.dart";
 import "package:navigation_rail_m3e/navigation_rail_m3e.dart";
 import "package:nexus/models/room.dart";
 import "package:nexus/widgets/avatars/avatar_or_hash.dart";
+import "package:nexus/widgets/call/ongoing_call.dart";
 
 extension RoomDestination on Room {
   NavigationRailM3EDestination toDestination({
@@ -15,13 +16,16 @@ extension RoomDestination on Room {
       0 || null => metadata?.unreadMessages == 0 ? null : 0,
       int unread => unread,
     },
-    icon:
-        icon ??
-        AvatarOrHash(
-          metadata?.avatar,
-          metadata?.name ?? "Unnamed Room",
-          fallback: isDm ? null : const Icon(Icons.numbers),
-        ),
+    icon: OngoingCallBadge(
+      metadata?.id,
+      child:
+          icon ??
+          AvatarOrHash(
+            metadata?.avatar,
+            metadata?.name ?? "Unnamed Room",
+            fallback: isDm ? null : const Icon(Icons.numbers),
+          ),
+    ),
   );
 }
 

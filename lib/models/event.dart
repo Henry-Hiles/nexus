@@ -96,6 +96,12 @@ class const LocalContent({
   final bool? bigEmoji,
   final bool? hasMath,
   final bool? replyFallbackRemoved,
+
+  /// Whether a call membership only renews one its sender already had.
+  final bool? rtcRenewal,
+
+  /// Whether a call membership joins a call nobody else was in.
+  final bool? rtcStart,
 }) with _$LocalContent {
   Map<String, Object?> toJson() => _$LocalContentToJson(this);
 

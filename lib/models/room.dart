@@ -2,6 +2,7 @@ import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:freezed_annotation/freezed_annotation.dart";
 import "package:nexus/models/event.dart";
 import "package:nexus/models/read_receipt.dart";
+import "package:nexus/models/room_call.dart";
 import "package:nexus/models/room_metadata.dart";
 
 part "room.freezed.dart";
@@ -19,6 +20,9 @@ class const Room({
   /// [clientSticky] is an ISet of eventRowId
   @JsonKey(includeFromJson: false, includeToJson: false)
   final ISet<int> clientSticky = const .empty(),
+
+  /// The room's call, once it's had one
+  @JsonKey(includeToJson: false) final RoomCall? rtc,
 
   /// [events] is an IMap of eventRowId to event
   @JsonKey(fromJson: Room.eventsJsonToIMap)

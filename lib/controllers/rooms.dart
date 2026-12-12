@@ -160,6 +160,7 @@ class RoomsController extends Notifier<IMap<String, Room>> {
                           (rowId) => incoming.timeline.values.contains(rowId),
                         ),
               metadata: incoming.metadata ?? existing.metadata,
+              rtc: incoming.rtc ?? existing.rtc,
               events: incoming.events.isEmpty
                   ? existing.events
                   : existing.events.addAll(incoming.events),

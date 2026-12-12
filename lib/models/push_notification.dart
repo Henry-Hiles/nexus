@@ -27,9 +27,28 @@ class const PushNotification({
   final bool mention = false,
   final bool reply = false,
   final bool sound = false,
+
+  /// Set for call invites (MSC4075).
+  @JsonKey(name: "call") final PushCall? invite,
 }) with _$PushNotification {
   factory PushNotification.fromJson(Map<String, Object?> json) =>
       _$PushNotificationFromJson(json);
+}
+
+@Freezed(toJson: false, fromJson: false)
+@JsonSerializable(createToJson: false)
+class const PushCall({
+  /// Unless it [ended].
+  @EpochDateTimeConverter() final DateTime? expiresAt,
+
+  /// Whether the caller withdrew it, as they hung up before anyone answered.
+  final bool ended = false,
+
+  /// Whether it should ring, rather than only notify, as it does in DMs.
+  final bool rings = false,
+}) with _$PushCall {
+  factory PushCall.fromJson(Map<String, Object?> json) =>
+      _$PushCallFromJson(json);
 }
 
 @Freezed(toJson: false, fromJson: false)

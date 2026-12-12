@@ -9,6 +9,8 @@ import "package:nexus/controllers/account_data.dart";
 import "package:nexus/controllers/accounts.dart";
 import "package:nexus/controllers/active_account.dart";
 import "package:nexus/controllers/app_paused.dart";
+import "package:nexus/controllers/call.dart";
+import "package:nexus/controllers/call_keys.dart";
 import "package:nexus/controllers/client.dart";
 import "package:nexus/controllers/client_state.dart";
 import "package:nexus/controllers/init_complete.dart";
@@ -55,6 +57,8 @@ class GomuksListenerController extends AsyncNotifier<void> {
                 ]);
               case TypingEvent(:final typing):
                 ref.read(TypingController.provider.notifier).set(typing);
+              case CallKeyEvent(:final key):
+                ref.read(CallKeysController.provider.notifier).add(key);
               case EventsDecryptedEvent(:final decrypted):
                 ref
                     .read(RoomsController.provider.notifier)
@@ -136,8 +140,16 @@ class GomuksListenerController extends AsyncNotifier<void> {
 
     if (Platform.isAndroid || Platform.isIOS) {
       // Mobile OSes block network access for backgrounded apps, so pause
-      // syncing instead of letting it fail.
-      ref.listen(AppPausedController.provider, (_, paused) {
+      // syncing instead of letting it fail, unless in a call, whose keys and
+      // members come from sync.
+      bool? syncPaused;
+      void updateSync() {
+        final paused =
+            ref.read(AppPausedController.provider) &&
+            ref.read(CallController.provider) == null;
+        if (paused == syncPaused) return;
+        syncPaused = paused;
+
         final client = ref.read(ClientController.provider.notifier);
         if (paused) {
           client.pauseSync().onError(showError);
@@ -145,7 +157,14 @@ class GomuksListenerController extends AsyncNotifier<void> {
           ref.invalidate(TypingController.provider);
           client.resumeSync().onError(showError);
         }
-      }, fireImmediately: true);
+      }
+
+      ref.listen(
+        AppPausedController.provider,
+        (_, _) => updateSync(),
+        fireImmediately: true,
+      );
+      ref.listen(CallController.provider, (_, _) => updateSync());
     }
   }
 

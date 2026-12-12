@@ -8,6 +8,7 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:intl/intl.dart";
 import "package:nexus/controllers/accounts.dart";
 import "package:nexus/controllers/active_account.dart";
+import "package:nexus/controllers/app_paused.dart";
 import "package:nexus/controllers/capabilities.dart";
 import "package:nexus/controllers/selected_room.dart";
 import "package:nexus/controllers/notification.dart";
@@ -16,6 +17,8 @@ import "package:nexus/controllers/push_key.dart";
 import "package:nexus/main.dart";
 import "package:nexus/controllers/client.dart";
 import "package:nexus/controllers/gomuks_listener.dart";
+import "package:nexus/helpers/call_notifications_helper.dart";
+import "package:nexus/models/push_notification.dart";
 import "package:unifiedpush/unifiedpush.dart";
 import "package:unifiedpush_storage_shared_preferences/storage.dart";
 import "package:window_manager/window_manager.dart";
@@ -30,11 +33,6 @@ class UnifiedPushController extends AsyncNotifier<String?> {
           .firstWhereOrNull((account) => account.deviceId == instance)
           ?.id ??
       ref.read(ActiveAccountController.provider);
-
-  ClientController _clientFor(String accountId) =>
-      accountId == ref.read(ActiveAccountController.provider)
-      ? ref.read(ClientController.provider.notifier)
-      : ref.read(ClientController.forAccount(accountId).notifier);
 
   @override
   Future<String?> build() async {
@@ -54,21 +52,23 @@ class UnifiedPushController extends AsyncNotifier<String?> {
               .read(PushKeyController.provider(instance).notifier)
               .set(pushKey);
 
-          await _clientFor(await _accountFor(instance)).registerPusher(
-            .new(
-              appDisplayName: "Nexus",
-              appId: "nexus.federated.nexus",
-              data: .webPush(
-                url: .parse(endpoint.url),
-                auth: endpoint.pubKeySet!.auth,
-              ),
-              deviceDisplayName:
-                  "Nexus on ${toBeginningOfSentenceCase(Platform.operatingSystem)}",
-              kind: .webPush,
-              lang: "en",
-              pushKey: pushKey,
-            ),
-          );
+          await ref
+              .clientFor(await _accountFor(instance))
+              .registerPusher(
+                .new(
+                  appDisplayName: "Nexus",
+                  appId: "nexus.federated.nexus",
+                  data: .webPush(
+                    url: .parse(endpoint.url),
+                    auth: endpoint.pubKeySet!.auth,
+                  ),
+                  deviceDisplayName:
+                      "Nexus on ${toBeginningOfSentenceCase(Platform.operatingSystem)}",
+                  kind: .webPush,
+                  lang: "en",
+                  pushKey: pushKey,
+                ),
+              );
 
           state = .data(await UnifiedPush.getDistributor());
         });
@@ -86,12 +86,11 @@ class UnifiedPushController extends AsyncNotifier<String?> {
           throw reason;
         }
       },
+      // Background runs end on their own, rather than after each push, as
+      // they can come together, like a call's membership and invite
       onMessage: (message, instance) async {
         debugPrint("UP message received for $instance");
-        if (await deregisterIfDisabled(instance)) {
-          if (isInBackground) exit(0);
-          return;
-        }
+        if (await deregisterIfDisabled(instance)) return;
 
         if (message.decrypted == false) {
           throw Exception(
@@ -99,20 +98,69 @@ class UnifiedPushController extends AsyncNotifier<String?> {
           );
         }
         final accountId = await _accountFor(instance);
-        final client = _clientFor(accountId);
+        final client = ref.clientFor(accountId);
         final isActive =
             accountId == ref.read(ActiveAccountController.provider);
         final notification = await client.handlePush(
           json.decode(String.fromCharCodes(message.content)),
         );
 
+        // A running Nexus rings from sync instead, except on Android in the
+        // background, where it doesn't sync, and for other accounts than the
+        // active one, which it only rings for
+        if (notification case PushNotification(
+          invite: PushCall(rings: true, :final expiresAt, :final ended),
+        )) {
+          if (isInBackground ||
+              !isActive ||
+              (Platform.isAndroid && ref.read(AppPausedController.provider))) {
+            final notifications = ref.read(CallNotificationsHelper.provider);
+            if (ended) {
+              // Only on Android can it tell the call rang here, rather than
+              // having been declined already
+              if (!Platform.isAndroid ||
+                  await notifications.isRinging(notification.roomId)) {
+                await notifications.miss(
+                  accountId: accountId,
+                  roomId: notification.roomId,
+                  caller: notification.sender.name,
+                );
+              }
+            } else if (expiresAt != null) {
+              final avatar = notification.sender.avatar;
+              await notifications.ring(
+                accountId: accountId,
+                roomId: notification.roomId,
+                eventId: notification.eventId,
+                caller: notification.sender.name,
+                expiresAt: expiresAt,
+                // Android only gives background runs a few seconds, which a
+                // slow download would use up before it rings
+                icon: avatar == null
+                    ? null
+                    : await client
+                          .downloadMedia(.new(mxc: avatar))
+                          .then<File?>((file) => file)
+                          .timeout(
+                            const .new(seconds: 1),
+                            onTimeout: () => null,
+                          )
+                          .onError((_, _) => null),
+              );
+              debugPrint("Ringing for ${notification.eventId}");
+            }
+          }
+          return;
+        }
+
         if (notification == null ||
+            // Only DMs' calls ring, and become missed calls when withdrawn
+            (notification.invite?.ended ?? false) ||
             (!isInBackground &&
                 isActive &&
                 (WindowManager.instance.getCurrent()?.isFocused ?? false) &&
                 ref.read(SelectedRoomController.provider) ==
                     notification.roomId)) {
-          if (isInBackground) exit(0);
           return;
         }
 
@@ -168,8 +216,6 @@ class UnifiedPushController extends AsyncNotifier<String?> {
                 isDm: notification.isDm,
               ),
             );
-
-        if (isInBackground) exit(0);
       },
       onUnregistered: deregister,
     );
@@ -242,10 +288,7 @@ class UnifiedPushController extends AsyncNotifier<String?> {
 
         try {
           await Future.wait([
-            UnifiedPush.register(
-              instance: deviceId,
-              vapid: vapid,
-            ),
+            UnifiedPush.register(instance: deviceId, vapid: vapid),
             endpoint.future,
           ], eagerError: true);
         } finally {
@@ -290,7 +333,8 @@ class UnifiedPushController extends AsyncNotifier<String?> {
     final accountId = await _accountFor(instance);
 
     if (key != null) {
-      await _clientFor(accountId)
+      await ref
+          .clientFor(accountId)
           .deregisterPusher(.new(appId: "nexus.federated.nexus", pushKey: key));
       await ref.read(keyProvider.notifier).set(null);
     } else {

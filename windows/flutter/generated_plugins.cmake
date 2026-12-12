@@ -6,8 +6,11 @@ list(APPEND FLUTTER_PLUGIN_LIST
   app_links
   audioplayers_windows
   better_player_windows
+  connectivity_plus
   dynamic_color
   file_selector_windows
+  flutter_webrtc
+  livekit_client
   location
   pasteboard
   url_launcher_windows

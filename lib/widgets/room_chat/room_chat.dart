@@ -3,6 +3,7 @@ import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 import "package:flutter_hooks/flutter_hooks.dart";
 import "package:hooks_riverpod/hooks_riverpod.dart";
+import "package:nexus/controllers/call.dart";
 import "package:nexus/controllers/client.dart";
 import "package:nexus/controllers/client_state.dart";
 import "package:nexus/controllers/member_list_opened.dart";
@@ -11,6 +12,9 @@ import "package:nexus/controllers/room_chat.dart";
 import "package:nexus/helpers/hooks/chat_composer.dart";
 import "package:nexus/helpers/hooks/chat_scroll.dart";
 import "package:nexus/models/event.dart";
+import "package:nexus/widgets/call/call_panel.dart";
+import "package:nexus/widgets/call/call_preview.dart";
+import "package:nexus/widgets/common/vertical_split.dart";
 import "package:nexus/widgets/room_chat/pinned_events_drawer.dart";
 import "package:nexus/widgets/room_chat/member_list.dart";
 import "package:nexus/widgets/room_chat/room_appbar.dart";
@@ -116,6 +120,9 @@ final class const RoomChat({
     final notifier = ref.watch(controllerProvider.notifier);
 
     final client = ref.read(ClientController.provider.notifier);
+    final inCall = ref.watch(
+      CallController.provider.select((callRoom) => callRoom == roomId),
+    );
 
     final controllerData = ref.watch(controllerProvider);
 
@@ -185,6 +192,29 @@ final class const RoomChat({
           onStartThread: openThread,
         );
 
+    final chatRow = Row(
+      children: [
+        Expanded(
+          child: Column(
+            children: [
+              if (!inCall) CallPreview(roomId),
+              Expanded(
+                child: ChatBody(
+                  chat: chat,
+                  scroll: scroll,
+                  jumpToEvent: jumpToEvent,
+                  getEventOptions: getEventOptions,
+                  composer: composer,
+                  onOpenThread: openThread,
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (memberListOpened && showMembersByDefault) MemberList(roomId),
+      ],
+    );
+
     return Scaffold(
       key: threadScaffold,
       endDrawerEnableOpenDragGesture: false,
@@ -245,23 +275,12 @@ final class const RoomChat({
                       children: [
                         const SyncStatusBanner(),
                         Expanded(
-                          child: Row(
-                            children: [
-                              Expanded(
-                                child: ChatBody(
-                                  chat: chat,
-                                  scroll: scroll,
-                                  jumpToEvent: jumpToEvent,
-                                  getEventOptions: getEventOptions,
-                                  composer: composer,
-                                  onOpenThread: openThread,
-                                ),
-                              ),
-
-                              if (memberListOpened && showMembersByDefault)
-                                MemberList(roomId),
-                            ],
-                          ),
+                          child: inCall
+                              ? VerticalSplit(
+                                  top: CallPanel(roomId),
+                                  bottom: chatRow,
+                                )
+                              : chatRow,
                         ),
                       ],
                     ),

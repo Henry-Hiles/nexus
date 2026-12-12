@@ -8,6 +8,8 @@ list(APPEND FLUTTER_PLUGIN_LIST
   better_player_linux
   dynamic_color
   file_selector_linux
+  flutter_webrtc
+  livekit_client
   location
   pasteboard
   url_launcher_linux

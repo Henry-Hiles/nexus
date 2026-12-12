@@ -6,6 +6,9 @@
   ffmpeg-headless,
   libxext,
   libxfixes,
+  libpulseaudio,
+  alsa-lib,
+  pipewire,
   libclang,
   flutter347,
   stdenv,
@@ -54,15 +57,22 @@ flutter347.buildFlutterApplication {
 
   autoPubspecLock = src + "/pubspec.lock";
 
-  customSourceBuilders.avif_native = callPackage ./avif_native.nix { };
+  customSourceBuilders = {
+    avif_native = callPackage ./avif_native.nix { };
+    livekit_ffi = callPackage ./livekit_ffi.nix { };
+    flutter_webrtc = callPackage ./flutter_webrtc.nix { };
+  };
 
   gitHashes = {
     linkify = "sha256-TpMD6+0zyY6i9l+6d8ErnVufmepCv362rCtnbOht/z4=";
     location = "sha256-RL+l46pBhv75xP7ASJuazyYoi9vI35TSYAV11mkjAwY=";
     fab_m3e = "sha256-5V9m6yY0jimx2gh7lQHYg4HDKQ4Wrl0ATmBhw5DkQMI=";
+    flutter_webrtc = "sha256-TH9zg0iuESigGDYs8dT5q7l1mLf9yui8cfMiLxsbuuo=";
     fluttertagger = "sha256-AYsV0qjFgnlQxGiRBYJ2xrfHNnKKh5OhvzPT7bdm5Yw=";
+    livekit_client = "sha256-SXJWQ0uv8tbPEJCanFtYs6/D5x8T7u47JcS9dyzRGMU=";
     m3e_design = "sha256-5V9m6yY0jimx2gh7lQHYg4HDKQ4Wrl0ATmBhw5DkQMI=";
     navigation_rail_m3e = "sha256-5V9m6yY0jimx2gh7lQHYg4HDKQ4Wrl0ATmBhw5DkQMI=";
+    unifiedpush_android = "sha256-egh6GGhV8awEKRhtWvvT5zrtcbyZ11kr6Xb4s9MuO/w=";
     unifiedpush_linux = "sha256-KQKyBPL2ORK9O89C4K3RHGve/lvFaU1vIjSDnj6+bj4=";
     unifiedpush_platform_interface = "sha256-KQKyBPL2ORK9O89C4K3RHGve/lvFaU1vIjSDnj6+bj4=";
     xdg_desktop_portal = "sha256-8GgiXHGv+wy6hJgj/rZxbymMitNVmdDLAnedZm9STSc=";
@@ -77,7 +87,16 @@ flutter347.buildFlutterApplication {
     # gomuks uses ffmpeg and ffprobe for video thumbnails and metadata
     wrapProgram $out/bin/nexus \
       --suffix LD_LIBRARY_PATH : $out/app/nexus/lib \
-      --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [ mpv-unwrapped ]} \
+      --prefix LD_LIBRARY_PATH : ${
+        lib.makeLibraryPath [
+          mpv-unwrapped
+          # libwebrtc loads one of these for call audio, aborting without either
+          libpulseaudio
+          alsa-lib
+          # and this for screen sharing on Wayland
+          pipewire
+        ]
+      } \
       --prefix PATH : ${lib.makeBinPath [ ffmpeg-headless ]}
   '';
 

@@ -1,9 +1,12 @@
+import "dart:async";
 import "dart:io";
 
 import "package:dynamic_color/dynamic_color.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_emoji_picker/material_emoji_picker.dart";
+import "package:nexus/helpers/call_notifications_helper.dart";
+import "package:nexus/helpers/isolate_port.dart";
 import "package:nexus/helpers/desktop_platform.dart";
 import "package:nexus/controllers/active_account.dart";
 import "package:nexus/controllers/client.dart";
@@ -17,6 +20,7 @@ import "package:nexus/controllers/settings.dart";
 import "package:nexus/controllers/unified_push.dart";
 import "package:nexus/helpers/extensions/scheme_to_theme.dart";
 import "package:nexus/helpers/font_licenses.dart";
+import "package:nexus/helpers/sound_licenses.dart";
 import "package:nexus/widgets/pages/chat.dart";
 import "package:nexus/widgets/pages/select_server.dart";
 import "package:nexus/widgets/pages/settings.dart";
@@ -70,7 +74,9 @@ void showError(Object error, [StackTrace? stackTrace]) {
 void main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  LicenseRegistry.addLicense(() => .fromIterable(fontLicenses));
+  LicenseRegistry.addLicense(
+    () => .fromIterable([...fontLicenses, ...soundLicenses]),
+  );
 
   FlutterError.onError = (FlutterErrorDetails details) =>
       showError(details.exception.toString(), details.stack);
@@ -82,18 +88,38 @@ void main(List<String> args) async {
   final accountId = await ActiveAccountController.stored();
 
   if (isInBackground) {
-    await ProviderContainer(
-      overrides: [
-        // Nothing to switch to in the background
-        ActiveAccountController.provider.overrideWith(
-          () => ActiveAccountController(accountId, (_) {}),
-        ),
-      ],
-    ).read(UnifiedPushController.provider.future).timeout(Duration(seconds: 5));
-
-    await Future.delayed(Duration(seconds: 10));
-    exit(0);
+    final container = ProviderContainer(
+      overrides: ActiveAccountController.background(accountId),
+    );
+    // On Android, Nexus may be opened in the same process meanwhile, like by
+    // answering a call, which only needs this run's gomuks gone
+    final released = Completer<void>();
+    IsolatePort.background.register((_) {
+      if (released.isCompleted) return;
+      container.dispose();
+      released.complete();
+    });
+    try {
+      await Future.wait([
+        container.read(UnifiedPushController.provider.future),
+        // For call notifications' buttons that don't open Nexus, like declining
+        container.read(NotificationController.provider.future),
+      ]).timeout(Duration(seconds: 5));
+    } finally {
+      final notifications = released.isCompleted
+          ? null
+          : container.read(CallNotificationsHelper.provider);
+      await Future.any([
+        // And until calls rung on Linux ring out, to show them as missed
+        Future.delayed(Duration(seconds: 10))
+            .then((_) => notifications?.ringingOut),
+        released.future,
+      ]);
+      if (!released.isCompleted) exit(0);
+    }
   } else {
+    await IsolatePort.background.send();
+
     if (isDesktopPlatform) {
       WindowManager.instance.getCurrent()
         ?..titleBarStyle = .hidden

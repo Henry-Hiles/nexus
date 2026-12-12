@@ -3,6 +3,7 @@ import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:material_adaptive_sheets/material_adaptive_sheets.dart";
 import "package:nexus/controllers/knock_count.dart";
 import "package:nexus/controllers/rooms.dart";
+import "package:nexus/widgets/call/call_button.dart";
 import "package:nexus/widgets/common/appbar.dart";
 import "package:nexus/widgets/avatars/avatar_or_hash.dart";
 import "package:nexus/widgets/common/count_badge.dart";
@@ -62,6 +63,7 @@ final class const RoomAppbar({
             ),
       actions: .new(switch ((room, roomId)) {
         (final room?, final roomId?) => [
+          CallButton(roomId),
           if (isDesktop) ...[
             IconButton(
               onPressed: onOpenThreads?.call,

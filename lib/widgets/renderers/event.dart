@@ -19,6 +19,7 @@ import "package:nexus/main.dart";
 import "package:nexus/models/content/avatar.dart";
 import "package:nexus/models/content/canonical_alias.dart";
 import "package:nexus/models/content/content.dart";
+import "package:nexus/models/content/rtc_member.dart";
 import "package:nexus/models/content/create.dart";
 import "package:nexus/models/content/encryption.dart";
 import "package:nexus/models/content/history_visibility.dart";
@@ -456,6 +457,18 @@ class const EventRenderer(
               event.previousContent is EncryptionContent
                   ? "changed the room's encryption settings"
                   : "enabled encryption",
+            ),
+            RtcMemberContent(membership: .join)
+                when event.localContent?.rtcRenewal != true =>
+              generic(
+                Icons.call,
+                event.localContent?.rtcStart == true
+                    ? "started a call"
+                    : "joined the call",
+              ),
+            RtcMemberContent(membership: .leave) => generic(
+              Icons.call_end,
+              "left the call",
             ),
             _ => null,
           };

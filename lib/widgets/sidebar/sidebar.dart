@@ -4,6 +4,7 @@ import "package:material_ui/material_ui.dart";
 import "package:nexus/controllers/sidebar_page.dart";
 import "package:nexus/models/nav_page.dart";
 import "package:nexus/models/sidebar_page.dart";
+import "package:nexus/widgets/call/ongoing_call.dart";
 import "package:nexus/widgets/common/count_badge.dart";
 import "package:nexus/widgets/sidebar/invites_list.dart";
 import "package:nexus/widgets/sidebar/notifications_list.dart";
@@ -38,22 +39,28 @@ class const Sidebar({super.key}) extends ConsumerWidget {
       child: Scaffold(
         backgroundColor: Colors.transparent,
         body: pages.elementAt(selected.index),
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: selected.index,
-          destinations: pages
-              .map(
-                (page) => NavigationDestination(
-                  icon: CountBadge(
-                    page.badgeCount(ref),
-                    child: Icon(page.icon),
-                  ),
-                  label: page.title,
-                ),
-              )
-              .toList(),
-          onDestinationSelected: (index) => ref
-              .read(SidebarPageController.provider.notifier)
-              .set(SidebarPage.values[index]),
+        bottomNavigationBar: Column(
+          mainAxisSize: .min,
+          children: [
+            const SidebarCallPanel(),
+            NavigationBar(
+              selectedIndex: selected.index,
+              destinations: pages
+                  .map(
+                    (page) => NavigationDestination(
+                      icon: CountBadge(
+                        page.badgeCount(ref),
+                        child: Icon(page.icon),
+                      ),
+                      label: page.title,
+                    ),
+                  )
+                  .toList(),
+              onDestinationSelected: (index) => ref
+                  .read(SidebarPageController.provider.notifier)
+                  .set(SidebarPage.values[index]),
+            ),
+          ],
         ),
       ),
     );

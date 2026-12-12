@@ -85,6 +85,15 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<!-- Keeps calls going in the background -->
+		<string>audio</string>
+	</array>
+	<key>NSCameraUsageDescription</key>
+	<string>Nexus uses your camera when you turn it on in a call.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Nexus uses your microphone when you're in a call.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Nexus uses your location only when you choose to share it in a message.</string>
 </dict>

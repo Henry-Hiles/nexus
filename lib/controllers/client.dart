@@ -16,6 +16,8 @@ import "package:nexus/helpers/extensions/thread_events.dart";
 import "package:nexus/main.dart";
 import "package:nexus/models/content/bot_command_description.dart";
 import "package:nexus/models/account.dart";
+import "package:nexus/models/call_join.dart";
+import "package:nexus/models/room_call.dart";
 import "package:nexus/models/capabilities.dart";
 import "package:nexus/models/content/message.dart";
 import "package:nexus/models/event.dart";
@@ -109,7 +111,8 @@ class ClientController(final String? accountId) extends AsyncNotifier<int> {
 
     ref.onDispose(() => GomuksDestroy(handle));
 
-    if (accountId != null) {
+    // Loads the session without syncing, for clients that don't start gomuks
+    if (accountId != null || isInBackground) {
       await _callGomuksMethod(handle, {}, GomuksHandlePushAsync);
     }
 
@@ -325,11 +328,35 @@ class ClientController(final String? accountId) extends AsyncNotifier<int> {
     Future<List?> getState(GetRoomStateRequest request) async =>
         (await sendCommand("get_room_state", request.toJson())) as List?;
     final response = await getState(request);
+    if (response != null &&
+        response.any(
+          (event) => (event as Map)["type"] == EventType.create.type,
+        )) {
+      return .new(response.map((event) => .fromJson(event)));
+    }
 
+    // Every room's state has its creation, so without it, it's missing, like
+    // when a homeserver leaves a just joined room's state out of sync, with
+    // only what came after, so it's fetched from the homeserver. Only with
+    // members does gomuks wait for that, rather than answering with the
+    // incomplete state, which would then be taken as the room's.
+    final List? refetched;
+    try {
+      refetched = await getState(
+        request.copyWith(refetch: true, includeMembers: true),
+      );
+    } catch (_) {
+      // Like when the homeserver no longer lets them see it
+      return .new((response ?? []).map((event) => .fromJson(event)));
+    }
     return .new(
-      (response ?? await getState(request.copyWith(refetch: true)) ?? []).map(
-        (event) => .fromJson(event),
-      ),
+      (refetched ?? response ?? [])
+          .where(
+            (event) =>
+                request.includeMembers ||
+                (event as Map)["type"] != EventType.membership.type,
+          )
+          .map((event) => .fromJson(event)),
     );
   }
 
@@ -569,6 +596,47 @@ class ClientController(final String? accountId) extends AsyncNotifier<int> {
     }
   }
 
+  /// Whether the homeserver offers a LiveKit SFU for calls (MSC4195).
+  Future<bool> supportsCalls() async =>
+      switch ((await sendCommand("get_rtc_transports"))?["transports"]) {
+        final List transports => transports.any(
+          (transport) => switch (transport) {
+            {"type": "m.livekit", "url": String _} => true,
+            _ => false,
+          },
+        ),
+        _ => false,
+      };
+
+  Future<CallJoin> joinCall(String roomId) async =>
+      .fromJson(await sendCommand("rtc_join", {"room_id": roomId}));
+
+  /// Leaves the call joined as [memberId], unless another was joined since.
+  Future<void> leaveCall(String memberId) =>
+      sendCommand("rtc_leave", {"member_id": memberId});
+
+  /// A token for [transport], to subscribe to the media of those in the call
+  /// in [roomId] who publish on it.
+  Future<String> subscribeToCall(
+    String roomId,
+    CallTransport transport,
+  ) async => (await sendCommand("rtc_subscribe", {
+    "room_id": roomId,
+    "transport": {
+      "type": "m.livekit",
+      "url": transport.url,
+      "server_name": transport.serverName,
+    },
+  }))["jwt"];
+
+  /// Tells others whether the user is sending [video] in the call joined as
+  /// [memberId].
+  Future<void> setCallVideo(String memberId, {required bool video}) =>
+      sendCommand("rtc_set_video", {"member_id": memberId, "video": video});
+
+  Future<void> declineCall(String roomId, String eventId) =>
+      sendCommand("rtc_decline", {"room_id": roomId, "event_id": eventId});
+
   Future<SpecVersionsResponse> getSpecVersions() async =>
       .fromJson(await sendCommand("get_versions"));
 
@@ -595,4 +663,13 @@ class ClientController(final String? accountId) extends AsyncNotifier<int> {
       AsyncNotifierProvider.family<ClientController, int, String>(
         ClientController.new,
       );
+}
+
+extension ClientFor on Ref {
+  /// The client for [accountId], which for the active account is
+  /// [ClientController.provider]'s.
+  ClientController clientFor(String accountId) =>
+      accountId == read(ActiveAccountController.provider)
+      ? read(ClientController.provider.notifier)
+      : read(ClientController.forAccount(accountId).notifier);
 }

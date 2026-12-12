@@ -23,6 +23,7 @@ import "package:nexus/models/content/image_pack.dart";
 import "package:nexus/models/content/poll_end.dart";
 import "package:nexus/models/content/poll_response.dart";
 import "package:nexus/models/content/poll_start.dart";
+import "package:nexus/models/content/rtc_member.dart";
 
 class const Content({final String? parseError, final StackTrace? stackTrace}) {
   factory Content.fromJson(Map<String, dynamic> json) => const Content();
@@ -81,5 +82,7 @@ enum EventType(
     "org.matrix.msc4391.command_description",
     BotCommandDescriptionContent.fromJson,
   ),
+  rtcSlot("m.rtc.slot", Content.fromJson),
+  rtcMember("m.rtc.member", RtcMemberContent.fromJson),
   message("m.room.message", MessageContent.fromJson),
 }

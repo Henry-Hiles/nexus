@@ -9,6 +9,12 @@
       url = "github:neobrain/nix2flatpak";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    # For the end-to-end tests, with the built-in LiveKit token service from
+    # https://forgejo.ellis.link/continuwuation/continuwuity/pulls/2671
+    continuwuity = {
+      url = "git+https://forgejo.ellis.link/Henry-Hiles/continuwuity?ref=quad/fednex";
+      inputs.flake-parts.follows = "flake-parts";
+    };
   };
 
   outputs =

@@ -2,6 +2,7 @@ import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:freezed_annotation/freezed_annotation.dart";
 import "package:nexus/models/content/content.dart";
 import "package:nexus/models/content/encryption.dart";
+import "package:nexus/models/content/rtc_slot.dart";
 
 part "create_room.freezed.dart";
 part "create_room.g.dart";
@@ -38,6 +39,16 @@ class const InitialStateEvent({
     type: EventType.encryption.type,
     content: EncryptionContent(algorithm: "m.megolm.v1.aes-sha2"),
   );
+
+  /// The initial state of a private room, opening it for calls (MSC4196).
+  static IList<InitialStateEvent> private({required bool encrypted}) => .new([
+    if (encrypted) encryption,
+    InitialStateEvent(
+      type: EventType.rtcSlot.type,
+      stateKey: OpenCallSlotContent.slotId,
+      content: OpenCallSlotContent(encrypted: encrypted),
+    ),
+  ]);
 
   Map<String, Object?> toJson() => _$InitialStateEventToJson(this);
 

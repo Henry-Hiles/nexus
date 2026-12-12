@@ -6,11 +6,15 @@ import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 import "package:nexus/controllers/active_account.dart";
+import "package:nexus/controllers/call_request.dart";
 import "package:nexus/controllers/launch_scope.dart";
 import "package:nexus/controllers/portal.dart";
 import "package:nexus/controllers/rooms.dart";
 import "package:nexus/controllers/sidebar_page.dart";
+import "package:nexus/helpers/isolate_port.dart";
+import "package:nexus/helpers/call_notifications_helper.dart";
 import "package:nexus/helpers/shown_notifications_helper.dart";
+import "package:nexus/models/call_target.dart";
 import "package:nexus/main.dart";
 import "package:flutter_local_notifications/flutter_local_notifications.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
@@ -31,15 +35,23 @@ class NotificationController
     final notifications = FlutterLocalNotificationsPlugin();
 
     if (Platform.isLinux) {
-      const MethodChannel("nexus/notifications")
-          .setMethodCallHandler((call) async {
-            if (call case MethodCall(
-              method: "notificationClicked",
-              arguments: final String payload,
-            )) {
-              _open(payload);
+      const channel = MethodChannel("nexus/notifications");
+      channel.setMethodCallHandler((call) async {
+        switch (call) {
+          case MethodCall(
+            method: "notificationClicked",
+            arguments: final String payload,
+          ):
+            _open(payload);
+          case MethodCall(method: "callAction", arguments: final String target):
+            if (CallTarget.decode(target) case final target?) {
+              await ref.read(CallNotificationsHelper.provider).handle(target);
             }
-          });
+        }
+      });
+      // Headless runs, like declining a call while Nexus isn't running, have
+      // no first frame to start passing on actions at
+      await channel.invokeMethod<void>("ready");
     } else {
       final darwin = DarwinInitializationSettings();
 
@@ -54,10 +66,24 @@ class NotificationController
           iOS: darwin,
           macOS: darwin,
         ),
-        onDidReceiveNotificationResponse: (details) {
-          if (details.payload case final payload?) _open(payload);
-        },
+        onDidReceiveNotificationResponse: _respond,
+        onDidReceiveBackgroundNotificationResponse: respondInBackground,
       );
+
+      // Buttons that don't open Nexus, like declining a call, come to a
+      // background isolate, which passes them on here while Nexus is running
+      if (Platform.isAndroid && !isInBackground) {
+        ref.onDispose(
+          IsolatePort.app.register((target) {
+            if (CallTarget.decode(target ?? "") case final call?) {
+              ref
+                  .read(CallNotificationsHelper.provider)
+                  .handle(call)
+                  .onError(showError);
+            }
+          }),
+        );
+      }
 
       await notifications
           .resolvePlatformSpecificImplementation<
@@ -70,15 +96,22 @@ class NotificationController
         if (await notifications.getNotificationAppLaunchDetails()
             case NotificationAppLaunchDetails(
               didNotificationLaunchApp: true,
-              notificationResponse: NotificationResponse(:final payload?),
+              notificationResponse: final response?,
             )) {
-          _open(payload);
+          _respond(response);
         }
       }
     }
 
-    // Reading a room, here or on another client, dismisses its notifications
     if (!isInBackground) {
+      if (ref.read(CallRequestController.provider) case final call?) {
+        ref
+            .read(CallNotificationsHelper.provider)
+            .handle(call)
+            .onError(showError);
+      }
+
+      // Reading a room, here or on another client, dismisses its notifications
       ref.listen(
         RoomsController.provider.select(
           (rooms) => rooms
@@ -134,6 +167,23 @@ class NotificationController
           (notification) => notification.id == 0,
         )) {
       await controller.cancel(id: 0);
+    }
+  }
+
+  void _respond(NotificationResponse response) {
+    switch ((CallTarget.decode(response.payload ?? ""), response.payload)) {
+      case (final target?, _):
+        ref
+            .read(CallNotificationsHelper.provider)
+            .handle(
+              target.copyWith(
+                action: .values.byName(response.actionId ?? target.action.name),
+              ),
+            )
+            .onError(showError);
+      case (null, final payload?):
+        _open(payload);
+      case (null, null):
     }
   }
 

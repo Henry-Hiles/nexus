@@ -2,10 +2,12 @@ import "package:flutter_hooks/flutter_hooks.dart";
 import "package:material_ui/material_ui.dart";
 import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:material_adaptive_sheets/material_adaptive_sheets.dart";
+import "package:nexus/controllers/call_subscriptions.dart";
 import "package:nexus/controllers/init_complete.dart";
 import "package:nexus/controllers/link_request.dart";
 import "package:nexus/controllers/share_request.dart";
 import "package:nexus/helpers/extensions/open_link_info.dart";
+import "package:nexus/helpers/hooks/incoming_calls.dart";
 import "package:nexus/main.dart";
 import "package:nexus/controllers/selected_room.dart";
 import "package:nexus/controllers/notification_request.dart";
@@ -54,6 +56,10 @@ class const ChatPage({super.key}) extends HookConsumerWidget {
       });
       return null;
     }, [linkRequest, initComplete]);
+
+    useIncomingCalls(ref);
+    // Kept connected wherever the call is shown, to hear everyone
+    ref.listen(CallSubscriptionsController.provider, (_, _) {});
 
     final shareRequest = ref.watch(ShareRequestController.provider);
 

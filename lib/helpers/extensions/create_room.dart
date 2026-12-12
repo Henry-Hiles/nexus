@@ -103,7 +103,7 @@ extension CreateRoom on BuildContext {
         preset: .trustedPrivateChat,
         invite: .new([userId]),
         inviteReason: inviteReason,
-        initialState: encrypted ? .new([.encryption]) : const .empty(),
+        initialState: InitialStateEvent.private(encrypted: encrypted),
       ),
       name: "a DM with $name",
     );

@@ -1,12 +1,18 @@
 import "package:collection/collection.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
+import "package:flutter_riverpod/misc.dart";
 import "package:nexus/controllers/accounts.dart";
 import "package:nexus/controllers/key.dart";
 import "package:nexus/controllers/notification_request.dart";
 import "package:nexus/models/account.dart";
+import "package:nexus/models/call_target.dart";
 import "package:shared_preferences/shared_preferences.dart";
 
-typedef AccountSwitch = ({String accountId, int? notificationRowId});
+typedef AccountSwitch = ({
+  String accountId,
+  int? notificationRowId,
+  CallTarget? call,
+});
 
 class ActiveAccountController(
   final String accountId,
@@ -15,14 +21,24 @@ class ActiveAccountController(
   @override
   String build() => accountId;
 
+  /// For background runs, as for push, which have no app to switch to.
+  static List<Override> background(String accountId) => [
+    provider.overrideWith(() => ActiveAccountController(accountId, (_) {})),
+  ];
+
   static Future<String> stored() async =>
       await SharedPreferencesAsync().getString(
         KeyController.activeAccountKey,
       ) ??
       Account.legacyId;
 
-  /// Restarts the app as [accountId], then opens [notificationRowId] if given.
-  Future<void> switchTo(String accountId, {int? notificationRowId}) async {
+  /// Restarts the app as [accountId], then opens [notificationRowId] or
+  /// [call] if given.
+  Future<void> switchTo(
+    String accountId, {
+    int? notificationRowId,
+    CallTarget? call,
+  }) async {
     if (accountId == state) {
       if (notificationRowId != null) {
         ref
@@ -44,7 +60,11 @@ class ActiveAccountController(
         .read(KeyController.provider(KeyController.activeAccountKey).notifier)
         .set(accountId);
 
-    restart((accountId: accountId, notificationRowId: notificationRowId));
+    restart((
+      accountId: accountId,
+      notificationRowId: notificationRowId,
+      call: call,
+    ));
   }
 
   static final provider = NotifierProvider<ActiveAccountController, String>(
