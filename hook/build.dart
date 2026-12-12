@@ -117,16 +117,28 @@ Future<void> main(List<String> args) => build(args, (input, output) async {
 
   var libFile = input.packageRoot.resolve(libFileName);
   final gomuksBuildDir = input.packageRoot.resolve("gomuks/");
+  final ffiDir = gomuksBuildDir.resolve("pkg/ffi/").toFilePath();
+  final tags = [
+    "sqlite_fts5",
+    // goheif/dav1d is not supported on Android or iOS, would need to be fixed upstream
+    "noheic",
+  ].join(",");
+  final goEnvironment = {
+    "CGO_ENABLED": "1",
+    "GOARCH": switch (targetArch) {
+      Architecture.arm64 => "arm64",
+      Architecture.arm => "arm",
+      Architecture.x64 => "amd64",
+      Architecture.ia32 => "386",
+      _ => throw UnsupportedError("Unsupported architecture: $targetArch"),
+    },
+    ...extraEnv,
+  };
 
-  if (!(await File.fromUri(libFile).exists())) {
+  final prebuilt = await File.fromUri(libFile).exists();
+  if (!prebuilt) {
     final buildDir = input.packageRoot.resolve("build/");
     libFile = buildDir.resolve("${targetArch.name}/$libFileName");
-
-    final tags = [
-      "sqlite_fts5",
-      // goheif/dav1d is not supported on Android or iOS, would need to be fixed upstream
-      "noheic",
-    ].join(",");
 
     final archiveFile = targetOS == OS.iOS
         ? buildDir.resolve("${targetArch.name}/libgomuks.a")
@@ -146,18 +158,8 @@ Future<void> main(List<String> args) => build(args, (input, output) async {
         archiveFile.path,
         "-buildmode=${targetOS == OS.iOS ? "c-archive" : "c-shared"}",
       ],
-      workingDirectory: gomuksBuildDir.resolve("pkg/ffi/").toFilePath(),
-      environment: {
-        "CGO_ENABLED": "1",
-        "GOARCH": switch (targetArch) {
-          Architecture.arm64 => "arm64",
-          Architecture.arm => "arm",
-          Architecture.x64 => "amd64",
-          Architecture.ia32 => "386",
-          _ => throw UnsupportedError("Unsupported architecture: $targetArch"),
-        },
-        ...extraEnv,
-      },
+      workingDirectory: ffiDir,
+      environment: goEnvironment,
     );
 
     if (result.exitCode != 0) {
@@ -196,6 +198,48 @@ Future<void> main(List<String> args) => build(args, (input, output) async {
     }
   }
 
+  // Hooks only rerun when a dependency's contents change, and only see a
+  // directory's listing, so this depends on each file gomuks is built from,
+  // including workspace modules like a local mautrix-go. Not on the library
+  // it builds, as Flutter rejects builds whose inputs change while they run.
+  final List<Uri> dependencies;
+  if (prebuilt) {
+    dependencies = [libFile];
+  } else {
+    final sources = await Process.run(
+      "go",
+      [
+        "list",
+        "-deps",
+        "-tags",
+        tags,
+        "-f",
+        "{{if .Module}}{{if .Module.Main}}"
+            "{{range .GoFiles}}{{\$.Dir}}/{{.}}\n{{end}}"
+            "{{range .CgoFiles}}{{\$.Dir}}/{{.}}\n{{end}}"
+            "{{range .CFiles}}{{\$.Dir}}/{{.}}\n{{end}}"
+            "{{range .HFiles}}{{\$.Dir}}/{{.}}\n{{end}}"
+            "{{range .EmbedFiles}}{{\$.Dir}}/{{.}}\n{{end}}"
+            "{{end}}{{end}}",
+        ".",
+      ],
+      workingDirectory: ffiDir,
+      environment: goEnvironment,
+    );
+    if (sources.exitCode != 0) {
+      throw Exception("Failed to list Gomuks sources\n${sources.stderr}");
+    }
+    dependencies = [
+      ...(sources.stdout as String)
+          .split("\n")
+          .where((path) => path.isNotEmpty)
+          .map(Uri.file),
+      for (final file in ["go.mod", "go.sum", "go.work"])
+        if (File.fromUri(gomuksBuildDir.resolve(file)).existsSync())
+          gomuksBuildDir.resolve(file),
+    ];
+  }
+
   final generatedFile = "src/third_party/gomuks.g.dart";
   print("Adding $libFileName as asset...");
   output
@@ -207,7 +251,6 @@ Future<void> main(List<String> args) => build(args, (input, output) async {
         file: libFile,
       ),
     )
-    ..dependencies.add(libFile)
-    ..dependencies.add(gomuksBuildDir);
+    ..dependencies.addAll(dependencies);
   print("Done!");
 });
