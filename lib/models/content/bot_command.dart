@@ -24,7 +24,7 @@ class const BotCommandMessageContent({
 @JsonSerializable()
 class const BotCommandInput({
   required final String command,
-  final IMap<String, Object> arguments = const .empty(),
+  final IMap<String, Object?> arguments = const .empty(),
 }) with _$BotCommandInput {
   Map<String, Object?> toJson() => _$BotCommandInputToJson(this);
 
