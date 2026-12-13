@@ -83,6 +83,36 @@ enum PushRuleSwitch(
     false,
   );
 
+  static const _rtcInviteType = "org.matrix.msc4075.rtc.notification";
+  static const callWithdrawalRuleId = "nexus.federated.nexus.call_withdrawal";
+
+  /// Underrides that push withdrawn MatrixRTC invites, which no default rule
+  /// matches, so they stop ringing on phones that aren't syncing. Push rules
+  /// can't match fields being absent, so the second stops at invites that
+  /// reach it, which don't mention the user, leaving the first withdrawals,
+  /// which have no slot. In the order to put them in, as each put rule goes
+  /// above the others.
+  static IList<PushRule> callWithdrawalRules({required bool notify}) => .new([
+    .new(
+      ruleId: callWithdrawalRuleId,
+      actions: .new(notify: notify),
+      conditions: const IListConst([
+        .new(kind: "event_match", key: "type", pattern: _rtcInviteType),
+      ]),
+    ),
+    const .new(
+      ruleId: "nexus.federated.nexus.call_invite",
+      conditions: IListConst([
+        .new(kind: "event_match", key: "type", pattern: _rtcInviteType),
+        .new(kind: "event_match", key: "content.slot_id", pattern: "*"),
+      ]),
+    ),
+  ]);
+
+  /// What [ruleId] does when on, as withdrawals notify without ringing.
+  PushActions actionsOf(String ruleId) =>
+      ruleId == callWithdrawalRuleId ? const .new(notify: true) : actions;
+
   IList<({PushRuleKind kind, String ruleId})> get rules => .new(switch (this) {
     .mentions => [
       (kind: .override, ruleId: ".m.rule.is_user_mention"),
@@ -102,7 +132,13 @@ enum PushRuleSwitch(
       (kind: .underride, ruleId: ".m.rule.encrypted"),
     ],
     .invites => [(kind: .override, ruleId: ".m.rule.invite_for_me")],
-    .calls => [(kind: .underride, ruleId: ".m.rule.call")],
+    .calls => [
+      (kind: .underride, ruleId: ".m.rule.call"),
+      // MatrixRTC invites (MSC4075), which not every server has yet
+      (kind: .override, ruleId: ".org.matrix.msc4075.rule.rtc.invite_for_me"),
+      (kind: .override, ruleId: ".org.matrix.msc4075.rule.rtc.invite_for_room"),
+      (kind: .underride, ruleId: callWithdrawalRuleId),
+    ],
     .tombstones => [(kind: .override, ruleId: ".m.rule.tombstone")],
   });
 
@@ -120,16 +156,18 @@ enum PushRuleSwitch(
 
   /// Whether the rules in [ruleset] are on or off, or null if they're set up
   /// some other way.
-  bool? valueIn(PushRuleset ruleset) => switch (rulesIn(ruleset)
-      .map((entry) => entry.rule)) {
-    final rules
-        when rules.every((rule) => rule.enabled && rule.actions == actions) =>
-      true,
-    final rules
-        when rules.every((rule) => !rule.enabled || !rule.actions.notify) =>
-      false,
-    _ => null,
-  };
+  bool? valueIn(PushRuleset ruleset) =>
+      switch (rulesIn(ruleset).map((entry) => entry.rule)) {
+        final rules
+            when rules.every(
+              (rule) => rule.enabled && rule.actions == actionsOf(rule.ruleId),
+            ) =>
+          true,
+        final rules
+            when rules.every((rule) => !rule.enabled || !rule.actions.notify) =>
+          false,
+        _ => null,
+      };
 
   /// The rules in [ruleset], turned on or off.
   IList<({PushRuleKind kind, PushRule rule})> changesIn(
@@ -140,7 +178,10 @@ enum PushRuleSwitch(
         (entry) => (
           kind: entry.kind,
           rule: value
-              ? entry.rule.copyWith(enabled: true, actions: actions)
+              ? entry.rule.copyWith(
+                  enabled: true,
+                  actions: actionsOf(entry.rule.ruleId),
+                )
               : disableWhenOff
               ? entry.rule.copyWith(enabled: false)
               : entry.rule.copyWith(enabled: true, actions: const .new()),

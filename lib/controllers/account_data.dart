@@ -9,6 +9,7 @@ import "package:nexus/controllers/pending_subprofiles.dart";
 import "package:nexus/controllers/rooms.dart";
 import "package:nexus/models/per_message_profiles.dart";
 import "package:nexus/models/account_data.dart";
+import "package:nexus/models/push_rule_switch.dart";
 import "package:nexus/models/push_rules.dart";
 import "package:nexus/models/requests/update_push_rule.dart";
 import "package:nexus/models/room_notification_level.dart";
@@ -16,7 +17,50 @@ import "package:nexus/models/sync_data.dart";
 
 class AccountDataController extends Notifier<AccountData> {
   @override
-  AccountData build() => .new();
+  AccountData build() {
+    listenSelf((previous, data) {
+      // Whether the push rules have synced without those for call
+      // withdrawals, when the server has the rules for MatrixRTC invites they
+      // rely on
+      bool lacksWithdrawalRules(AccountData data) {
+        final rules = data.pushRules.global;
+        return rules.find(
+                  .override,
+                  ".org.matrix.msc4075.rule.rtc.invite_for_me",
+                ) !=
+                null &&
+            PushRuleSwitch.callWithdrawalRules(notify: false)
+                .any((rule) => rules.find(.underride, rule.ruleId) == null);
+      }
+
+      if (!lacksWithdrawalRules(data) ||
+          (previous != null && lacksWithdrawalRules(previous))) {
+        return;
+      }
+      // Notifying if calls do
+      final rules = PushRuleSwitch.callWithdrawalRules(
+        notify: PushRuleSwitch.calls.valueIn(data.pushRules.global) ?? true,
+      );
+      _updatePushRules(
+        rules
+            .map(
+              (rule) => UpdatePushRuleRequest(
+                kind: .underride,
+                ruleId: rule.ruleId,
+                action: .put,
+                newContent: rule,
+              ),
+            )
+            .toIList(),
+        (synced) =>
+            rules.every((rule) => synced.find(.underride, rule.ruleId) != null),
+      ).catchError(
+        (Object error) =>
+            debugPrint("Couldn't add call withdrawal rules: $error"),
+      );
+    });
+    return .new();
+  }
 
   void update(IMap<String, IMap<String, dynamic>> newAccountData) =>
       state = newAccountData.entries.fold(state, (data, entry) {
@@ -117,12 +161,22 @@ class AccountDataController extends Notifier<AccountData> {
 
   /// Saves [rule] of [kind], creating it if it's new, or otherwise changing only
   /// its actions and whether it's enabled.
-  Future<void> savePushRule(PushRuleKind kind, PushRule rule) {
-    UpdatePushRuleRequest request(UpdatePushRuleAction action) =>
-        .new(kind: kind, ruleId: rule.ruleId, action: action);
+  Future<void> savePushRule(PushRuleKind kind, PushRule rule) =>
+      savePushRules(.new([(kind: kind, rule: rule)]));
 
-    return _updatePushRules(
-      .new(switch (state.pushRules.global.find(kind, rule.ruleId)) {
+  /// Saves [rules] like [savePushRule], one at a time, as servers change the
+  /// push rules as a whole, so concurrent changes can undo each other.
+  Future<void> savePushRules(
+    IList<({PushRuleKind kind, PushRule rule})> rules,
+  ) {
+    Iterable<UpdatePushRuleRequest> requestsFor(
+      PushRuleKind kind,
+      PushRule rule,
+    ) {
+      UpdatePushRuleRequest request(UpdatePushRuleAction action) =>
+          .new(kind: kind, ruleId: rule.ruleId, action: action);
+
+      return switch (state.pushRules.global.find(kind, rule.ruleId)) {
         null => [request(.put).copyWith(newContent: rule)],
         final previous => [
           if (previous.actions != rule.actions)
@@ -130,8 +184,14 @@ class AccountDataController extends Notifier<AccountData> {
           if (previous.enabled != rule.enabled)
             request(rule.enabled ? .enable : .disable),
         ],
-      }),
-      (rules) => rules.find(kind, rule.ruleId) == rule,
+      };
+    }
+
+    return _updatePushRules(
+      rules.expand((entry) => requestsFor(entry.kind, entry.rule)).toIList(),
+      (synced) => rules.every(
+        (entry) => synced.find(entry.kind, entry.rule.ruleId) == entry.rule,
+      ),
     );
   }
 

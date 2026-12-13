@@ -783,15 +783,8 @@ class SettingsSectionsController
                           description: option.description,
                           icon: option.icon,
                           value: option.valueIn(pushRules),
-                          onChanged: (value) => Future.wait(
-                            option
-                                .changesIn(pushRules, value)
-                                .map(
-                                  (change) => accountData.savePushRule(
-                                    change.kind,
-                                    change.rule,
-                                  ),
-                                ),
+                          onChanged: (value) => accountData.savePushRules(
+                            option.changesIn(pushRules, value),
                           ),
                         ),
                       ),
