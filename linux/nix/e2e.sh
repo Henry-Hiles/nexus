@@ -185,7 +185,16 @@ run_flutter_test() {
         trap 'kill $(jobs -p) 2>/dev/null' EXIT
         start_media "$NEXUS_E2E_CONFIG" || return 1
     fi
-    flutter test "$@" -d linux
+    local status=0
+    flutter test "$@" -d linux || status=$?
+    if (( status )) && [[ -n "${NEXUS_E2E_HEADLESS:-}" ]]; then
+        for log in "$NEXUS_E2E_CONFIG"/*.log; do
+            echo "::group::$(basename "$log")"
+            tail -n 200 "$log"
+            echo "::endgroup::"
+        done
+    fi
+    return "$status"
 }
 export -f run_flutter_test
 
