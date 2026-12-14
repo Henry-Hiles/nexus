@@ -5,40 +5,46 @@ import "package:nexus/controllers/room_power_levels.dart";
 import "package:nexus/models/configs/members_by_status.dart";
 import "package:nexus/models/event.dart";
 
+/// Derived from the members as they are, rather than awaiting them, as it
+/// rebuilds whenever the power levels change, and builds awaiting a future
+/// that later fails in another zone, like a test's, report it as uncaught.
 class MembersGroupedController(final MembersByStatusConfig config)
-    extends AsyncNotifier<IList<MapEntry<int?, ISet<Event>>>> {
+    extends Notifier<AsyncValue<IList<MapEntry<int?, ISet<Event>>>>> {
   @override
-  Future<IList<MapEntry<int?, ISet<Event>>>> build() async {
+  AsyncValue<IList<MapEntry<int?, ISet<Event>>>> build() {
     final powerLevels = ref.watch(
       RoomPowerLevelsController.provider(config.roomId),
     );
 
-    final members = await ref.watch(
-      MembersByStatusController.provider(config).future,
-    );
+    return switch (ref.watch(MembersByStatusController.provider(config))) {
+      AsyncError(:final error, :final stackTrace) => .error(error, stackTrace),
+      AsyncValue(value: final members?) => .data(
+        members
+            .fold<IMap<int?, ISet<Event>>>(.new(), (result, event) {
+              final groupKey = powerLevels.creators.contains(event.stateKey!)
+                  ? null
+                  : powerLevels.levelOf(event.stateKey!).toInt();
 
-    return members
-        .fold<IMap<int?, ISet<Event>>>(.new(), (result, event) {
-          final groupKey = powerLevels.creators.contains(event.stateKey!)
-              ? null
-              : powerLevels.levelOf(event.stateKey!).toInt();
-
-          return result.update(
-            groupKey,
-            (value) => value.add(event),
-            ifAbsent: () => .new({event}),
-          );
-        })
-        .toEntryIList(
-          compare: (a, b) =>
-              (b?.key ?? double.infinity).compareTo(a?.key ?? double.infinity),
-        );
+              return result.update(
+                groupKey,
+                (value) => value.add(event),
+                ifAbsent: () => .new({event}),
+              );
+            })
+            .toEntryIList(
+              compare: (a, b) => (b?.key ?? double.infinity).compareTo(
+                a?.key ?? double.infinity,
+              ),
+            ),
+      ),
+      _ => const .loading(),
+    };
   }
 
   static final provider =
-      AsyncNotifierProvider.family<
+      NotifierProvider.family<
         MembersGroupedController,
-        IList<MapEntry<int?, ISet<Event>>>,
+        AsyncValue<IList<MapEntry<int?, ISet<Event>>>>,
         MembersByStatusConfig
       >(MembersGroupedController.new);
 }
