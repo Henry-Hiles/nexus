@@ -53,8 +53,8 @@ jobs:
               shell: powershell
               run: |
                   $archive = "$env:RUNNER_TEMP\mpv.7z"
-                  Invoke-WebRequest "https://github.com/shinchiro/mpv-winbuild-cmake/releases/download/20261207/mpv-dev-x86_64-20261207-git-afd386480c.7z" -OutFile $archive
-                  if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne "b3a816437948ed2bd93400f671006004f6c87c900023a18a7678f43bd8b9d1f6") {
+                  Invoke-WebRequest "https://github.com/shinchiro/mpv-winbuild-cmake/releases/download/20261210/mpv-dev-x86_64-20261210-git-afd386480c.7z" -OutFile $archive
+                  if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne "9f7cb0c52e4e1297aa5ab2e33fe59273b81646a8d93b9361042d8d4c875d3af5") {
                       throw "libmpv checksum mismatch"
                   }
                   7z e $archive libmpv-2.dll -obuild/windows/x64/runner/Release
