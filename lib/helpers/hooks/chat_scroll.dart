@@ -164,7 +164,15 @@ final class ChatScroll({
 
           if (!hookContext.mounted || !scrollController.hasClients) return;
 
-          if (!isHistorical && position.extentBefore <= 0) await markRead();
+          if (!isHistorical && position.extentBefore <= 0) {
+            try {
+              await markRead();
+            } catch (_) {
+              // Like when the account is logged out or closed meanwhile,
+              // cancelling it, which only matters while the chat's open
+              if (hookContext.mounted) rethrow;
+            }
+          }
 
           if (controllerData.isLoading == false &&
               position.extentBefore <= 0 &&
