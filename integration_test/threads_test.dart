@@ -64,12 +64,6 @@ void main() {
     Future<int> replyCount() async =>
         (await bob.threadReplies(roomId, rootId)).length;
 
-    testWidgets("logs in with OAuth and sets up encryption", (tester) async {
-      await app.open(tester);
-
-      await app.selectRoom(tester, roomName);
-    });
-
     testWidgets("summarises the thread under its root", (tester) async {
       await openRoom(tester, roomName, rootBody);
 
@@ -79,18 +73,16 @@ void main() {
       expect(find.message(firstReply), findsNothing);
     });
 
-    testWidgets("lists the thread in the threads drawer", (tester) async {
+    testWidgets("lists the thread in the threads drawer, which opens it", (
+      tester,
+    ) async {
       await openRoom(tester, roomName, rootBody);
       await tester.tapWhenShown(find.byTooltip("Open threads"));
 
       await tester.pumpUntil(find.message(rootBody).inside(ThreadsDrawer));
       await tester.expectReplyCount(ThreadsDrawer, 2);
       expect(find.text("Last active:").inside(ThreadsDrawer), findsOneWidget);
-    });
 
-    testWidgets("opens the thread from the threads drawer", (tester) async {
-      await openRoom(tester, roomName, rootBody);
-      await tester.tapWhenShown(find.byTooltip("Open threads"));
       await tester.tapWhenShown(
         find.message(rootBody).inside(ThreadsDrawer).inkWell,
       );
