@@ -77,12 +77,10 @@
             );
             runtime = "org.gnome.Platform/51";
             # Hide the runtime's GTK3 from nix2flatpak, so it bundles our patched one
-            runtimeIndex =
-              pkgs.runCommand "runtime-index.json" { nativeBuildInputs = [ pkgs.jq ]; }
-                ''
-                  jq 'del(.sonames["libgtk-3.so.0", "libgdk-3.so.0", "libgailutil-3.so.0"])' \
-                    ${inputs.nix2flatpak}/runtimes/org.gnome.Platform/51/runtime-index.json > $out
-                '';
+            runtimeIndex = pkgs.runCommand "runtime-index.json" { nativeBuildInputs = [ pkgs.jq ]; } ''
+              jq 'del(.sonames["libgtk-3.so.0", "libgdk-3.so.0", "libgailutil-3.so.0"])' \
+                ${inputs.nix2flatpak}/runtimes/org.gnome.Platform/51/runtime-index.json > $out
+            '';
             permissions = {
               share = [ "network" ];
               sockets = [
@@ -138,6 +136,9 @@
               NEXUS_E2E_PORTAL_DATA = lib.makeSearchPath "share" [
                 pkgs.xdg-desktop-portal
                 pkgs.xdg-desktop-portal-wlr
+                (pkgs.runCommand "nexus-desktop-file" { } ''
+                  install -Dm644 ${../nexus.federated.nexus.desktop} $out/share/applications/nexus.federated.nexus.desktop
+                '')
               ];
             };
             text = builtins.readFile ./e2e.sh;
