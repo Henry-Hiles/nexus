@@ -16,20 +16,21 @@ class KnockCountController(final String roomId) extends Notifier<int> {
     );
     if (!canAccept) return 0;
 
-    return ref.watch(
-      RoomsController.provider.select((rooms) {
-        final room = rooms[roomId];
-        return room?.state[EventType.membership.type]?.values
-                .where(
-                  (rowId) => switch (room.events[rowId]?.content) {
-                    MembershipContent(status: .knock) => true,
-                    _ => false,
-                  },
-                )
-                .length ??
-            0;
-      }),
+    final members = ref.watch(
+      RoomsController.provider.select(
+        (rooms) => rooms[roomId]?.state[EventType.membership.type],
+      ),
     );
+    final events = ref.read(RoomsController.provider)[roomId]?.events;
+
+    return (members?.values ?? const [])
+        .where(
+          (rowId) => switch (events?[rowId]?.content) {
+            MembershipContent(status: .knock) => true,
+            _ => false,
+          },
+        )
+        .length;
   }
 
   static final provider = NotifierProvider.autoDispose

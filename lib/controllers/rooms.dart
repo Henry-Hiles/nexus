@@ -122,26 +122,41 @@ class RoomsController extends Notifier<IMap<String, Room>> {
     },
   );
 
-  /// [map] with [entries] added. Unlike [IMap.addAll], which copies all of
-  /// [map], this only costs as much as [entries], so adding a few events to a
-  /// room with many is fast.
-  static IMap<K, V> addEach<K, V>(IMap<K, V> map, IMap<K, V> entries) => entries
-      .entries
-      .fold(map, (acc, entry) => acc.add(entry.key, entry.value));
+  /// [map] with [entries] added. [IMap.addAll] copies all of [map], so a few
+  /// entries, like new events in a room with many, are added one at a time,
+  /// but adding one at a time also copies [map] every [IMap.flushFactor]
+  /// entries, so many, like a member list, are added all at once.
+  static IMap<K, V> addEach<K, V>(IMap<K, V> map, IMap<K, V> entries) =>
+      entries.length < IMap.flushFactor
+      ? entries.entries.fold(
+          map,
+          (acc, entry) => acc.add(entry.key, entry.value),
+        )
+      : map.addAll(entries).flush;
 
   /// IDs replace previous ones for the same row, e.g. once a local echo is sent.
   static IMap<String, int> addEventIds(
     IMap<String, int> eventIds,
     IMap<int, Event> existing,
     Iterable<Event> events,
-  ) => events.fold(eventIds, (acc, event) {
-    final previousId = existing[event.rowId]?.eventId;
+  ) {
+    final replaced = events
+        .map(
+          (event) => switch (existing[event.rowId]?.eventId) {
+            final previousId? when previousId != event.eventId => previousId,
+            _ => null,
+          },
+        )
+        .nonNulls
+        .toSet();
 
-    return (previousId != null && previousId != event.eventId
-            ? acc.remove(previousId)
-            : acc)
-        .add(event.eventId, event.rowId);
-  });
+    return addEach(
+      replaced.isEmpty
+          ? eventIds
+          : eventIds.removeWhere((eventId, _) => replaced.contains(eventId)),
+      .fromEntries(events.map((event) => .new(event.eventId, event.rowId))),
+    );
+  }
 
   void update(
     IMap<String, Room> rooms, [

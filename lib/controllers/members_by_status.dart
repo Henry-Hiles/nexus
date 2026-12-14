@@ -6,9 +6,9 @@ import "package:nexus/models/content/membership.dart";
 import "package:nexus/models/event.dart";
 
 class MembersByStatusController(final MembersByStatusConfig config)
-    extends AsyncNotifier<ISet<Event>> {
+    extends AsyncNotifier<IList<Event>> {
   @override
-  Future<ISet<Event>> build() => ref.watch(
+  Future<IList<Event>> build() => ref.watch(
     MembersController.provider(config.roomId).selectAsync(
       (members) => members
           .where(
@@ -17,14 +17,14 @@ class MembersByStatusController(final MembersByStatusConfig config)
               _ => false,
             },
           )
-          .toISet(),
+          .toIList(),
     ),
   );
 
   static final provider =
       AsyncNotifierProvider.family<
         MembersByStatusController,
-        ISet<Event>,
+        IList<Event>,
         MembersByStatusConfig
       >(MembersByStatusController.new);
 }

@@ -11,6 +11,7 @@ import "package:nexus/controllers/pending_subprofiles.dart";
 import "package:nexus/controllers/subprofiles.dart";
 import "package:nexus/controllers/event.dart";
 import "package:nexus/controllers/rooms.dart";
+import "package:nexus/controllers/settings.dart";
 import "package:nexus/controllers/thread_replies.dart";
 import "package:nexus/helpers/extensions/is_media.dart";
 import "package:nexus/helpers/extensions/send_failed.dart";
@@ -46,12 +47,24 @@ class RoomChatController(final ChatParams info)
   @override
   Future<RoomChat?> build() async {
     final client = ref.read(ClientController.provider.notifier);
+    final showHiddenEvents = ref.watch(
+      SettingsController.provider.select(
+        (settings) => settings.value?.showHiddenEvents ?? false,
+      ),
+    );
 
     final room = ref.read(
       RoomsController.provider.select((rooms) => rooms[info.roomId]),
     );
 
     if (room == null) return null;
+
+    bool isShown(Event? event) =>
+        showHiddenEvents ||
+        event == null ||
+        event.rowId == info.contextualEvent ||
+        ((event.redactedBy == null || event.eventId == info.threadRoot) &&
+            event.relationType != "m.replace");
 
     if (!room.hasFetchedState) {
       final state = await client.getRoomState(.new(roomId: info.roomId));
@@ -83,6 +96,7 @@ class RoomChatController(final ChatParams info)
           .nonNulls
           // Threads are shown from their root instead
           .where((rowId) => room.events[rowId]?.threadRoot == null)
+          .where((rowId) => isShown(room.events[rowId]))
           .toIList();
 
       if (info.contextualEvent == null ||
@@ -175,6 +189,7 @@ class RoomChatController(final ChatParams info)
       timeline: .new(
         contextEvents
             .where((event) => event.threadRoot == null)
+            .where(isShown)
             .map((event) => event.rowId),
       ),
       hasMoreBackward: true,

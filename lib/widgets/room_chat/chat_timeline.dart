@@ -1,4 +1,5 @@
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
+import "package:flutter_hooks/flutter_hooks.dart";
 import "package:material_ui/material_ui.dart";
 import "package:nexus/controllers/room_chat.dart";
 import "package:nexus/helpers/hooks/chat_scroll.dart";
@@ -21,38 +22,65 @@ class const ChatTimeline({
   final SwipeToReplyDirection swipeDirection = .right,
   final void Function(String threadRoot)? onOpenThread,
   super.key,
-}) extends StatelessWidget {
-  Widget eventRow(
-    int eventRowId,
-    int? previousEventRowId, {
-    required Key key,
-  }) => Padding(
-    key: key,
-    // Spacing at the edges, outside events' focus highlight
-    padding: .symmetric(horizontal: 4),
-    child: HighlightWrapper(
-      // To work around an AWFUL SuperSliverList bug
-      ConstrainedBox(
-        constraints: const .new(minHeight: 0.01),
-        child: EventRenderer(
-          eventRowId,
-          previousEventRowId: previousEventRowId,
-          roomId: chat.roomId,
-          jumpToEvent: jumpToEvent,
-          onOpenThread: onOpenThread,
-          getEventOptions: getEventOptions,
-          onSwipe: onSwipe == null ? null : () => onSwipe!(eventRowId),
-          swipeDirection: swipeDirection,
-          readReceiptsChat: chat,
-          threadRoot: chat.threadRoot,
-        ),
-      ),
-      isHighlighted: scroll.highlightedEvent == eventRowId,
-    ),
-  );
-
+}) extends HookWidget {
   @override
   Widget build(BuildContext context) {
+    final latest = useRef(this)..value = this;
+
+    final rows = useMemoized(
+      () => <int, ({int? previous, bool highlighted, Widget row})>{},
+      [chat, onSwipe == null, swipeDirection, onOpenThread == null],
+    );
+    final shown = scroll.liveRows.length + scroll.historyRows.length;
+    if (rows.length > shown * 2) rows.clear();
+
+    Widget eventRow(int eventRowId, int? previousEventRowId) {
+      final highlighted = scroll.highlightedEvent == eventRowId;
+      if (rows[eventRowId]
+          case (:final previous, highlighted: final wasHighlighted, :final row)
+          when previous == previousEventRowId &&
+              wasHighlighted == highlighted) {
+        return row;
+      }
+
+      final row = Padding(
+        key: scroll.keyFor(eventRowId),
+        // Spacing at the edges, outside events' focus highlight
+        padding: .symmetric(horizontal: 4),
+        child: HighlightWrapper(
+          // To work around an AWFUL SuperSliverList bug
+          ConstrainedBox(
+            constraints: const .new(minHeight: 0.01),
+            child: EventRenderer(
+              eventRowId,
+              previousEventRowId: previousEventRowId,
+              roomId: chat.roomId,
+              jumpToEvent: (rowId) => latest.value.jumpToEvent(rowId),
+              onOpenThread: onOpenThread == null
+                  ? null
+                  : (threadRoot) => latest.value.onOpenThread?.call(threadRoot),
+              getEventOptions: (event) => latest.value.getEventOptions(event),
+              onSwipe: onSwipe == null
+                  ? null
+                  : () => latest.value.onSwipe?.call(eventRowId),
+              swipeDirection: swipeDirection,
+              readReceiptsChat: chat,
+              threadRoot: chat.threadRoot,
+            ),
+          ),
+          isHighlighted: highlighted,
+        ),
+      );
+      rows[eventRowId] = (
+        previous: previousEventRowId,
+        highlighted: highlighted,
+        row: row,
+      );
+      return row;
+    }
+
+    // Built once, outside the typing indicator's animation, so its frames
+    // don't rebuild every shown event
     final liveList = SuperSliverList.builder(
       itemCount: scroll.liveRows.length,
       itemBuilder: (_, index) => eventRow(
@@ -60,7 +88,6 @@ class const ChatTimeline({
         index > 0
             ? scroll.liveRows.getOrNull(index - 1)
             : scroll.historyRows.firstOrNull,
-        key: scroll.keyFor(scroll.liveRows[index]),
       ),
     );
     final historyList = SuperSliverList.builder(
@@ -69,7 +96,6 @@ class const ChatTimeline({
       itemBuilder: (_, index) => eventRow(
         scroll.historyRows[index],
         scroll.historyRows.getOrNull(index + 1),
-        key: scroll.keyFor(scroll.historyRows[index]),
       ),
     );
 

@@ -44,7 +44,7 @@ class BotArgumentSuggestionsController(final ComposerParams composer)
                   )
                   .value ??
               const .empty()
-        : const ISet<Event>.empty();
+        : const IList<Event>.empty();
     final rooms = schema.allows(.roomId)
         ? ref.watch(RoomsController.provider).values
         : const <Room>[];

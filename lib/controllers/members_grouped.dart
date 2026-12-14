@@ -1,3 +1,4 @@
+import "package:collection/collection.dart";
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:nexus/controllers/members_by_status.dart";
@@ -8,9 +9,9 @@ import "package:nexus/models/event.dart";
 /// Not awaiting the members, which reports failures in other zones, like
 /// tests', as uncaught.
 class MembersGroupedController(final MembersByStatusConfig config)
-    extends Notifier<AsyncValue<IList<MapEntry<int?, ISet<Event>>>>> {
+    extends Notifier<AsyncValue<IList<MapEntry<int?, IList<Event>>>>> {
   @override
-  AsyncValue<IList<MapEntry<int?, ISet<Event>>>> build() {
+  AsyncValue<IList<MapEntry<int?, IList<Event>>>> build() {
     final powerLevels = ref.watch(
       RoomPowerLevelsController.provider(config.roomId),
     );
@@ -19,22 +20,15 @@ class MembersGroupedController(final MembersByStatusConfig config)
       AsyncError(:final error, :final stackTrace) => .error(error, stackTrace),
       AsyncValue(value: final members?) => .data(
         members
-            .fold<IMap<int?, ISet<Event>>>(.new(), (result, event) {
-              final groupKey = powerLevels.creators.contains(event.stateKey!)
+            .groupListsBy(
+              (event) => powerLevels.creators.contains(event.stateKey!)
                   ? null
-                  : powerLevels.levelOf(event.stateKey!).toInt();
-
-              return result.update(
-                groupKey,
-                (value) => value.add(event),
-                ifAbsent: () => .new({event}),
-              );
-            })
-            .toEntryIList(
-              compare: (a, b) => (b?.key ?? double.infinity).compareTo(
-                a?.key ?? double.infinity,
-              ),
-            ),
+                  : powerLevels.levelOf(event.stateKey!).toInt(),
+            )
+            .entries
+            .sortedBy<num>((group) => -(group.key ?? double.infinity))
+            .map((group) => MapEntry(group.key, group.value.lock))
+            .toIList(),
       ),
       _ => const .loading(),
     };
@@ -43,7 +37,7 @@ class MembersGroupedController(final MembersByStatusConfig config)
   static final provider =
       NotifierProvider.family<
         MembersGroupedController,
-        AsyncValue<IList<MapEntry<int?, ISet<Event>>>>,
+        AsyncValue<IList<MapEntry<int?, IList<Event>>>>,
         MembersByStatusConfig
       >(MembersGroupedController.new);
 }
