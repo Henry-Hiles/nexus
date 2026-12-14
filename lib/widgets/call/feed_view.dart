@@ -45,7 +45,7 @@ class const FeedView(
                   screenShare
                       ? "The screen share ended"
                       : "The camera was turned off",
-                  style: const TextStyle(color: Colors.white),
+                  style: const .new(color: Colors.white),
                 ),
               ),
             Positioned(

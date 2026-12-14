@@ -3,7 +3,7 @@ import "package:linkify/linkify.dart";
 /// Splits [text] into plain text and URL, `matrix:` and email links.
 List<LinkifyElement> linkifyText(String text) => linkify(
   text,
-  options: const LinkifyOptions(humanize: false),
+  options: const .new(humanize: false),
   linkifiers: const [UrlLinkifier(), MatrixLinkifier(), EmailLinkifier()],
 );
 

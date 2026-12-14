@@ -335,11 +335,9 @@ class ClientController(final String? accountId) extends AsyncNotifier<int> {
       return .new(response.map((event) => .fromJson(event)));
     }
 
-    // Every room's state has its creation, so without it, it's missing, like
-    // when a homeserver leaves a just joined room's state out of sync, with
-    // only what came after, so it's fetched from the homeserver. Only with
-    // members does gomuks wait for that, rather than answering with the
-    // incomplete state, which would then be taken as the room's.
+    // Without its creation, the state is incomplete, as homeservers can leave
+    // it out of sync for just joined rooms. gomuks only waits to fetch it with
+    // members.
     final List? refetched;
     try {
       refetched = await getState(
@@ -615,8 +613,7 @@ class ClientController(final String? accountId) extends AsyncNotifier<int> {
   Future<void> leaveCall(String memberId) =>
       sendCommand("rtc_leave", {"member_id": memberId});
 
-  /// A token for [transport], to subscribe to the media of those in the call
-  /// in [roomId] who publish on it.
+  /// A token to subscribe to [transport]'s media in [roomId]'s call.
   Future<String> subscribeToCall(
     String roomId,
     CallTransport transport,
@@ -629,8 +626,7 @@ class ClientController(final String? accountId) extends AsyncNotifier<int> {
     },
   }))["jwt"];
 
-  /// Tells others whether the user is sending [video] in the call joined as
-  /// [memberId].
+  /// Tells others whether the user is sending [video].
   Future<void> setCallVideo(String memberId, {required bool video}) =>
       sendCommand("rtc_set_video", {"member_id": memberId, "video": video});
 
@@ -655,7 +651,7 @@ class ClientController(final String? accountId) extends AsyncNotifier<int> {
   }
 
   static final provider = AsyncNotifierProvider<ClientController, int>(
-    () => ClientController(null),
+    () => .new(null),
   );
 
   /// The instance for an account other than the active one.

@@ -19,8 +19,7 @@ class EmojiShortcodesController extends Notifier<IMap<String, String>> {
         .flattened
         .where((emoji) => emoji.aliases.isNotEmpty)
         .map(
-          (emoji) =>
-              MapEntry(normalize(emoji.value), ":${emoji.aliases.first}:"),
+          (emoji) => .new(normalize(emoji.value), ":${emoji.aliases.first}:"),
         ),
   );
 

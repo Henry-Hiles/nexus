@@ -346,7 +346,7 @@ class ScreenshotData(final DateTime now) {
       .map(
         (type, events) => .new(
           type,
-          Map.fromEntries(
+          .fromEntries(
             events.map(
               (event) =>
                   .new(event["state_key"] as String, event["rowid"] as int),

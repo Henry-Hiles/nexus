@@ -52,8 +52,8 @@ void main() {
 
     SharedPreferencesAsyncPlatform.instance =
         InMemorySharedPreferencesAsync.withData({
-          KeyController.accountsKey: json.encode([
-            Account(
+          KeyController.accountsKey: json.encode(<Account>[
+            .new(
               id: accountId,
               userId: ScreenshotData.me,
               displayName: "QuadRadical",
@@ -103,7 +103,7 @@ void main() {
     FocusManager.instance.primaryFocus?.unfocus();
   }
 
-  for (final theme in [ThemeMode.dark, ThemeMode.light]) {
+  for (final theme in <ThemeMode>[.dark, .light]) {
     testWidgets("desktop, ${theme.name}", (tester) async {
       await open(
         tester,

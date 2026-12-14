@@ -142,10 +142,7 @@ class const LocationPickerSheet({
           label: const Text("Use current location"),
         ),
         if (error.value case final error?)
-          Text(
-            error,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
+          Text(error, style: .new(color: Theme.of(context).colorScheme.error)),
         TextField(
           controller: descriptionController,
           textCapitalization: .sentences,

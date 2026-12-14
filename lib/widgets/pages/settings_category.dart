@@ -40,7 +40,7 @@ class const SettingsCategoryPage(
           duration: (_) => Durations.extralong1,
           curve: (_) => Curves.easeInOut,
         );
-        timer = Timer(Durations.extralong4, () {
+        timer = .new(Durations.extralong4, () {
           highlight.value = null;
         });
         listController.value.removeListener(listener);

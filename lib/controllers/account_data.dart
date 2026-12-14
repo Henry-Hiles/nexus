@@ -19,9 +19,7 @@ class AccountDataController extends Notifier<AccountData> {
   @override
   AccountData build() {
     listenSelf((previous, data) {
-      // Whether the push rules have synced without those for call
-      // withdrawals, when the server has the rules for MatrixRTC invites they
-      // rely on
+      // Only on servers with the MSC4075 invite rules they build on
       bool lacksWithdrawalRules(AccountData data) {
         final rules = data.pushRules.global;
         return rules.find(
@@ -37,7 +35,6 @@ class AccountDataController extends Notifier<AccountData> {
           (previous != null && lacksWithdrawalRules(previous))) {
         return;
       }
-      // Notifying if calls do
       final rules = PushRuleSwitch.callWithdrawalRules(
         notify: PushRuleSwitch.calls.valueIn(data.pushRules.global) ?? true,
       );
@@ -164,8 +161,7 @@ class AccountDataController extends Notifier<AccountData> {
   Future<void> savePushRule(PushRuleKind kind, PushRule rule) =>
       savePushRules(.new([(kind: kind, rule: rule)]));
 
-  /// Saves [rules] like [savePushRule], one at a time, as servers change the
-  /// push rules as a whole, so concurrent changes can undo each other.
+  /// Saves [rules] one at a time, as concurrent changes can undo each other.
   Future<void> savePushRules(
     IList<({PushRuleKind kind, PushRule rule})> rules,
   ) {
@@ -212,7 +208,7 @@ class AccountDataController extends Notifier<AccountData> {
 
     return _updatePushRules(
       .new([
-        ...[PushRuleKind.override, PushRuleKind.room]
+        ...<PushRuleKind>[.override, .room]
             .where((kind) => rules.find(kind, roomId) != null)
             .map((kind) => .new(kind: kind, ruleId: roomId, action: .delete)),
         if (level.ruleFor(roomId) case (:final kind, :final rule))

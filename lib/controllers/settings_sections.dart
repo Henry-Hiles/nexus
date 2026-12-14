@@ -123,7 +123,7 @@ class SettingsSectionsController
       required ShowAndSend value,
       required Settings Function(ShowAndSend value) update,
     }) => DialogListTile<ShowAndSend>(
-      icon: Icon(icon),
+      icon: .new(icon),
       title: title,
       subtitle: Text(description),
       value: value,
@@ -217,7 +217,7 @@ class SettingsSectionsController
                   "Toggle between Light Mode, Dark Mode, and System themes.",
               icon: Icons.contrast,
               builder: (title, description, icon) => DialogListTile<ThemeMode>(
-                icon: Icon(icon),
+                icon: .new(icon),
                 title: title,
                 subtitle: Text(description),
                 value: settings.theme,
@@ -255,7 +255,7 @@ class SettingsSectionsController
               description: "Color names by power level, so moderators and admins stand out, or by user, so everyone has their own.",
               icon: Icons.format_color_text,
               builder: (title, description, icon) => DialogListTile<NameColor>(
-                icon: Icon(icon),
+                icon: .new(icon),
                 title: title,
                 subtitle: Text(description),
                 value: settings.nameColor,
@@ -296,7 +296,7 @@ class SettingsSectionsController
               description: "Sort rooms and subspaces by recent activity or the order their space sets, optionally showing mentioned and unread ones first.",
               icon: Icons.sort,
               builder: (title, description, icon) => DialogListTile<RoomOrder>(
-                icon: Icon(icon),
+                icon: .new(icon),
                 title: title,
                 subtitle: Text(description),
                 value: settings.roomOrder,
@@ -323,7 +323,7 @@ class SettingsSectionsController
               },
               builder: (title, description, icon) =>
                   DialogListTile<SwipeToReplyDirection>(
-                    icon: Icon(icon),
+                    icon: .new(icon),
                     title: title,
                     subtitle: Text(description),
                     value: settings.swipeToReply,
@@ -515,7 +515,7 @@ class SettingsSectionsController
                     icon: Icons.person_pin,
                     builder: (title, description, icon) =>
                         DialogListTile<String>(
-                          icon: Icon(icon),
+                          icon: .new(icon),
                           title: title,
                           subtitle: Text(description),
                           value: subprofiles.defaultProfileId ?? "",
@@ -544,7 +544,7 @@ class SettingsSectionsController
                   Icons.groups,
                 ),
                 ...subprofiles.profiles.map(
-                  (subprofile) => Setting(
+                  (subprofile) => .new(
                     title: subprofile.displayName ?? subprofile.id,
                     description: "A subprofile.",
                     icon: Icons.person,
@@ -588,7 +588,7 @@ class SettingsSectionsController
             icon: Icons.emoji_emotions,
             settings: .new([
               ...enabledPackInfo.map(
-                (info) => Setting(
+                (info) => .new(
                   title:
                       info.pack?.name ??
                       ImagePack.fallbackName(info.roomName, info.stateKey),
@@ -685,7 +685,7 @@ class SettingsSectionsController
                             ) ??
                             description,
                       ),
-                      icon: Icon(icon),
+                      icon: .new(icon),
                       value: current,
                       options: [
                         null,
@@ -796,7 +796,7 @@ class SettingsSectionsController
                 Icons.text_fields,
               ),
               ...pushRules.keywords.map(
-                (rule) => Setting(
+                (rule) => .new(
                   title: rule.pattern ?? rule.ruleId,
                   description: "Messages containing this keyword.",
                   icon: Icons.text_fields,
@@ -861,7 +861,7 @@ class SettingsSectionsController
                       SpecVersionsController.provider,
                     );
                     return DialogListTile<DefaultInviteAction>(
-                      icon: Icon(icon),
+                      icon: .new(icon),
                       title: title,
                       subtitle: Text(description),
                       value: ref
@@ -908,7 +908,7 @@ class SettingsSectionsController
                 Icons.block,
               ),
               ...ignoredUsers.map(
-                (userId) => Setting(
+                (userId) => .new(
                   title: userId,
                   description: "A blocked user.",
                   icon: Icons.person,

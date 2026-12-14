@@ -23,13 +23,13 @@ class const LocationMap(
   @override
   Widget build(BuildContext context, WidgetRef ref) => FlutterMap(
     mapController: controller,
-    options: MapOptions(
+    options: .new(
       initialCenter: center,
       initialZoom: zoom,
       minZoom: 2,
       maxZoom: 19,
       onPositionChanged: onPositionChanged,
-      interactionOptions: InteractionOptions(
+      interactionOptions: .new(
         flags: interactive
             ? InteractiveFlag.all & ~InteractiveFlag.rotate
             : InteractiveFlag.none,
@@ -44,7 +44,7 @@ class const LocationMap(
       if (showMarker)
         MarkerLayer(
           markers: [
-            Marker(
+            .new(
               point: center,
               width: 40,
               height: 40,
@@ -62,9 +62,7 @@ class const LocationMap(
             onTap: interactive
                 ? () => ref
                       .read(LaunchHelper.provider)
-                      .launchUrl(
-                        Uri.https("www.openstreetmap.org", "/copyright"),
-                      )
+                      .launchUrl(.https("www.openstreetmap.org", "/copyright"))
                 : null,
             child: Padding(
               padding: const .symmetric(horizontal: 4, vertical: 2),

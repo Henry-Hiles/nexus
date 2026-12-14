@@ -36,19 +36,18 @@ class const SearchChooser({
         .where((id) => !chosen.contains(id))
         .search(query, (id) => [(nameOf(id), 2), (id, 1)]);
 
-    ListTile tileOf(String id, {Widget? trailing, VoidCallback? onTap}) =>
-        ListTile(
-          leading: avatarOf(id),
-          title: Text(nameOf(id), overflow: .ellipsis),
-          subtitle: switch (subtitleOf(id)) {
-            final subtitle? => Text(subtitle, overflow: .ellipsis),
-            null => null,
-          },
-          trailing: trailing,
-          onTap: onTap,
-        );
+    ListTile tileOf(String id, {Widget? trailing, VoidCallback? onTap}) => .new(
+      leading: avatarOf(id),
+      title: Text(nameOf(id), overflow: .ellipsis),
+      subtitle: switch (subtitleOf(id)) {
+        final subtitle? => Text(subtitle, overflow: .ellipsis),
+        null => null,
+      },
+      trailing: trailing,
+      onTap: onTap,
+    );
 
-    AnimatedSize animated(Widget? child) => AnimatedSize(
+    AnimatedSize animated(Widget? child) => .new(
       duration: Durations.medium2,
       curve: Curves.easeInOut,
       alignment: .topCenter,

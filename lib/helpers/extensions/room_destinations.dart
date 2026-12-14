@@ -10,7 +10,7 @@ extension RoomDestination on Room {
     required bool isDm,
     String? label,
     Widget? icon,
-  }) => NavigationRailM3EDestination(
+  }) => .new(
     label: label ?? metadata?.name ?? "Unnamed Room",
     badgeCount: switch (metadata?.unreadNotifications) {
       0 || null => metadata?.unreadMessages == 0 ? null : 0,

@@ -16,5 +16,5 @@ class const HistoryVisibilityContent({
       _$HistoryVisibilityContentFromJson(json);
 }
 
-@JsonEnum(fieldRename: FieldRename.snake)
+@JsonEnum(fieldRename: .snake)
 enum HistoryVisibility { invited, joined, shared, worldReadable, unknown }

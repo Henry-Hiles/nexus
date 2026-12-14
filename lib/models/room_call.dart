@@ -11,20 +11,16 @@ part "room_call.g.dart";
 class const RoomCall({
   final bool slotOpen = false,
 
-  /// Whether the room is encrypted, which its calls have to be, and only
-  /// then (MSC4143).
+  /// Whether calls have to be encrypted, as in encrypted rooms (MSC4143).
   final bool encrypted = false,
 
   /// The joined members, earliest first.
   final IList<CallMember> members = const .empty(),
 
-  /// The newest active invite the user hasn't acted on, as invites from
-  /// different members are coalesced.
+  /// The newest active invite the user hasn't acted on.
   final CallInvite? invite,
 
-  /// Whether everyone the user's active invite named declined it
-  /// ([MSC4310](https://github.com/matrix-org/matrix-spec-proposals/pull/4310)),
-  /// which ends 1:1 calls.
+  /// Whether everyone the user's invite named declined it (MSC4310).
   final bool declined = false,
 }) with _$RoomCall {
   bool get isOngoing => members.isNotEmpty;
@@ -48,8 +44,7 @@ class const CallMember({
       _$CallMemberFromJson(json);
 }
 
-/// An SFU that members publish their media on, which others subscribe to
-/// ([MSC4195](https://github.com/matrix-org/matrix-spec-proposals/pull/4195)).
+/// An SFU members publish their media on (MSC4195).
 @Freezed(toJson: false, fromJson: false)
 @JsonSerializable(createToJson: false)
 class const CallTransport({

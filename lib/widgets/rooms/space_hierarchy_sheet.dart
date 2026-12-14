@@ -116,7 +116,7 @@ class const SpaceHierarchySheet(final String spaceId, {super.key})
                                   roomId: spaceId,
                                   type: EventType.spaceChild.type,
                                   stateKey: roomId,
-                                  content: const Content(),
+                                  content: const .new(),
                                 ),
                               );
                           container.invalidate(

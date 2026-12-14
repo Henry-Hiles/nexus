@@ -100,7 +100,7 @@ class const ImagePackSheet({
                       : .fromEntries(
                           images.value.entries.map(
                             (entry) => entry.key == shortcode
-                                ? MapEntry(newShortcode, newImage)
+                                ? .new(newShortcode, newImage)
                                 : entry,
                           ),
                         )

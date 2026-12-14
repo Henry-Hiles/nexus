@@ -28,7 +28,7 @@ class const RoomPickerSheet({
                   .expand((space) => space.allChildRooms)
                   .map((room) => room.metadata)
                   .nonNulls
-                  .map((room) => MapEntry(room.id, room)),
+                  .map((room) => .new(room.id, room)),
             ).values
             .sortedBy((room) => room.sortingTimestamp)
             .reversed

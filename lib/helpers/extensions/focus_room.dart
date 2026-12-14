@@ -48,9 +48,7 @@ extension FocusRoom on MutationTarget {
     return true;
   }
 
-  /// Focuses [roomId], showing the room list if another page is open, and
-  /// any error. When Nexus has just been opened, like from a call's
-  /// notification, it waits for the rooms to load.
+  /// Focuses [roomId], showing the room list and any error, once loaded.
   void openRoom(String roomId) {
     container.read(SidebarPageController.provider.notifier).set(.rooms);
     void focus() => focusRoom(roomId).then<void>((_) {}, onError: showError);

@@ -1,8 +1,7 @@
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:livekit_client/livekit_client.dart";
 
-/// Whether the device has an input of [kind], like `videoinput` for cameras
-/// or `audioinput` for microphones, as they're plugged in and out.
+/// Whether the device has an input of [kind], like `videoinput`.
 class HasDeviceController(final String kind) extends StreamNotifier<bool> {
   @override
   Stream<bool> build() async* {

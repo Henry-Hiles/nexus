@@ -1,7 +1,5 @@
-// A second call participant for the integration tests: a gomuks client that
-// joins calls and exchanges their encryption keys, reporting what happens as
-// JSON lines on stdout and taking commands as JSON lines on stdin. Media is
-// left to the tests, which connect to LiveKit with what this reports.
+// A gomuks call participant for the integration tests, taking commands and
+// reporting events as JSON lines.
 package main
 
 import (
@@ -72,9 +70,8 @@ func main() {
 	} else if err = cli.LoginPassword(ctx, *homeserver, *user, *password); err != nil {
 		fail(err)
 	}
-	// Cross-signed, as others only take call keys from cross-signed devices.
-	// Later devices verify with the first's recovery key, as resetting the
-	// cross-signing keys would make others distrust them.
+	// Cross-signed, as others only take call keys from those. Later devices use
+	// the first's recovery key.
 	if recoveryKey, err := os.ReadFile(*recoveryFile); err == nil {
 		err = cli.Verify(ctx, string(recoveryKey))
 		if err != nil {

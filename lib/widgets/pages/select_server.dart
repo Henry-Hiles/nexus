@@ -37,7 +37,7 @@ class const SelectServerPage({super.key}) extends HookConsumerWidget {
 
       try {
         if (newHomeserver?.hasScheme == false) {
-          newHomeserver = Uri.https(newHomeserver!.path);
+          newHomeserver = .https(newHomeserver!.path);
         }
 
         final newUrl = await ref

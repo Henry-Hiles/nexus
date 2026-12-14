@@ -15,8 +15,7 @@ import "package:nexus/models/requests/download_media.dart";
 class MxcImage(final WidgetRef ref, final DownloadMediaRequest request)
     extends ImageProvider<MxcImage> {
   @override
-  Future<MxcImage> obtainKey(ImageConfiguration configuration) =>
-      Future.value(this);
+  Future<MxcImage> obtainKey(ImageConfiguration configuration) => .value(this);
 
   @override
   ImageStreamCompleter loadImage(MxcImage key, ImageDecoderCallback decode) =>
@@ -131,7 +130,7 @@ class SingleImageCodec(final ui.Image image) implements ui.Codec {
 
   @override
   Future<ui.FrameInfo> getNextFrame() =>
-      Future.value(SimpleFrameInfo(.zero, image.clone()));
+      .value(SimpleFrameInfo(.zero, image.clone()));
 
   @override
   void dispose() => image.dispose();

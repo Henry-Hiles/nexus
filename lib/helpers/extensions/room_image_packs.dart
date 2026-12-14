@@ -10,7 +10,7 @@ extension RoomImagePacks on Room {
   /// pack has both, and leaving out deleted ones. [roomId] names those without
   /// a name when the room has none either.
   IMap<String, ImagePack> imagePacks(String roomId) => .fromEntries(
-    const [EventType.legacyImagePack, EventType.imagePack].expand(
+    const <EventType>[.legacyImagePack, .imagePack].expand(
       (type) => (state[type.type] ?? .new()).entries
           .map(
             (entry) => switch (events[entry.value]) {

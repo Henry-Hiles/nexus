@@ -56,7 +56,7 @@ class const PollOption(
           ],
         ),
         TweenAnimationBuilder(
-          tween: Tween(end: share),
+          tween: .new(end: share),
           duration: Durations.medium2,
           curve: Curves.easeInOut,
           builder: (context, value, _) => LinearProgressIndicator(value: value),

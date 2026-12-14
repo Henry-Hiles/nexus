@@ -14,8 +14,7 @@ import "package:nexus/widgets/call/screen_share_picker.dart";
 /// Microphone, camera, screen sharing and leaving, for the call the user is in.
 class const CallControls(final LocalParticipant participant, {super.key})
     extends HookConsumerWidget {
-  /// Screen sharing on iOS needs a broadcast extension, which we don't have
-  /// yet.
+  /// iOS needs a broadcast extension for this, which we don't have yet.
   static bool get canShareScreen => !Platform.isIOS;
 
   @override

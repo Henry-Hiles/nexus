@@ -86,8 +86,8 @@ class const SpacesRail({super.key}) extends ConsumerWidget {
               children: [
                 AdaptiveMenuButton(
                   tooltip: "Add a room",
-                  itemBuilder: (_) => [
-                    PopupMenuItem(
+                  itemBuilder: (_) => <PopupMenuItem>[
+                    .new(
                       onTap: () =>
                           context.showAdaptiveSheet((_) => JoinSheet(ref)),
                       child: const ListTile(
@@ -95,7 +95,7 @@ class const SpacesRail({super.key}) extends ConsumerWidget {
                         leading: Icon(Icons.numbers),
                       ),
                     ),
-                    PopupMenuItem(
+                    .new(
                       onTap: () => context.showAdaptiveSheet(
                         (_) => const CreateRoomSheet(),
                       ),
@@ -104,7 +104,7 @@ class const SpacesRail({super.key}) extends ConsumerWidget {
                         leading: Icon(Icons.add),
                       ),
                     ),
-                    PopupMenuItem(
+                    .new(
                       onTap: () => context.showAdaptiveSheet(
                         (_) => const StartDmSheet(),
                       ),

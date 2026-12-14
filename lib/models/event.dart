@@ -122,5 +122,5 @@ class const UnreadType(final int value) with _$UnreadType {
   static const sound = UnreadType(8);
 
   bool has(UnreadType flag) => value & flag.value != 0;
-  UnreadType operator |(UnreadType other) => UnreadType(value | other.value);
+  UnreadType operator |(UnreadType other) => .new(value | other.value);
 }

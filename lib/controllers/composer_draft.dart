@@ -52,7 +52,7 @@ class ComposerDraftController(final ComposerParams composer)
     );
 
     final tagged = _restoreTags(text);
-    state = ComposerDraft(
+    state = .new(
       text: tagged.text,
       tags: tagged.tags,
       textCommands: commands,

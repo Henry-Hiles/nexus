@@ -61,7 +61,7 @@ void showError(Object error, [StackTrace? stackTrace]) {
   debugPrintStack(stackTrace: stackTrace, label: error.toString());
   if (navigatorKey.currentContext != null) {
     Future.delayed(
-      Duration.zero,
+      .zero,
       () => showDialog(
         context: navigatorKey.currentContext!,
         builder: (_) => ErrorDialog(error, stackTrace),
@@ -91,8 +91,7 @@ void main(List<String> args) async {
     final container = ProviderContainer(
       overrides: ActiveAccountController.background(accountId),
     );
-    // On Android, Nexus may be opened in the same process meanwhile, like by
-    // answering a call, which only needs this run's gomuks gone
+    // Nexus may have opened in this process meanwhile, like by answering a call
     final released = Completer<void>();
     IsolatePort.background.register((_) {
       if (released.isCompleted) return;
@@ -104,15 +103,14 @@ void main(List<String> args) async {
         container.read(UnifiedPushController.provider.future),
         // For call notifications' buttons that don't open Nexus, like declining
         container.read(NotificationController.provider.future),
-      ]).timeout(Duration(seconds: 5));
+      ]).timeout(.new(seconds: 5));
     } finally {
       final notifications = released.isCompleted
           ? null
           : container.read(CallNotificationsHelper.provider);
       await Future.any([
         // And until calls rung on Linux ring out, to show them as missed
-        Future.delayed(Duration(seconds: 10))
-            .then((_) => notifications?.ringingOut),
+        .delayed(.new(seconds: 10)).then((_) => notifications?.ringingOut),
         released.future,
       ]);
       if (!released.isCompleted) exit(0);

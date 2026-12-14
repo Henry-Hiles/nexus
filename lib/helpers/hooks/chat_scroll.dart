@@ -168,8 +168,7 @@ final class ChatScroll({
             try {
               await markRead();
             } catch (_) {
-              // Like when the account is logged out or closed meanwhile,
-              // cancelling it, which only matters while the chat's open
+              // Like when the account closed meanwhile
               if (hookContext.mounted) rethrow;
             }
           }
@@ -212,7 +211,7 @@ final class ChatScroll({
       }
 
       finishPendingJump();
-      final done = pendingJumpDone.value = Completer();
+      final done = pendingJumpDone.value = .new();
       pendingJump.value = rowId;
       if (controllerData.value?.timeline.contains(rowId) ?? false) {
         anchorId.value = rowId;

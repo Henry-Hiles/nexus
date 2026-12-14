@@ -8,7 +8,7 @@ part "register_client.g.dart";
 @JsonSerializable()
 class const OAuthRegisterClientRequest({
   required final Uri homeserverUrl,
-  final ApplicationType applicationType = ApplicationType.web,
+  final ApplicationType applicationType = .web,
   final String? clientName,
   required final Uri clientUri,
   final Uri? logoUri,
@@ -19,7 +19,7 @@ class const OAuthRegisterClientRequest({
   final IList<ResponseType>? responseTypes,
 
   @JsonKey(name: "token_endpoint_auth_method")
-  final AuthMethod? authMethod = AuthMethod.none,
+  final AuthMethod? authMethod = .none,
 }) with _$OAuthRegisterClientRequest {
   Map<String, Object?> toJson() => _$OAuthRegisterClientRequestToJson(this);
 

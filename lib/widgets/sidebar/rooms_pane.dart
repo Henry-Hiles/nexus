@@ -127,7 +127,7 @@ class const RoomsPane({super.key}) extends ConsumerWidget {
                   // Sorted among the subspaces, matching allChildRooms
                   .insertAll(selectedSpace.childrenIndex, [
                     if (selectedSpace.children.isNotEmpty)
-                      NavigationRailM3ESection(
+                      .new(
                         header: selectedSpace.room == null
                             ? null
                             : const DividerWidget(Text("Rooms")),

@@ -29,8 +29,7 @@ extension JoinRoom on BuildContext {
     messenger.showSnackBar(
       .new(
         content: Text("Joined $name."),
-        // Gone after a while, like those without actions, rather than holding
-        // up later ones, and opening this room after others are joined
+        // Rather than holding up later snackbars
         persist: false,
         action: .new(
           label: "Open",

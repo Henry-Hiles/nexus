@@ -55,7 +55,7 @@ class const UpgradeRoomSheet({
                   "Your homeserver didn't list the room versions it supports.",
                 )
               : DialogListTile<String>(
-                  icon: Icon(Icons.upgrade),
+                  icon: .new(Icons.upgrade),
                   title: "Room Version",
                   subtitle: Text("The version the new room will have."),
                   value: version,
@@ -82,7 +82,7 @@ class const UpgradeRoomSheet({
               ? MemberChooser(
                   roomId: roomId,
                   chosen: chosenCreators.value,
-                  excluded: ISet([?userId]),
+                  excluded: .new([?userId]),
                   excludedError: "You'll be a creator already",
                   onAdded: (id) =>
                       chosenCreators.value = chosenCreators.value.add(id),

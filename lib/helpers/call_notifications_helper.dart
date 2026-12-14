@@ -21,8 +21,7 @@ import "package:nexus/models/call_target.dart";
 import "package:timezone/timezone.dart";
 import "package:xdg_desktop_portal/xdg_desktop_portal.dart";
 
-/// Calls in the system's notifications: ringing ones, missed ones, and the
-/// one the user is in, with their buttons.
+/// Ringing, missed and ongoing calls in the system's notifications.
 class CallNotificationsHelper(final Ref ref) {
   static const _ongoingId = "call-ongoing";
 
@@ -33,8 +32,7 @@ class CallNotificationsHelper(final Ref ref) {
     category: .missedCall,
   );
 
-  /// By room, so a withdrawn invite, which is another event, finds the
-  /// notification of the one it withdraws.
+  /// By room, so a withdrawal finds the invite it withdraws.
   static String _linuxId(String roomId) => "call:$roomId";
   static int _androidId(String roomId) =>
       _linuxId(roomId).hashCode & 0x7fffffff;
@@ -45,15 +43,13 @@ class CallNotificationsHelper(final Ref ref) {
   Future<FlutterLocalNotificationsPlugin> get _plugin =>
       ref.read(NotificationController.provider.future);
 
-  /// Calls rung in the background on Linux, by room, which become missed
-  /// calls when they ring out, as Linux notifications don't time out, and
-  /// nothing else would show them as missed without Nexus open.
+  /// Calls rung in the background on Linux, by room, to show as missed when
+  /// they ring out, as nothing else would.
   final ringOuts = <String, ({Timer timer, Completer<void> done})>{};
 
-  /// Completes once the calls rung in the background have rung out, or have
-  /// been answered or declined, which background runs stay for.
+  /// Completes once the calls rung in the background are done ringing.
   Future<void> get ringingOut =>
-      Future.wait(ringOuts.values.map((ringOut) => ringOut.done.future));
+      .wait(ringOuts.values.map((ringOut) => ringOut.done.future));
 
   void cancelRingOut(String roomId) {
     if (ringOuts.remove(roomId) case (:final timer, :final done)?) {
@@ -76,8 +72,7 @@ class CallNotificationsHelper(final Ref ref) {
       case .open || .answer:
         // With the missed call Android has scheduled for when it stops ringing
         await remove(roomId);
-        // Calls are joined with the active account's client, so another
-        // account's is handled by its scope once switched to
+        // Another account's calls are handled once switched to
         if (accountId != ref.read(ActiveAccountController.provider)) {
           return ref
               .read(ActiveAccountController.provider.notifier)
@@ -88,9 +83,8 @@ class CallNotificationsHelper(final Ref ref) {
     }
   }
 
-  /// Rings for the call invite [eventId], which only DMs ring for, until [expiresAt], when it becomes a missed call on Android, and on Linux
-  /// in the background, where Nexus otherwise does that from sync. On Linux,
-  /// [silent] leaves the ringing to Nexus.
+  /// Rings for the call invite [eventId] until [expiresAt], then shows it as
+  /// missed. On Linux, [silent] leaves the ringing to Nexus.
   Future<void> ring({
     required String accountId,
     required String roomId,
@@ -106,16 +100,15 @@ class CallNotificationsHelper(final Ref ref) {
         .new(action, accountId: accountId, roomId: roomId, eventId: eventId);
 
     if (Platform.isLinux) {
-      // As a PNG of at most 512 pixels a side, as the portal rejects bigger
-      // icons, like most avatars
+      // The portal rejects icons over 512 pixels a side
       Uint8List? png;
       if (icon != null) {
         try {
           final codec = await instantiateImageCodecWithSize(
-            await ImmutableBuffer.fromUint8List(await icon.readAsBytes()),
+            await .fromUint8List(await icon.readAsBytes()),
             getTargetSize: (width, height) {
               final scale = min(1.0, 512 / max(width, height));
-              return TargetImageSize(
+              return .new(
                 width: (width * scale).round(),
                 height: (height * scale).round(),
               );
@@ -133,8 +126,7 @@ class CallNotificationsHelper(final Ref ref) {
         _linuxId(roomId),
         title: title,
         body: body,
-        // File descriptors have to be sealed memfds, which Dart can't make,
-        // so the portal makes one from the bytes
+        // Dart can't make the sealed memfds the portal wants, so it gets bytes
         icon: switch (png) {
           // ignore: deprecated_member_use
           final bytes? => XdgNotificationIconData(bytes),
@@ -167,7 +159,7 @@ class CallNotificationsHelper(final Ref ref) {
         cancelRingOut(roomId);
         final done = Completer<void>();
         ringOuts[roomId] = (
-          timer: Timer(expiresAt.difference(.now()), () {
+          timer: .new(expiresAt.difference(.now()), () {
             ringOuts.remove(roomId);
             miss(accountId: accountId, roomId: roomId, caller: caller)
                 .catchError(
@@ -209,16 +201,8 @@ class CallNotificationsHelper(final Ref ref) {
           timeoutAfter: max(expiresAt.difference(.now()).inMilliseconds, 1000),
           largeIcon: icon == null ? null : FilePathAndroidBitmap(icon.path),
           actions: [
-            AndroidNotificationAction(
-              CallAction.decline.name,
-              "Decline",
-              cancelNotification: true,
-            ),
-            AndroidNotificationAction(
-              CallAction.answer.name,
-              "Answer",
-              showsUserInterface: true,
-            ),
+            .new(CallAction.decline.name, "Decline", cancelNotification: true),
+            .new(CallAction.answer.name, "Answer", showsUserInterface: true),
           ],
         ),
       ),
@@ -236,8 +220,7 @@ class CallNotificationsHelper(final Ref ref) {
     );
   }
 
-  /// Shows that the call in [roomId] rang out or was withdrawn, in place of
-  /// its ringing notification.
+  /// Replaces the call in [roomId]'s ringing notification with a missed one.
   Future<void> miss({
     required String accountId,
     required String roomId,
@@ -269,8 +252,7 @@ class CallNotificationsHelper(final Ref ref) {
     }
   }
 
-  /// Whether the call in [roomId] is ringing in a notification here, which
-  /// only Android can tell.
+  /// Whether the call in [roomId] is ringing here, which only Android can tell.
   Future<bool> isRinging(String roomId) async =>
       Platform.isAndroid &&
       (await (await _plugin).getActiveNotifications()).any(
@@ -287,9 +269,8 @@ class CallNotificationsHelper(final Ref ref) {
     }
   }
 
-  /// Shows the call the user is in, in [roomName], to hang up. On Android it's
-  /// the notification of `CallService`, which keeps the call going in the
-  /// background, and needs whether the [camera] and [screen] are captured.
+  /// Shows the call the user is in, to hang up. On Android it's
+  /// `CallService`'s, which needs to know what's captured.
   Future<void> showOngoing({
     required String roomId,
     required String roomName,
@@ -344,9 +325,8 @@ class CallNotificationsHelper(final Ref ref) {
   );
 }
 
-/// Handles call notification buttons that don't open Nexus, like declining,
-/// on a background isolate. The running Nexus handles them if there is one, as
-/// a second gomuks mustn't open its database, and otherwise this starts one.
+/// Handles buttons that don't open Nexus on a background isolate, passing them
+/// to a running Nexus, as only one gomuks may open the database.
 @pragma("vm:entry-point")
 Future<void> respondInBackground(NotificationResponse response) async {
   final target = CallTarget.decode(response.payload ?? "");

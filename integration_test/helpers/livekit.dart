@@ -8,8 +8,7 @@ const livekitUrl = String.fromEnvironment("NEXUS_E2E_LIVEKIT");
 /// The SFU of the other homeserver.
 const remoteLivekitUrl = String.fromEnvironment("NEXUS_E2E_REMOTE_LIVEKIT");
 
-/// The e2e tests' LiveKit SFUs, used through its CLI rather than anything
-/// Nexus does, like [MatrixUser] is for the homeserver.
+/// The e2e tests' LiveKit SFUs, through its CLI.
 abstract final class Livekit {
   static const _key = String.fromEnvironment("NEXUS_E2E_LIVEKIT_KEY");
   static const _secret = String.fromEnvironment("NEXUS_E2E_LIVEKIT_SECRET");
@@ -73,8 +72,7 @@ abstract final class Livekit {
   /// Joins the room [jwt] is for as its participant, publishing a looping
   /// demo video, until the returned process is killed.
   ///
-  /// The homeserver's token isn't used directly, as `lk` only makes its own,
-  /// but its room and identity are, so the participant is the one it allowed.
+  /// `lk` makes its own token, for the homeserver's room and identity.
   static Future<Process> join(String jwt, {String url = livekitUrl}) async {
     final (:room, :identity) = claims(jwt);
     final process = await Process.start("lk", [

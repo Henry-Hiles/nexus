@@ -27,7 +27,7 @@ import "package:nexus/widgets/rooms/room_picker_sheet.dart";
 import "package:nexus/main.dart";
 
 extension BuildEventOptions on Event {
-  IList<PopupMenuEntry> buildEventOptions({
+  IList<PopupMenuItem> buildEventOptions({
     required BuildContext context,
     required WidgetRef ref,
     required String roomId,
@@ -95,8 +95,8 @@ extension BuildEventOptions on Event {
     }
 
     if (eventId.isFake) {
-      return [
-        PopupMenuItem(
+      return <PopupMenuItem>[
+        .new(
           onTap: () => ref.read(notifier).hideClientSticky(rowId),
           child: ListTile(
             leading: Icon(Icons.delete, color: danger),
@@ -112,7 +112,7 @@ extension BuildEventOptions on Event {
           .new(eventType: .reaction, roomId: roomId),
         ),
       ))
-        PopupMenuItem(
+        .new(
           enabled: false,
           child: IconTheme(
             data: theme.iconTheme,
@@ -137,7 +137,7 @@ extension BuildEventOptions on Event {
                         icon: emoji.startsWith("mxc://")
                             ? SizedBox.square(
                                 dimension: isDesktop ? 18 : 24,
-                                child: MxcEmoji(Uri.parse(emoji)),
+                                child: MxcEmoji(.parse(emoji)),
                               )
                             : Text(
                                 emoji,
@@ -183,7 +183,7 @@ extension BuildEventOptions on Event {
         ),
 
       if (canSend)
-        PopupMenuItem(
+        .new(
           onTap: () => onRelation(rowId, .reply),
           child: const ListTile(
             leading: Icon(Icons.reply),
@@ -195,7 +195,7 @@ extension BuildEventOptions on Event {
           threadCount == 0 &&
           canSend &&
           relatesTo == null)
-        PopupMenuItem(
+        .new(
           onTap: () => onStartThread(eventId),
           child: const ListTile(
             leading: Icon(Icons.forum),
@@ -210,7 +210,7 @@ extension BuildEventOptions on Event {
             MessageContent() => true,
             _ => false,
           })
-        PopupMenuItem(
+        .new(
           onTap: () => onRelation(rowId, .edit),
           child: const ListTile(leading: Icon(Icons.edit), title: Text("Edit")),
         ),
@@ -220,7 +220,7 @@ extension BuildEventOptions on Event {
           .state(eventType: .pinnedEvents, roomId: roomId),
         ),
       ))
-        PopupMenuItem(
+        .new(
           onTap: () async {
             try {
               final pins = ref.read(
@@ -250,7 +250,7 @@ extension BuildEventOptions on Event {
         final MessageContent content => content.isMedia,
         _ => false,
       })
-        PopupMenuItem(
+        .new(
           onTap: () => context.showAdaptiveSheet(
             (sheetContext) => RoomPickerSheet(
               title: const Text("Forward To"),
@@ -292,7 +292,7 @@ extension BuildEventOptions on Event {
           ),
         ),
 
-      PopupMenuItem(
+      .new(
         onTap: () async {
           final room = ref.read(
             RoomsController.provider.select((rooms) => rooms[roomId]),
@@ -302,7 +302,7 @@ extension BuildEventOptions on Event {
           final vias = ref.read(ViaController.provider(room)).viaQuery;
 
           await Clipboard.setData(
-            ClipboardData(
+            .new(
               text:
                   "matrix:roomid/${room.metadata?.id.substring(1)}/e/${eventId.substring(1)}$vias",
             ),
@@ -315,8 +315,8 @@ extension BuildEventOptions on Event {
       ),
 
       if (content case MessageContent(:final body?))
-        PopupMenuItem(
-          onTap: () => Clipboard.setData(ClipboardData(text: body)),
+        .new(
+          onTap: () => Clipboard.setData(.new(text: body)),
           child: const ListTile(
             leading: Icon(Icons.copy),
             title: Text("Copy Text"),
@@ -328,7 +328,7 @@ extension BuildEventOptions on Event {
           .redaction(targetUser: sender, roomId: roomId),
         ),
       ))
-        PopupMenuItem(
+        .new(
           onTap: () => showReasonSheet(
             title: "Delete Message",
             description:
@@ -344,7 +344,7 @@ extension BuildEventOptions on Event {
           ),
         ),
 
-      PopupMenuItem(
+      .new(
         onTap: () => showReasonSheet(
           title: "Report",
           description:

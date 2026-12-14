@@ -63,7 +63,7 @@ class const InlineTextField({
 
     const border = UnderlineInputBorder(borderRadius: .zero, borderSide: .none);
     final iconSize = iconSizeOf(style);
-    final iconConstraints = BoxConstraints.tight(Size(iconSize + 12, iconSize));
+    final iconConstraints = BoxConstraints.tight(.new(iconSize + 12, iconSize));
 
     return CallbackShortcuts(
       bindings: {
@@ -104,7 +104,7 @@ class const InlineTextField({
             ),
             border: border,
             focusedBorder: border.copyWith(
-              borderSide: BorderSide(color: colorScheme.primary, width: 2),
+              borderSide: .new(color: colorScheme.primary, width: 2),
             ),
             prefixIcon: balanced ? const SizedBox() : null,
             prefixIconConstraints: iconConstraints,

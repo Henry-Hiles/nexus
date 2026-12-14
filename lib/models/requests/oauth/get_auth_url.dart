@@ -1,5 +1,3 @@
-import "dart:math";
-
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:freezed_annotation/freezed_annotation.dart";
 
@@ -36,7 +34,7 @@ sealed class Scope {
   );
 
   static String get _deviceId =>
-      _deviceChars.shuffle(Random.secure()).sublist(0, 10).join();
+      _deviceChars.shuffle(.secure()).sublist(0, 10).join();
 
   static String get device => "urn:matrix:client:device:$_deviceId";
 }

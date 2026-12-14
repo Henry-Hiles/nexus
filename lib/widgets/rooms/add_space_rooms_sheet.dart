@@ -39,7 +39,7 @@ class const AddSpaceRoomsSheet(
               .map((room) => room.metadata)
               .nonNulls
               .map(
-                (metadata) => MapEntry(metadata.id, (
+                (metadata) => .new(metadata.id, (
                   name: metadata.name,
                   avatar: metadata.avatar,
                 )),

@@ -33,7 +33,7 @@ class const ChatTimeline({
     child: HighlightWrapper(
       // To work around an AWFUL SuperSliverList bug
       ConstrainedBox(
-        constraints: const BoxConstraints(minHeight: 0.01),
+        constraints: const .new(minHeight: 0.01),
         child: EventRenderer(
           eventRowId,
           previousEventRowId: previousEventRowId,
@@ -56,7 +56,7 @@ class const ChatTimeline({
     builder: (context, constraints) => TweenAnimationBuilder(
       // Makes room for the typing indicator, with a small gap above it, so it
       // doesn't cover messages
-      tween: Tween(
+      tween: .new(
         end: typingIndicatorHeight == 0 ? 0.0 : typingIndicatorHeight + 4,
       ),
       duration: Durations.medium2,

@@ -24,8 +24,7 @@ class const CallPanel(final String roomId, {super.key})
     useListenable(
       useMemoized(() => Listenable.merge(rooms), [livekit, subscriptions]),
     );
-    // Everyone once, from the SFU they publish on, as their connections to
-    // others only subscribe (MSC4195)
+    // Each member from the SFU they publish on (MSC4195)
     final participants = IList<Participant>([
       ?livekit?.localParticipant,
       ...rooms
@@ -54,8 +53,7 @@ class const CallPanel(final String roomId, {super.key})
       ),
     );
 
-    // Anyone on the SFU without a member event, who may be listening in
-    // (MSC4195)
+    // Anyone on the SFU without a member event, who may be eavesdropping
     final unknown = participants
         .whereType<RemoteParticipant>()
         .where(

@@ -12,7 +12,7 @@ part "settings.g.dart";
 @Freezed(toJson: false, fromJson: false)
 @JsonSerializable()
 class const Settings({
-  final ThemeMode theme = ThemeMode.system,
+  final ThemeMode theme = .system,
   final bool useDynamicTheming = true,
   final bool linuxMobileMode = false,
   final bool showAllInHome = false,

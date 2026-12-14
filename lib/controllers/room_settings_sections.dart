@@ -131,12 +131,12 @@ class RoomSettingsSectionsController(final String roomId)
     };
     final canUpgrade =
         canSet(.tombstone) && stateContent(.tombstone) is! TombstoneContent;
-    final joinRuleOptions = [
-      JoinRule.public,
-      JoinRule.invite,
-      if (versionName.versionAtLeast(7)) JoinRule.knock,
-      if (versionName.versionAtLeast(8)) JoinRule.restricted,
-      if (versionName.versionAtLeast(10)) JoinRule.knockRestricted,
+    final joinRuleOptions = <JoinRule>[
+      .public,
+      .invite,
+      if (versionName.versionAtLeast(7)) .knock,
+      if (versionName.versionAtLeast(8)) .restricted,
+      if (versionName.versionAtLeast(10)) .knockRestricted,
     ];
     bool isRestricted(JoinRule rule) =>
         rule == .restricted || rule == .knockRestricted;
@@ -226,9 +226,9 @@ class RoomSettingsSectionsController(final String roomId)
     /// had, even deleted ones, as users may still have those enabled.
     String newPackKey(String name) {
       final state = currentState();
-      final usedKeys = [
-        EventType.imagePack,
-        EventType.legacyImagePack,
+      final usedKeys = <EventType>[
+        .imagePack,
+        .legacyImagePack,
       ].expand((type) => state[type.type]?.keys ?? []).toISet();
       final slug = name
           .toLowerCase()
@@ -524,7 +524,7 @@ class RoomSettingsSectionsController(final String roomId)
               description: "The name shown for the room.",
               icon: Icons.title,
               builder: (title, description, icon) => TextSettingTile(
-                icon: Icon(icon),
+                icon: .new(icon),
                 title: title,
                 description: description,
                 value: name,
@@ -541,7 +541,7 @@ class RoomSettingsSectionsController(final String roomId)
               description: "A short description of the room.",
               icon: Icons.info,
               builder: (title, description, icon) => TextSettingTile(
-                icon: Icon(icon),
+                icon: .new(icon),
                 title: title,
                 description: description,
                 value: topic,
@@ -648,7 +648,7 @@ class RoomSettingsSectionsController(final String roomId)
               description: "Who can join the room.",
               icon: Icons.login,
               builder: (title, description, icon) => DialogListTile<JoinRule>(
-                icon: Icon(icon),
+                icon: .new(icon),
                 title: title,
                 subtitle: Text(description),
                 value: joinRules.joinRule,
@@ -803,7 +803,7 @@ class RoomSettingsSectionsController(final String roomId)
               icon: Icons.history,
               builder: (title, description, icon) =>
                   DialogListTile<HistoryVisibility>(
-                    icon: Icon(icon),
+                    icon: .new(icon),
                     title: title,
                     subtitle: Text(description),
                     value: historyVisibility,
@@ -840,7 +840,7 @@ class RoomSettingsSectionsController(final String roomId)
                   canSetPowerLevels &&
                   (entry.key == userId || entry.value < ownLevel);
 
-              return Setting(
+              return .new(
                 title: member?.displayName ?? entry.key,
                 description: entry.key,
                 icon: Icons.person,
@@ -886,7 +886,7 @@ class RoomSettingsSectionsController(final String roomId)
                 onSave: (users, level) => save(
                   powerLevels.copyWith(
                     users: powerLevels.users.addEntries(
-                      users.map((user) => MapEntry(user, level)),
+                      users.map((user) => .new(user, level)),
                     ),
                   ),
                 ),
@@ -923,7 +923,7 @@ class RoomSettingsSectionsController(final String roomId)
               Icons.code,
             ),
             ...otherEvents.map(
-              (entry) => Setting(
+              (entry) => .new(
                 title: entry.key,
                 description: "The power level needed to send this event.",
                 icon: Icons.code,
@@ -978,7 +978,7 @@ class RoomSettingsSectionsController(final String roomId)
                   canCreatePacks &&
                   (canSetLegacyPacks || !hasLegacyPack(stateKey));
 
-              return Setting(
+              return .new(
                 title: pack.name,
                 description: pack.imageCountLabel,
                 icon: Icons.emoji_emotions,

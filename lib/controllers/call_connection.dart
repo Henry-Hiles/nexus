@@ -17,12 +17,9 @@ import "package:nexus/controllers/rooms.dart";
 import "package:nexus/models/call_key.dart";
 import "package:nexus/models/room_call.dart";
 
-/// The LiveKit room of the call the user is in, which gomuks joins
-/// ([MSC4143](https://github.com/matrix-org/matrix-spec-proposals/pull/4143))
-/// and this connects to
-/// ([MSC4195](https://github.com/matrix-org/matrix-spec-proposals/pull/4195)).
+/// The LiveKit room of the call the user is in, which gomuks joins.
 class CallConnectionController extends AsyncNotifier<Room?> {
-  /// At most 1080p, the default size, at 60 fps rather than LiveKit's 15.
+  /// 60 fps rather than LiveKit's 15.
   static const screenShareCapture = ScreenShareCaptureOptions(maxFrameRate: 60);
 
   @override
@@ -58,8 +55,7 @@ class CallConnectionController extends AsyncNotifier<Room?> {
         defaultVideoPublishOptions: const .new(
           degradationPreference: .balanced,
           screenShareEncoding: .new(maxBitrate: 8000 * 1000, maxFramerate: 60),
-          // Cheaper than LiveKit's, which leaves the full layer no bandwidth
-          // for the first seconds
+          // Cheaper than LiveKit's, which starves the full layer at first
           screenShareSimulcastLayers: [
             .new(
               dimensions: VideoDimensionsPresets.h540_169,
@@ -69,8 +65,7 @@ class CallConnectionController extends AsyncNotifier<Room?> {
         ),
       ),
     );
-    // Disposed before disconnecting, which unpublishes the tracks, and which
-    // happens before the ref is unmounted
+    // Disposed first, as disconnecting unpublishes the tracks
     final events = room.createListener()
       ..on<RoomDisconnectedEvent>((event) {
         if (event.reason != .clientInitiated) leave();
@@ -120,7 +115,6 @@ class CallConnectionController extends AsyncNotifier<Room?> {
       await _showCall(roomId, room).catchError(
         (Object error) => debugPrint("Couldn't show the call: $error"),
       );
-      // Which MSC4196 suggests telling others
       await client
           .setCallVideo(
             joined.memberId,
@@ -150,14 +144,14 @@ class CallConnectionController extends AsyncNotifier<Room?> {
     ref.listen(RoomCallController.provider(roomId), (previous, roomCall) {
       if (isMember(previous) && !isMember(roomCall)) return leave();
 
-      // Nobody to talk to once the call's declined, as in 1:1 calls (MSC4310)
+      // A declined 1:1 call has nobody left to talk to (MSC4310)
       if (roomCall.declined &&
           !(previous?.declined ?? false) &&
           roomCall.members.every(isSelf)) {
         leave();
         if (navigatorKey.currentContext case final context?) {
           ScaffoldMessenger.of(context)
-              .showSnackBar(const SnackBar(content: Text("Call declined")));
+              .showSnackBar(const .new(content: Text("Call declined")));
         }
       }
     });
@@ -165,9 +159,7 @@ class CallConnectionController extends AsyncNotifier<Room?> {
     return room;
   }
 
-  /// Shows the call in the system's notifications. On Android it's a
-  /// foreground service, without which backgrounded apps' microphones,
-  /// cameras and screen captures stop, so it's kept up to date with what's on.
+  /// Shows the call in notifications, which on Android keeps it going.
   Future<void> _showCall(String roomId, Room room, {bool screen = false}) => ref
       .read(CallNotificationsHelper.provider)
       .showOngoing(
@@ -180,9 +172,7 @@ class CallConnectionController extends AsyncNotifier<Room?> {
             screen || (room.localParticipant?.isScreenShareEnabled() ?? false),
       );
 
-  /// Shares the screen, or with [options], a desktop's chosen screen or
-  /// window. Android asks the user first, as its foreground service can only
-  /// capture the screen once they've agreed.
+  /// Shares the screen, or with [options], a chosen screen or window.
   Future<void> shareScreen([ScreenShareCaptureOptions? options]) async {
     final (roomId, room) = (ref.read(CallController.provider), state.value);
     if (roomId == null || room == null) return;
@@ -196,8 +186,7 @@ class CallConnectionController extends AsyncNotifier<Room?> {
     );
   }
 
-  /// A key provider for MSC4195's HKDF-derived keys, which LiveKit's Flutter
-  /// SDK can't make itself.
+  /// For MSC4195's HKDF-derived keys, which livekit_client can't make itself.
   static Future<BaseKeyProvider> createKeyProvider() async {
     final options = KeyProviderOptions(
       sharedKey: false,
@@ -215,8 +204,7 @@ class CallConnectionController extends AsyncNotifier<Room?> {
     );
   }
 
-  /// Joins the call in [roomId], leaving any other, and completes once
-  /// connected.
+  /// Joins the call in [roomId], completing once connected.
   Future<void> join(String roomId) async {
     final call = ref.read(CallController.provider.notifier);
     if (ref.read(CallController.provider) == roomId) return;

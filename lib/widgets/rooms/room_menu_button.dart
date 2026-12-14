@@ -33,26 +33,26 @@ final class const RoomMenuButton(
     return AdaptiveMenuButton(
       icon: const Icon(Icons.more_vert),
       tooltip: "Room options",
-      itemBuilder: (_) => [
+      itemBuilder: (_) => <PopupMenuItem>[
         if (onOpenSearch != null)
-          PopupMenuItem(
+          .new(
             onTap: onOpenSearch,
             child: ListTile(leading: Icon(Icons.search), title: Text("Search")),
           ),
         if (onOpenThreads != null)
-          PopupMenuItem(
+          .new(
             onTap: onOpenThreads,
             child: ListTile(leading: Icon(Icons.forum), title: Text("Threads")),
           ),
         if (onOpenPinnedMessages != null)
-          PopupMenuItem(
+          .new(
             onTap: onOpenPinnedMessages,
             child: ListTile(
               leading: Icon(Icons.push_pin),
               title: Text("Pinned Messages"),
             ),
           ),
-        PopupMenuItem(
+        .new(
           onTap: () async {
             if (room != null) await client.markRead(room!);
             await Future.wait(children.map((child) => client.markRead(child)));
@@ -63,7 +63,7 @@ final class const RoomMenuButton(
           ),
         ),
         if (room != null) ...[
-          PopupMenuItem(
+          .new(
             onTap: () async {
               final roomId = room!.metadata!.id;
               final accountData = ref.read(
@@ -101,7 +101,7 @@ final class const RoomMenuButton(
               trailing: Icon(Icons.expand_more),
             ),
           ),
-          PopupMenuItem(
+          .new(
             onTap: () async {
               final vias = ref.read(ViaController.provider(room!)).viaQuery;
 
@@ -125,7 +125,7 @@ final class const RoomMenuButton(
               ),
             ),
           ))
-            PopupMenuItem(
+            .new(
               onTap: () => context.showAdaptiveSheet(
                 (context) => HookBuilder(
                   builder: (context) {
@@ -195,7 +195,7 @@ final class const RoomMenuButton(
                 title: Text("Invite"),
               ),
             ),
-          PopupMenuItem(
+          .new(
             onTap: () => context.showAdaptiveSheet(
               (_) => RoomProfileSheet(room!.metadata!.id),
             ),
@@ -204,7 +204,7 @@ final class const RoomMenuButton(
               title: Text("Room Profile"),
             ),
           ),
-          PopupMenuItem(
+          .new(
             onTap: () => showDialog(
               context: context,
               builder: (_) => SettingsLayout(
@@ -219,7 +219,7 @@ final class const RoomMenuButton(
               title: Text("Settings"),
             ),
           ),
-          PopupMenuItem(
+          .new(
             onTap: () => context.showLeaveRoomSheet(
               room!.metadata!.id,
               name: room!.metadata?.name ?? "Unnamed Room",

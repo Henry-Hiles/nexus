@@ -68,7 +68,7 @@ enum ImageUsage {
 
   /// Ignores usages we don't know about.
   static ISet<ImageUsage> setFromJson(List<dynamic>? json) =>
-      ISet(values.where((value) => json?.contains(value.name) ?? false));
+      .new(values.where((value) => json?.contains(value.name) ?? false));
 
   /// Omits an empty set, which means every usage.
   static List<String>? setToJson(ISet<ImageUsage> usages) =>

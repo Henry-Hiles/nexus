@@ -5,8 +5,7 @@ part "call_target.freezed.dart";
 /// What a call notification's tap or button does.
 enum CallAction { open, answer, decline, hangUp }
 
-/// A [CallAction] and the call it's for, which call notifications carry as
-/// their payload on Android, and their action target on Linux.
+/// A [CallAction] and the call it's for, carried by call notifications.
 @freezed
 class const CallTarget(
   final CallAction action, {
@@ -16,7 +15,7 @@ class const CallTarget(
   /// The invite, which declining relates to.
   final String eventId = "",
 }) with _$CallTarget {
-  /// Its target or payload, which call notifications are told apart by.
+  /// Its notification target or payload.
   String get encoded => "call|${action.name}|$accountId|$roomId|$eventId";
 
   static CallTarget? decode(String encoded) => switch (encoded.split("|")) {

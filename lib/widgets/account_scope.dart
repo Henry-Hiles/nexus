@@ -34,7 +34,7 @@ class const AccountScope({
       observers: observers,
       overrides: [
         ActiveAccountController.provider.overrideWith(
-          () => ActiveAccountController(active.value.accountId, (next) {
+          () => .new(active.value.accountId, (next) {
             isLaunch.value = false;
             active.value = next;
           }),

@@ -616,9 +616,7 @@ class const EventRenderer(
                             onInvoke: (_) {
                               final renderBox =
                                   context.findRenderObject() as RenderBox;
-                              final topLeft = renderBox.localToGlobal(
-                                Offset.zero,
-                              );
+                              final topLeft = renderBox.localToGlobal(.zero);
                               context.showAdaptiveMenu(
                                 getEventOptions!(event).toList(),
                                 globalPosition: topLeft,

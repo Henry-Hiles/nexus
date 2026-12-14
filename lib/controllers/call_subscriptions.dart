@@ -9,10 +9,8 @@ import "package:nexus/controllers/client.dart";
 import "package:nexus/controllers/room_call.dart";
 import "package:nexus/models/room_call.dart";
 
-/// Connections to the SFUs others in the call publish on, besides the user's
-/// own, by URL. Members publish on their own homeservers' SFUs, so these only
-/// subscribe to their media
-/// ([MSC4195](https://github.com/matrix-org/matrix-spec-proposals/pull/4195)).
+/// Connections to the other SFUs members of the call publish on, by URL
+/// (MSC4195).
 class CallSubscriptionsController extends Notifier<IMap<String, Room>> {
   /// SFU URLs, which members may write with a trailing slash or without.
   static String _normalize(String url) => url.replaceFirst(RegExp(r"/+$"), "");
@@ -29,8 +27,7 @@ class CallSubscriptionsController extends Notifier<IMap<String, Room>> {
     if (roomId == null || own == null) return const .empty();
     final client = ref.read(ClientController.provider.notifier);
 
-    // Including those still connecting, so each SFU is connected to once, as
-    // the user's LiveKit identity is the same on all of them
+    // Including those still connecting, as the identity is the same on all
     final rooms = <String, Room>{};
     ref.onDispose(() => rooms.values.forEach(_leave));
 

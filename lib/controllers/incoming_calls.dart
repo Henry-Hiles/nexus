@@ -5,9 +5,7 @@ import "package:nexus/controllers/call.dart";
 import "package:nexus/controllers/rooms.dart";
 import "package:nexus/models/room_call.dart";
 
-/// Calls ringing for the user, newest first, as only those in DMs ring, and
-/// others only notify
-/// ([MSC4075](https://github.com/matrix-org/matrix-spec-proposals/pull/4075)).
+/// Calls ringing for the user, newest first.
 class IncomingCallsController extends Notifier<IList<CallInvite>> {
   @override
   IList<CallInvite> build() {

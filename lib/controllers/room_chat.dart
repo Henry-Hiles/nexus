@@ -239,7 +239,7 @@ class RoomChatController(final ChatParams info)
       .read(RoomsController.provider.notifier)
       .update(
         .new({
-          info.roomId: Room(
+          info.roomId: .new(
             resetClientSticky: true,
             clientSticky:
                 ref
@@ -442,10 +442,10 @@ class RoomChatController(final ChatParams info)
     final client = ref.read(ClientController.provider.notifier);
     await awaitSubprofile(text, subprofile);
     final event = await client.sendMessage(
-      SendMessageRequest(
+      .new(
         roomId: info.roomId,
         baseContent: baseContent,
-        mentions: Mentions(
+        mentions: .new(
           userIds: [
             if (shouldMention && relatedEvent != null && relationType == .reply)
               relatedEvent.sender,
@@ -575,7 +575,7 @@ class RoomChatController(final ChatParams info)
             roomId: info.roomId,
             type: type.type,
             content: content,
-            mentions: Mentions(
+            mentions: .new(
               userIds: [
                 if (shouldMention && repliedEvent != null) repliedEvent.sender,
               ].toIList(),

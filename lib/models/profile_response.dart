@@ -58,7 +58,7 @@ class const Profile({
         .toIList()
         .addAll(
           summaries.map(
-            (summary) => Pronoun(language: language, summary: summary),
+            (summary) => .new(language: language, summary: summary),
           ),
         ),
   );
@@ -72,9 +72,9 @@ class const Profile({
 
   factory Profile.fromJsonWithCatch(Map<String, dynamic> json) {
     try {
-      return Profile.fromJson(json);
+      return .fromJson(json);
     } catch (error) {
-      return Profile(parseError: error.toString());
+      return .new(parseError: error.toString());
     }
   }
 }

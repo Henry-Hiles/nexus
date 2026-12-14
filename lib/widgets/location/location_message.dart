@@ -19,7 +19,7 @@ class const LocationMessage(final LocationMessageContent content, {super.key})
         children: [
           Text(
             "Invalid location:",
-            style: TextStyle(color: theme.colorScheme.error),
+            style: .new(color: theme.colorScheme.error),
           ),
           Text(content.body),
         ],

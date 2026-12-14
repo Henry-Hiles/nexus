@@ -2,18 +2,16 @@ import "dart:async";
 import "dart:isolate";
 import "dart:ui";
 
-/// An isolate that others in the same process can reach by [name]. On Android,
-/// the app and background runs, like for pushes or notification buttons, hand
-/// work over with these, as only one gomuks may use the database.
+/// An isolate others in the process can reach by [name], so only one gomuks
+/// uses the database.
 class const IsolatePort(final String name) {
-  /// The app's, while Nexus is open, which background runs hand work to.
+  /// Nexus's, while it's open.
   static const app = IsolatePort("nexus/app");
 
   /// A background run's, which Nexus opening takes over from.
   static const background = IsolatePort("nexus/background");
 
-  /// Registers this isolate as [name], whose messages [handle] handles.
-  /// Returns a function that unregisters it.
+  /// Registers this isolate as [name], returning how to unregister it.
   VoidCallback register(void Function(String? message) handle) {
     final port = ReceivePort()
       ..listen((request) {
@@ -30,9 +28,8 @@ class const IsolatePort(final String name) {
     };
   }
 
-  /// Sends [message] to the isolate registered as [name], and returns whether
-  /// it answered. A registration can outlive its isolate, as closing the app
-  /// doesn't unregister it, hence the answer.
+  /// Sends [message] to the isolate registered as [name], returning whether it
+  /// answered, as registrations can outlive their isolates.
   Future<bool> send([String? message]) async {
     final isolate = IsolateNameServer.lookupPortByName(name);
     if (isolate == null) return false;
@@ -40,7 +37,7 @@ class const IsolatePort(final String name) {
     try {
       isolate.send([message, reply.sendPort]);
       return await reply.first.timeout(
-        const Duration(seconds: 2),
+        const .new(seconds: 2),
         onTimeout: () => false,
       ) as bool;
     } finally {

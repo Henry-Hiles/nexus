@@ -11,12 +11,12 @@ class ClientIdController(final Uri homeserver) extends AsyncNotifier<String> {
           applicationType: .native,
           grantTypes: .new([.authorizationCode, .refreshToken]),
           responseTypes: .new([.code]),
-          logoUri: Uri.https(
+          logoUri: .https(
             "nexus.federated.nexus",
             "raw/branch/main/assets/mobile.svg",
           ),
           homeserverUrl: homeserver,
-          clientUri: Uri.https("nexus.federated.nexus"),
+          clientUri: .https("nexus.federated.nexus"),
           redirectUris: .new([
             .new(scheme: "nexus.federated.nexus", path: "/"),
           ]),

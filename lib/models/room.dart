@@ -58,9 +58,9 @@ class const Room({
   // IList<Notification> notifications,
 }) with _$Room {
   static IMap<int, int?> timelineTupleJsonToIMap(List<dynamic> json) =>
-      IMap.fromEntries(
+      .fromEntries(
         json.map(
-          (timelineTuple) => MapEntry(
+          (timelineTuple) => .new(
             timelineTuple["timeline_rowid"],
             timelineTuple["event_rowid"],
           ),
@@ -76,13 +76,12 @@ class const Room({
     ),
   );
 
-  static IMap<int, Event> eventsJsonToIMap(List<dynamic> json) =>
-      IMap.fromEntries(
-        json.map((eventJson) {
-          final event = Event.fromJson(eventJson);
-          return MapEntry(event.rowId, event);
-        }),
-      );
+  static IMap<int, Event> eventsJsonToIMap(List<dynamic> json) => .fromEntries(
+    json.map((eventJson) {
+      final event = Event.fromJson(eventJson);
+      return .new(event.rowId, event);
+    }),
+  );
 
   Map<String, Object?> toJson() => _$RoomToJson(this);
 

@@ -30,7 +30,7 @@ class RoomsController extends Notifier<IMap<String, Room>> {
     ),
   );
 
-  static Room stateRoom(Iterable<Event> state) => Room(
+  static Room stateRoom(Iterable<Event> state) => .new(
     events: .fromEntries(state.map((event) => .new(event.rowId, event))),
     state: .new(
       state
@@ -61,7 +61,7 @@ class RoomsController extends Notifier<IMap<String, Room>> {
               ),
             )
             .groupListsBy((receipt) => receipt.eventId)
-            .map((eventId, receipts) => MapEntry(eventId, receipts.toIList()))
+            .map((eventId, receipts) => .new(eventId, receipts.toIList()))
             .toIMap();
 
   /// Adds events to their rooms, without changing the rooms' timelines.
@@ -72,7 +72,7 @@ class RoomsController extends Notifier<IMap<String, Room>> {
           .map(
             (roomId, roomEvents) => .new(
               roomId,
-              Room(
+              .new(
                 // ignore: unused_result - I am using it you donkey
                 events: .fromIterable(
                   roomEvents,

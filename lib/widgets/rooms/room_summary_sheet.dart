@@ -150,7 +150,7 @@ class const RoomSummarySheet(
               ),
             if (summary.inviteReason case final reason?)
               ListTile(
-                titleAlignment: ListTileTitleAlignment.titleHeight,
+                titleAlignment: .titleHeight,
                 leading: const Icon(Icons.format_quote),
                 title: const Text("Invite reason"),
                 subtitle: SelectableText(reason),

@@ -31,7 +31,7 @@ class const VideoPlayer(
     final loaded = useState(false);
     final controller = useMemoized(
       () => BetterPlayerController(
-        PlayerConfiguration(
+        .new(
           aspectRatio: aspectRatio,
           fit: .contain,
           // Follow the system's rotation setting rather than locking to the
@@ -62,7 +62,7 @@ class const VideoPlayer(
                   );
                 },
               ),
-          controlsConfiguration: PlayerControlsConfiguration(
+          controlsConfiguration: .new(
             playerTheme: .custom,
             customControlsBuilder: (controller, _) => HookBuilder(
               builder: (context) {

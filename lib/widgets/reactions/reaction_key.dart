@@ -14,7 +14,7 @@ class const ReactionKey(
       reaction.startsWith("mxc://")
       ? Image(
           height: height,
-          image: MxcImage(ref, .new(mxc: Uri.parse(reaction))),
+          image: MxcImage(ref, .new(mxc: .parse(reaction))),
           errorBuilder: (context, _, _) => Icon(
             Icons.broken_image,
             size: height,

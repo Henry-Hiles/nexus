@@ -3,7 +3,7 @@ import "package:shared_preferences/shared_preferences.dart";
 
 class SharedPrefsController extends Notifier<SharedPreferencesAsync> {
   @override
-  SharedPreferencesAsync build() => SharedPreferencesAsync();
+  SharedPreferencesAsync build() => .new();
 
   static final provider =
       NotifierProvider<SharedPrefsController, SharedPreferencesAsync>(

@@ -66,18 +66,18 @@ extension GeoUri on Uri {
     )) {
       (final latitude?, final longitude?)
           when latitude.abs() <= 90 && longitude.abs() <= 180 =>
-        LatLng(latitude, longitude),
+        .new(latitude, longitude),
       _ => null,
     };
   }
 
-  static Uri openStreetMap(LatLng point) => Uri.https(
+  static Uri openStreetMap(LatLng point) => .https(
     "www.openstreetmap.org",
     "/",
     {"mlat": "${point.latitude}", "mlon": "${point.longitude}"},
   ).replace(fragment: "map=16/${point.latitude}/${point.longitude}");
 
-  static Uri fromLatLng(LatLng point, {double? uncertainty}) => Uri.parse(
+  static Uri fromLatLng(LatLng point, {double? uncertainty}) => .parse(
     "geo:${point.latitude},${point.longitude}"
     "${uncertainty == null ? "" : ";u=${uncertainty.round()}"}",
   );

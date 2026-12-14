@@ -34,8 +34,8 @@ class InvitesController extends Notifier<IList<RoomSummary>> {
     final userId = ref.read(ClientStateController.provider)?.userId;
 
     RoomSummary toSummary(InvitedRoom invite) {
-      final summary = invite.inviteState.fold(
-        RoomSummary(roomId: invite.roomId, membership: .invite),
+      final summary = invite.inviteState.fold<RoomSummary>(
+        .new(roomId: invite.roomId, membership: .invite),
         (summary, event) => switch (event.content) {
           NameContent(:final name) when name.isNotEmpty => summary.copyWith(
             name: name,
@@ -124,7 +124,7 @@ class InvitesController extends Notifier<IList<RoomSummary>> {
   /// Declines every invite, removing each as it succeeds. If any fail, the
   /// first error is thrown once all have finished.
   Future<void> declineAll() =>
-      Future.wait(state.map((invite) => decline(invite.roomId)));
+      .wait(state.map((invite) => decline(invite.roomId)));
 
   /// Accepting or declining an invite, keyed by its room ID
   static final respondMutation = Mutation<void>();

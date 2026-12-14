@@ -241,7 +241,7 @@ enum PowerLevelGroup(final String title, final IconData icon) {
           )
           .copyWith(
             events: content.events.addEntries(
-              events.map((event) => MapEntry(event.type.type, level)),
+              events.map((event) => .new(event.type.type, level)),
             ),
           );
 }

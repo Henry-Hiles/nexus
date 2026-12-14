@@ -40,7 +40,7 @@ class const Content({final String? parseError, final StackTrace? stackTrace}) {
               ?.contentFromJson ??
           Content.fromJson)(json);
     } catch (error, stackTrace) {
-      return Content(parseError: error.toString(), stackTrace: stackTrace);
+      return .new(parseError: error.toString(), stackTrace: stackTrace);
     }
   }
 }

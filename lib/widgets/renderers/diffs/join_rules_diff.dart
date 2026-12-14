@@ -38,7 +38,7 @@ class const JoinRulesDiff(
               .addAll(added)
               .map(
                 (roomId) =>
-                    MapEntry(roomId, rooms[roomId]?.metadata?.name ?? roomId),
+                    .new(roomId, rooms[roomId]?.metadata?.name ?? roomId),
               ),
         ),
       ),

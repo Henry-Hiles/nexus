@@ -33,7 +33,7 @@ class RoomPowerLevelsController(final String roomId)
       content: switch (stateEvent(.powerLevels)?.content) {
         final PowerLevelsContent content => content,
         // Until there are power levels, creators have 100
-        _ => PowerLevelsContent(
+        _ => .new(
           users: switch (createEvent) {
             final createEvent? when !creatorsPrivileged => .new({
               createEvent.sender: 100,

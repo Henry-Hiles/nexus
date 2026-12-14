@@ -48,7 +48,7 @@ class ReadReceiptsController(final ChatParams chat)
 
     final events = timeline.map((rowId) => room.events[rowId]).nonNulls;
     final indexes = IMap.fromEntries(
-      events.indexed.map((entry) => MapEntry(entry.$2.eventId, entry.$1)),
+      events.indexed.map((entry) => .new(entry.$2.eventId, entry.$1)),
     );
     final messages = events.indexed
         .where((entry) => entry.$2.isShownAsMessage)
@@ -108,7 +108,7 @@ class ReadReceiptsController(final ChatParams chat)
         .where((entry) => entry.message >= 0)
         .groupListsBy((entry) => messages[entry.message].$2.eventId)
         .map(
-          (eventId, entries) => MapEntry(
+          (eventId, entries) => .new(
             eventId,
             entries
                 .map((entry) => entry.receipt)

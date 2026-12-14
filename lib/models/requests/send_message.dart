@@ -12,7 +12,7 @@ class const SendMessageRequest({
   required final String roomId,
   required final String text,
   final Content? baseContent,
-  @JsonKey(name: "mentions") final Mentions mentions = const Mentions(),
+  @JsonKey(name: "mentions") final Mentions mentions = const .new(),
   @JsonKey(name: "relates_to") final Relation? relation,
 }) with _$SendMessageRequest {
   Map<String, Object?> toJson() => _$SendMessageRequestToJson(this);
@@ -43,7 +43,7 @@ class const Relation({
 }) with _$Relation {
   Map<String, dynamic> toJson() {
     switch (relationType) {
-      case RelationType.reply:
+      case .reply:
         return {
           if (threadRoot != null) ...{
             "rel_type": "m.thread",
@@ -53,7 +53,7 @@ class const Relation({
           "m.in_reply_to": {"event_id": eventId},
         };
 
-      case RelationType.edit:
+      case .edit:
         return {"rel_type": "m.replace", "event_id": eventId};
     }
   }

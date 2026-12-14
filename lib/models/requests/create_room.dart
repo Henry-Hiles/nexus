@@ -43,7 +43,7 @@ class const InitialStateEvent({
   /// The initial state of a private room, opening it for calls (MSC4196).
   static IList<InitialStateEvent> private({required bool encrypted}) => .new([
     if (encrypted) encryption,
-    InitialStateEvent(
+    .new(
       type: EventType.rtcSlot.type,
       stateKey: OpenCallSlotContent.slotId,
       content: OpenCallSlotContent(encrypted: encrypted),

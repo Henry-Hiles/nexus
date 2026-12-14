@@ -6,8 +6,7 @@ import "package:nexus/controllers/power_level.dart";
 import "package:nexus/controllers/room_call.dart";
 import "package:nexus/main.dart";
 
-/// Starts a call in [roomId], for the room's app bar. Ongoing calls are
-/// joined from their `CallPreview` instead.
+/// Starts a call in [roomId], for the room's app bar.
 class const CallButton(final String roomId, {super.key})
     extends ConsumerWidget {
   @override
@@ -18,8 +17,7 @@ class const CallButton(final String roomId, {super.key})
     );
     if (ongoing) return const SizedBox.shrink();
 
-    // Calls need an open slot, which only some may open, and without an SFU
-    // of its own, the homeserver can only join others' calls
+    // Only those who may open the slot can start calls, and only with an SFU
     final canStart =
         (slotOpen ||
             ref.watch(

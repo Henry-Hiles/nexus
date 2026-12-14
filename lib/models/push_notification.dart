@@ -41,7 +41,7 @@ class const PushCall({
   /// Unless it [ended].
   @EpochDateTimeConverter() final DateTime? expiresAt,
 
-  /// Whether the caller withdrew it, as they hung up before anyone answered.
+  /// Whether the caller hung up before anyone answered.
   final bool ended = false,
 
   /// Whether it should ring, rather than only notify, as it does in DMs.

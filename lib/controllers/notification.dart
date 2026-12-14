@@ -49,8 +49,7 @@ class NotificationController
             }
         }
       });
-      // Headless runs, like declining a call while Nexus isn't running, have
-      // no first frame to start passing on actions at
+      // Headless runs have no first frame to wait for
       await channel.invokeMethod<void>("ready");
     } else {
       final darwin = DarwinInitializationSettings();
@@ -70,8 +69,7 @@ class NotificationController
         onDidReceiveBackgroundNotificationResponse: respondInBackground,
       );
 
-      // Buttons that don't open Nexus, like declining a call, come to a
-      // background isolate, which passes them on here while Nexus is running
+      // Buttons that don't open Nexus arrive on a background isolate
       if (Platform.isAndroid && !isInBackground) {
         ref.onDispose(
           IsolatePort.app.register((target) {

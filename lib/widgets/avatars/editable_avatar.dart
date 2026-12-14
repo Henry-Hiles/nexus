@@ -64,15 +64,15 @@ class const EditableAvatar({
                     ? null
                     : !hasAvatar
                     ? pick
-                    : () => context.showAdaptiveMenu([
-                        PopupMenuItem(
+                    : () => context.showAdaptiveMenu(<PopupMenuItem>[
+                        .new(
                           onTap: pick,
                           child: ListTile(
                             leading: Icon(Icons.upload),
                             title: Text("Upload new avatar"),
                           ),
                         ),
-                        PopupMenuItem(
+                        .new(
                           onTap: () => save(() => onChanged(null)),
                           child: ListTile(
                             leading: Icon(Icons.delete),

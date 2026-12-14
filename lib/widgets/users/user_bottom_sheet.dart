@@ -296,7 +296,7 @@ final class const UserBottomSheet(
                                                       summary.isNotEmpty,
                                                 )
                                                 .map(
-                                                  (summary) => Pronoun(
+                                                  (summary) => .new(
                                                     language: "en",
                                                     summary: summary,
                                                   ),

@@ -46,7 +46,7 @@ class UserSpan(
   }) {
     final color = ref.displaynameColor(event.roomId, event.sender);
 
-    return UserSpan(
+    return .new(
       context,
       ref
               .watch(AuthorController.provider(.fromEvent(event)))
@@ -57,7 +57,7 @@ class UserSpan(
       roomId: event.roomId,
       event: event,
       recognizer: recognizer,
-      style: TextStyle(color: color, fontWeight: .bold),
+      style: .new(color: color, fontWeight: .bold),
       children: [
         if (event.pmp != null)
           TextSpan(

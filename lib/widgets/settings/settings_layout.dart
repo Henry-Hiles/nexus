@@ -236,9 +236,9 @@ class const SettingsLayout({
         return constraints.maxWidth < 650
             ? settingsContent
             : Dialog(
-                constraints: .loose(Size(900, 600)),
+                constraints: .loose(.new(900, 600)),
                 child: ClipRRect(
-                  borderRadius: BorderRadiusGeometry.circular(12),
+                  borderRadius: .circular(12),
                   child: settingsContent,
                 ),
               );

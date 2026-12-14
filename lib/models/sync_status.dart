@@ -18,5 +18,5 @@ class const SyncStatus({
       _$SyncStatusFromJson(json);
 }
 
-@JsonEnum(fieldRename: FieldRename.kebab)
+@JsonEnum(fieldRename: .kebab)
 enum SyncStatusType { ok, waiting, erroring, permanentlyFailed }

@@ -24,7 +24,7 @@ class const PowerLevelsDiff(
     final style = theme.textTheme.labelMedium;
     final before = previous ?? PowerLevelsContent();
 
-    Text levels(int? from, int? to, {int? fromLevel, int? toLevel}) => Text(
+    Text levels(int? from, int? to, {int? fromLevel, int? toLevel}) => .new(
       "${from ?? "Default"} → ${to ?? "Default"}",
       style: style?.copyWith(
         color: switch ((fromLevel ?? from, toLevel ?? to)) {

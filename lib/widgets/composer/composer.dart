@@ -138,7 +138,7 @@ class const Composer(
 
       return FlutterTaggerController(text: draft.text)..formatTags(
         // Matches tags formatted by tagTextFormatter, like ":id#name#"
-        pattern: RegExp(
+        pattern: .new(
           ids.isEmpty
               ? "(?!)"
               : "((?:${ids.keys.map(RegExp.escape).join("|")})[^#]*#)",
@@ -652,7 +652,7 @@ class const Composer(
                               AdaptiveMenuButton(
                                 tooltip: "Add media",
                                 enabled: attachment == null && !hasReplacement,
-                                itemBuilder: (context) => [
+                                itemBuilder: (context) => <PopupMenuItem>[
                                   for (final (source, title, icon) in [
                                     if (Platform.isAndroid || Platform.isIOS)
                                       (
@@ -666,7 +666,7 @@ class const Composer(
                                       Icons.add_photo_alternate,
                                     ),
                                   ])
-                                    PopupMenuItem(
+                                    .new(
                                       child: ListTile(
                                         title: Text(title),
                                         leading: Icon(icon),
@@ -686,7 +686,7 @@ class const Composer(
                                                   .pickImage(source: source),
                                       ).onError(showError),
                                     ),
-                                  PopupMenuItem(
+                                  .new(
                                     onTap: () => attach(
                                       ref
                                           .read(FileDialogHelper.provider)
@@ -698,7 +698,7 @@ class const Composer(
                                     ),
                                   ),
                                   if (canSendStickers)
-                                    PopupMenuItem(
+                                    .new(
                                       // Stickers can't replace messages
                                       enabled: !isEditing,
                                       onTap: () => context.showAdaptiveSheet(
@@ -720,7 +720,7 @@ class const Composer(
                                       ),
                                     ),
                                   if (canSendPolls)
-                                    PopupMenuItem(
+                                    .new(
                                       enabled: !isEditing,
                                       onTap: () => context.showAdaptiveSheet(
                                         (context) => CreatePollSheet(
@@ -738,7 +738,7 @@ class const Composer(
                                         leading: Icon(Icons.poll),
                                       ),
                                     ),
-                                  PopupMenuItem(
+                                  .new(
                                     enabled: !isEditing,
                                     onTap: () => context.showAdaptiveSheet(
                                       enableDrag: false,

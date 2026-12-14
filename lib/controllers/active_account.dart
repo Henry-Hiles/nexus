@@ -23,7 +23,7 @@ class ActiveAccountController(
 
   /// For background runs, as for push, which have no app to switch to.
   static List<Override> background(String accountId) => [
-    provider.overrideWith(() => ActiveAccountController(accountId, (_) {})),
+    provider.overrideWith(() => .new(accountId, (_) {})),
   ];
 
   static Future<String> stored() async =>
@@ -32,8 +32,7 @@ class ActiveAccountController(
       ) ??
       Account.legacyId;
 
-  /// Restarts the app as [accountId], then opens [notificationRowId] or
-  /// [call] if given.
+  /// Restarts as [accountId], then opens [notificationRowId] or [call].
   Future<void> switchTo(
     String accountId, {
     int? notificationRowId,

@@ -19,7 +19,7 @@ class Peer(final Process process, final Stream<Map<String, dynamic>> reported) {
     const peerData = String.fromEnvironment("NEXUS_E2E_PEER_DATA");
     final data = await Directory(peerData).createTemp(username);
     final process = await Process.start(
-      const String.fromEnvironment("NEXUS_E2E_PEER"),
+      const .fromEnvironment("NEXUS_E2E_PEER"),
       [
         "-homeserver",
         server,

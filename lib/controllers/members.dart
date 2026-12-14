@@ -4,7 +4,6 @@ import "package:nexus/controllers/client.dart";
 import "package:nexus/controllers/rooms.dart";
 import "package:nexus/models/content/content.dart";
 import "package:nexus/models/event.dart";
-import "package:nexus/models/requests/get_room_state.dart";
 
 class MembersController(final String roomId)
     extends AsyncNotifier<ISet<Event>> {
@@ -20,7 +19,7 @@ class MembersController(final String roomId)
       final fetchedState = await ref
           .read(ClientController.provider.notifier)
           .getRoomState(
-            GetRoomStateRequest(
+            .new(
               roomId: roomId,
               fetchMembers: !(room.metadata?.hasMemberList ?? false),
               includeMembers: true,

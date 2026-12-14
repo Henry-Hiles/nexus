@@ -13,7 +13,7 @@ class BotCommandDraftController(final ComposerParams composer)
   BotCommandDraft? build() => null;
 
   void start(BotCommand command, {String text = ""}) {
-    state = BotCommandDraft(
+    state = .new(
       command: command,
       composer: composer,
       texts: .fromEntries(

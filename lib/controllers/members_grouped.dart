@@ -5,9 +5,8 @@ import "package:nexus/controllers/room_power_levels.dart";
 import "package:nexus/models/configs/members_by_status.dart";
 import "package:nexus/models/event.dart";
 
-/// Derived from the members as they are, rather than awaiting them, as it
-/// rebuilds whenever the power levels change, and builds awaiting a future
-/// that later fails in another zone, like a test's, report it as uncaught.
+/// Not awaiting the members, which reports failures in other zones, like
+/// tests', as uncaught.
 class MembersGroupedController(final MembersByStatusConfig config)
     extends Notifier<AsyncValue<IList<MapEntry<int?, ISet<Event>>>>> {
   @override

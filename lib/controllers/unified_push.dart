@@ -86,8 +86,7 @@ class UnifiedPushController extends AsyncNotifier<String?> {
           throw reason;
         }
       },
-      // Background runs end on their own, rather than after each push, as
-      // they can come together, like a call's membership and invite
+      // Background runs end on their own, as pushes can come together
       onMessage: (message, instance) async {
         debugPrint("UP message received for $instance");
         if (await deregisterIfDisabled(instance)) return;
@@ -102,12 +101,11 @@ class UnifiedPushController extends AsyncNotifier<String?> {
         final isActive =
             accountId == ref.read(ActiveAccountController.provider);
         final notification = await client.handlePush(
-          json.decode(String.fromCharCodes(message.content)),
+          json.decode(.fromCharCodes(message.content)),
         );
 
-        // A running Nexus rings from sync instead, except on Android in the
-        // background, where it doesn't sync, and for other accounts than the
-        // active one, which it only rings for
+        // A running Nexus rings from sync, except in Android's background and
+        // for other accounts
         if (notification case PushNotification(
           invite: PushCall(rings: true, :final expiresAt, :final ended),
         )) {
@@ -116,8 +114,7 @@ class UnifiedPushController extends AsyncNotifier<String?> {
               (Platform.isAndroid && ref.read(AppPausedController.provider))) {
             final notifications = ref.read(CallNotificationsHelper.provider);
             if (ended) {
-              // Only on Android can it tell the call rang here, rather than
-              // having been declined already
+              // Only Android can tell it rang here, rather than was declined
               if (!Platform.isAndroid ||
                   await notifications.isRinging(notification.roomId)) {
                 await notifications.miss(
@@ -134,8 +131,7 @@ class UnifiedPushController extends AsyncNotifier<String?> {
                 eventId: notification.eventId,
                 caller: notification.sender.name,
                 expiresAt: expiresAt,
-                // Android only gives background runs a few seconds, which a
-                // slow download would use up before it rings
+                // Android's background runs only get a few seconds
                 icon: avatar == null
                     ? null
                     : await client

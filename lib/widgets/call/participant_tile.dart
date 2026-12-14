@@ -63,8 +63,7 @@ class const ParticipantTile(
           color: theme.colorScheme.surfaceContainerHighest,
           borderRadius: .circular(16),
         ),
-        // In front, as a decoration's border would inset the video, leaving a
-        // gap around it but at the corners, which the rounding clips
+        // In front, as a decoration's border leaves a gap around the video
         foregroundDecoration: BoxDecoration(
           borderRadius: .circular(16),
           border: .all(
@@ -81,8 +80,7 @@ class const ParticipantTile(
             if (track != null)
               VideoTrackRenderer(track, fit: screenShare ? .contain : .cover)
             else
-              // Clear of the name at the bottom, and as far from the top, to
-              // stay centred, as short tiles otherwise overlap them
+              // As far from the top as the name is from the bottom
               Padding(
                 padding: const .symmetric(vertical: 40),
                 child: Center(

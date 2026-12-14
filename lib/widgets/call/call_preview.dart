@@ -102,8 +102,7 @@ class const CallPreview(final String roomId, {super.key})
   }
 }
 
-/// [userId]'s avatar, ringed in the background colour, so overlapping avatars
-/// stay apart.
+/// [userId]'s avatar, ringed so overlapping avatars stay apart.
 class const CallMemberAvatar({
   required final String roomId,
   required final String userId,

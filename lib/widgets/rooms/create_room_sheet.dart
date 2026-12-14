@@ -38,8 +38,7 @@ class const CreateRoomSheet({super.key}) extends HookConsumerWidget {
           preset: isPublic.value ? .publicChat : .privateChat,
           initialState: switch ((isSpace.value, isPublic.value)) {
             (true, _) => const .empty(),
-            // Public rooms don't come with a slot, so that only those with
-            // the power level to open one can start calls
+            // Public rooms get no slot, so only those who may open one can call
             (false, true) =>
               isEncrypted.value ? .new([.encryption]) : const .empty(),
             (false, false) => InitialStateEvent.private(
@@ -57,7 +56,7 @@ class const CreateRoomSheet({super.key}) extends HookConsumerWidget {
       required bool visible,
       required Widget child,
       double gap = 12,
-    }) => AnimatedSize(
+    }) => .new(
       duration: Durations.medium2,
       curve: Curves.easeInOut,
       alignment: .topCenter,

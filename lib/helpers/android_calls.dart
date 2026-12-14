@@ -11,9 +11,8 @@ abstract final class AndroidCalls {
   static Future<void> requestBluetooth() =>
       _channel.invokeMethod<bool>("requestBluetooth").catchError(_log);
 
-  /// Starts or updates `CallService`, which keeps the call going in the
-  /// background, and shows it with a button to hang up, which [onHangUp]
-  /// handles, as [onOpen] does tapping it.
+  /// Starts or updates `CallService`, which keeps calls going in the
+  /// background.
   static Future<void> startService({
     required String roomName,
     required bool camera,
@@ -41,8 +40,7 @@ abstract final class AndroidCalls {
     return _channel.invokeMethod<void>("stopService");
   }
 
-  /// Shows Nexus over the lock screen, only while a call rings, as it would
-  /// otherwise be usable without unlocking.
+  /// Shows Nexus over the lock screen, only while a call rings.
   static Future<void> showWhenLocked(bool show) =>
       _channel.invokeMethod<void>("showWhenLocked", show).catchError(_log);
 

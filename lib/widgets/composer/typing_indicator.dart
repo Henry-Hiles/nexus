@@ -41,7 +41,7 @@ class const TypingIndicator(final String roomId, {super.key})
               userId: typingUserId,
               roomId: roomId,
               recognizer: recognizers[index],
-              style: TextStyle(fontWeight: .bold),
+              style: .new(fontWeight: .bold),
             ),
           ),
       if (typing.length > named)

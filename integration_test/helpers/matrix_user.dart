@@ -43,7 +43,7 @@ class const MatrixUser(
     Object? body,
     String server = homeserver,
   }) async {
-    final httpRequest = http.Request(method, Uri.parse(server).resolve(path))
+    final httpRequest = http.Request(method, .parse(server).resolve(path))
       ..headers.addAll({
         "Content-Type": "application/json",
         if (accessToken != null) "Authorization": "Bearer $accessToken",
@@ -90,9 +90,8 @@ class const MatrixUser(
         },
       ))["room_id"];
 
-  /// Creates a DM with [userId], who's invited to it. Like DMs from other
-  /// clients, it has no name, which gomuks takes as a sign it is one, and
-  /// both are admins.
+  /// Creates a DM with [userId], unnamed like other clients', so gomuks takes
+  /// it as one.
   Future<String> createDm(String userId) async => (await request(
     "POST",
     "/_matrix/client/v3/createRoom",

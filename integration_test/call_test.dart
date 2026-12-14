@@ -22,9 +22,8 @@ import "helpers/peer.dart";
 import "helpers/pump_until.dart";
 import "helpers/test_app.dart";
 
-/// Calls with MatrixRTC (MSC4143) over the homeserver's LiveKit SFU (MSC4195),
-/// with Bob as the other side: his memberships go straight to the homeserver,
-/// and his media straight to LiveKit through its CLI.
+/// Calls with MatrixRTC, with Bob as the other side through the homeserver and
+/// LiveKit's CLI.
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
 
@@ -36,13 +35,9 @@ void main() {
   late MatrixUser frank;
 
   setUpAll(() async {
-    erin = await MatrixUser.login("erin", "erinpass");
-    bob = await MatrixUser.login("bob", "bobpass");
-    frank = await MatrixUser.login(
-      "frank",
-      "frankpass",
-      server: remoteHomeserver,
-    );
+    erin = await .login("erin", "erinpass");
+    bob = await .login("bob", "bobpass");
+    frank = await .login("frank", "frankpass", server: remoteHomeserver);
   });
 
   const slotId = "m.call#room";
@@ -59,8 +54,8 @@ void main() {
       event["content"]?["member"]?["membership"] == membership &&
       (memberId == null || event["content"]?["member"]?["id"] == memberId);
 
-  /// Joins [user] to the call in [roomId], publishing on the SFU at [url],
-  /// returning their member event's ID.
+  /// Joins [user] to [roomId]'s call on the SFU at [url], returning the member
+  /// event's ID.
   Future<String> joins(
     MatrixUser user,
     String roomId,
@@ -109,8 +104,7 @@ void main() {
     return sources;
   }
 
-  /// Sends [peer]'s audio as it [joined], through a LiveKit room of the
-  /// test's with the keys its gomuks has, as Nexus would use them.
+  /// Sends [peer]'s audio as it [joined], with its gomuks' keys.
   Future<({lk.Room room, Set<lk.TrackSource> decrypted})> peerMedia(
     Peer peer,
     Map<String, dynamic> joined,
@@ -167,8 +161,7 @@ void main() {
     return roomId;
   }
 
-  /// A DM from Bob, which Erin accepts as a user would, as only DMs ring and
-  /// accepting a DM invite marks it as one.
+  /// A DM from Bob, accepted by Erin, as only DMs ring.
   Future<String> erinDm(WidgetTester tester) async {
     final roomId = await bob.createDm(erin.userId);
     await app.open(tester);
@@ -191,8 +184,7 @@ void main() {
     await startCall(tester);
     await tester.pumpUntil(find.byTooltip("Leave call"));
 
-    // The homeserver has the slot open, Erin's membership on its SFU, and
-    // the room rung
+    // The slot is open, Erin's on the SFU, and the room rung
     final slot = await bob.state(roomId, "m.rtc.slot", slotId);
     expect(slot["status"], "open");
     expect(slot["application"]?["type"], "m.call");
@@ -249,8 +241,7 @@ void main() {
       ),
     );
 
-    // Leaving says so, unlike the scheduled leave, and disconnects from the
-    // SFU
+    // Leaving says so, unlike the scheduled leave, and disconnects
     await tester.tapWhenShown(find.byTooltip("Leave call"));
     await tester.pumpUntilGone(find.byType(CallPanel));
     final leave = await bob.awaitEvent(
@@ -352,8 +343,7 @@ void main() {
   ) async {
     final roomId = await erinDm(tester);
 
-    // By its ID, as there are other DMs with Bob from earlier tests, whose
-    // snackbars from accepting them may still be up
+    // By ID, as earlier tests' DMs with Bob may still have snackbars up
     ProviderScope.containerOf(tester.element(find.byType(RoomChat)))
         .openRoom(roomId);
     await startCall(tester);
@@ -643,8 +633,7 @@ void main() {
       final joined = await peer.join(roomId);
       expect(joined["url"], remoteLivekitUrl);
 
-      // Which Nexus subscribes to, before his media starts, so none of it is
-      // missed
+      // Which Nexus subscribes to before his media starts
       await tester.pumpUntilTrue(
         "Nexus subscribing to Frank's SFU",
         () => container

@@ -54,7 +54,7 @@ enum RoomVersionStability {
 
   static IMap<String, RoomVersionStability> mapFromJson(
     Map<String, dynamic> json,
-  ) => IMap.fromJson(
+  ) => .fromJson(
     json,
     (version) => version as String,
     (stability) => values.asNameMap()[stability] ?? unknown,

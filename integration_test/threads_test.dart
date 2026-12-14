@@ -20,7 +20,7 @@ void main() {
   final run = DateTime.now().millisecondsSinceEpoch;
   late MatrixUser bob;
 
-  setUpAll(() async => bob = await MatrixUser.login("bob", "bobpass"));
+  setUpAll(() async => bob = await .login("bob", "bobpass"));
 
   /// Opens [roomName], waiting for the thread from [rootBody] in its timeline.
   Future<void> openRoom(

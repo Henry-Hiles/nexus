@@ -30,11 +30,9 @@ class const NotificationsList({super.key})
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final options = <M3EToggleButtonGroupAction, UnreadType>{
-      M3EToggleButtonGroupAction(
-        checkedLabel: Text("Mentions"),
-        icon: Icon(Icons.alternate_email),
-      ): .highlight,
-      M3EToggleButtonGroupAction(
+      .new(checkedLabel: Text("Mentions"), icon: Icon(Icons.alternate_email)):
+          .highlight,
+      .new(
         checkedLabel: Text("All Notifications"),
         icon: Icon(Icons.notifications),
       ): .notify,
@@ -101,7 +99,7 @@ class const NotificationsList({super.key})
           duration: (_) => Durations.extralong1,
           curve: (_) => Curves.easeInOut,
         );
-        timer = Timer(Durations.extralong4, () {
+        timer = .new(Durations.extralong4, () {
           highlightedId.value = null;
         });
       });

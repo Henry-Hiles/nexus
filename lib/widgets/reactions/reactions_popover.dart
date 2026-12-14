@@ -66,10 +66,8 @@ class const ReactionsPopover(
               tabAlignment: .start,
               labelPadding: .zero,
               tabs: keys.map((reaction) {
-                void expand() => context.showImageViewer(
-                  ref,
-                  .new(mxc: Uri.parse(reaction)),
-                );
+                void expand() =>
+                    context.showImageViewer(ref, .new(mxc: .parse(reaction)));
                 final isImage = reaction.startsWith("mxc://");
 
                 return GestureDetector(

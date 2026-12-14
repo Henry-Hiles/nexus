@@ -17,7 +17,7 @@ class const ProfileParseError(final String error, {super.key})
           Flexible(
             child: Text(
               "Couldn't parse this profile",
-              style: TextStyle(color: colorScheme.error),
+              style: .new(color: colorScheme.error),
             ),
           ),
         ],

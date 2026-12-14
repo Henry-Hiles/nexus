@@ -104,13 +104,12 @@ void useIncomingCalls(WidgetRef ref) {
         });
       }
 
-      // Not every desktop has a notification portal, which isn't worth an
-      // error, as the dialog rings anyway
+      // The dialog rings without a notification portal anyway
       void log(Object error) =>
           debugPrint("Couldn't update the call's notification: $error");
       final notifications = ref.read(CallNotificationsHelper.provider);
       final ringing = Map.fromEntries(
-        calls.map((call) => MapEntry(call.roomId, call)),
+        calls.map((call) => .new(call.roomId, call)),
       );
       final ended = ringingCalls.values
           .where((call) => !ringing.containsKey(call.roomId))
@@ -125,8 +124,7 @@ void useIncomingCalls(WidgetRef ref) {
           .toList();
       for (final call in started) {
         ringingCalls[call.roomId] = call;
-        // On Android, the dialog takes over from the notification its push
-        // rang with
+        // On Android, the dialog takes over from the push's notification
         (Platform.isLinux ? ring(call) : notifications.remove(call.roomId))
             .catchError(log);
       }
@@ -145,7 +143,6 @@ void useIncomingCalls(WidgetRef ref) {
   useEffect(() {
     if (!ringing || paused || desktopRings) return null;
 
-    // With the user's ringtone, like the notification when Nexus isn't open
     if (Platform.isAndroid) {
       AndroidCalls.startRinging();
       return AndroidCalls.stopRinging;

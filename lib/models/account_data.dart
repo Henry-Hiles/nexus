@@ -10,14 +10,13 @@ part "account_data.g.dart";
 @JsonSerializable()
 class const AccountData({
   @JsonKey(name: AccountData.invitePermissionConfigKey)
-  final InvitePermissionConfig invitePermissionConfig =
-      const InvitePermissionConfig(),
+  final InvitePermissionConfig invitePermissionConfig = const .new(),
 
   @JsonKey(name: AccountData.directKey)
   final IMap<String, IList<String>> directMessages = const .empty(),
 
   @JsonKey(name: AccountData.recentEmojiKey)
-  final RecentEmojiData recentEmoji = const RecentEmojiData(),
+  final RecentEmojiData recentEmoji = const .new(),
 
   /// Room image packs the user has enabled everywhere
   @JsonKey(name: AccountData.imagePackRoomsKey)
@@ -121,7 +120,7 @@ class const IgnoredUserList({
 @JsonSerializable()
 class const InvitePermissionConfig({
   @JsonKey(unknownEnumValue: DefaultInviteAction.allow)
-  final DefaultInviteAction defaultAction = DefaultInviteAction.allow,
+  final DefaultInviteAction defaultAction = .allow,
 }) with _$InvitePermissionConfig {
   Map<String, Object?> toJson() => _$InvitePermissionConfigToJson(this);
 

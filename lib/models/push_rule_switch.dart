@@ -86,12 +86,9 @@ enum PushRuleSwitch(
   static const _rtcInviteType = "org.matrix.msc4075.rtc.notification";
   static const callWithdrawalRuleId = "nexus.federated.nexus.call_withdrawal";
 
-  /// Underrides that push withdrawn MatrixRTC invites, which no default rule
-  /// matches, so they stop ringing on phones that aren't syncing. Push rules
-  /// can't match fields being absent, so the second stops at invites that
-  /// reach it, which don't mention the user, leaving the first withdrawals,
-  /// which have no slot. In the order to put them in, as each put rule goes
-  /// above the others.
+  /// Underrides that push withdrawn invites, so phones stop ringing. The second
+  /// stops invites with a slot, as rules can't match a missing field. In order,
+  /// as each goes above the last.
   static IList<PushRule> callWithdrawalRules({required bool notify}) => .new([
     .new(
       ruleId: callWithdrawalRuleId,
