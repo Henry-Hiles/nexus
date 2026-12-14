@@ -263,7 +263,11 @@ class CallNotificationsHelper(final Ref ref) {
   Future<void> remove(String roomId) async {
     if (Platform.isLinux) {
       cancelRingOut(roomId);
-      await (await _portal).removeNotification(_linuxId(roomId));
+      try {
+        await (await _portal).removeNotification(_linuxId(roomId));
+      } catch (error) {
+        debugPrint("Couldn't remove the call's notification: $error");
+      }
     } else if (Platform.isAndroid) {
       await (await _plugin).cancel(id: _androidId(roomId));
     }
