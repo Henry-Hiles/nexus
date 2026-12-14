@@ -136,9 +136,6 @@
               NEXUS_E2E_PORTAL_DATA = lib.makeSearchPath "share" [
                 pkgs.xdg-desktop-portal
                 pkgs.xdg-desktop-portal-wlr
-                (pkgs.runCommand "nexus-desktop-file" { } ''
-                  install -Dm644 ${../nexus.federated.nexus.desktop} $out/share/applications/nexus.federated.nexus.desktop
-                '')
               ];
             };
             text = builtins.readFile ./e2e.sh;
