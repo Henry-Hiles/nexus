@@ -1,4 +1,5 @@
 import "package:material_ui/material_ui.dart";
+import "package:nexus/helpers/extensions/success_scheme.dart";
 
 extension SchemeToTheme on ColorScheme {
   ThemeData get theme {
@@ -42,6 +43,7 @@ extension SchemeToTheme on ColorScheme {
       inputDecorationTheme: const InputDecorationTheme(
         border: OutlineInputBorder(),
       ),
+      extensions: [SuccessColors.forScheme(this)],
     );
   }
 }
