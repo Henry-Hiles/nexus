@@ -8,22 +8,22 @@ import "package:nexus/models/content/pinned_events.dart";
 class PinnedIdsController(final String roomId) extends Notifier<IList<String>> {
   @override
   IList<String> build() {
-    final room = ref.watch(
-      RoomsController.provider.select((rooms) => rooms[roomId]),
+    final content = ref.watch(
+      RoomsController.provider.select(
+        (rooms) => switch (rooms[roomId]) {
+          final room? => switch (room.state[EventType.pinnedEvents.type]?[""]) {
+            final rowId? => room.events[rowId]?.content,
+            null => null,
+          },
+          null => null,
+        },
+      ),
     );
 
-    if (room == null) return .new();
-
-    final pinnedRowId = room.state[EventType.pinnedEvents.type]?[""];
-    final pinnedStateEvent = pinnedRowId == null
-        ? null
-        : room.events[pinnedRowId];
-
-    if (pinnedStateEvent?.content case PinnedEventsContent content) {
-      return content.pinnedEvents;
-    }
-
-    return .new();
+    return switch (content) {
+      PinnedEventsContent(:final pinnedEvents) => pinnedEvents,
+      _ => .new(),
+    };
   }
 
   Future<void> addPin(String eventId) async =>

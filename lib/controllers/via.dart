@@ -45,10 +45,8 @@ class ViaController(final Room room) extends Notifier<ISet<String>> {
         .toISet();
   }
 
-  static final provider =
-      NotifierProvider.family<ViaController, ISet<String>, Room>(
-        ViaController.new,
-      );
+  static final provider = NotifierProvider.family
+      .autoDispose<ViaController, ISet<String>, Room>(ViaController.new);
 }
 
 extension ViaQuery on ISet<String> {

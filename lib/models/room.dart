@@ -8,7 +8,9 @@ import "package:nexus/models/room_metadata.dart";
 part "room.freezed.dart";
 part "room.g.dart";
 
-@Freezed(toJson: false, fromJson: false)
+// Compared by identity, as rooms are only replaced when they change, and
+// comparing their events deeply on every sync is slow
+@Freezed(toJson: false, fromJson: false, equal: false)
 @JsonSerializable()
 class const Room({
   @JsonKey(name: "meta") final RoomMetadata? metadata,

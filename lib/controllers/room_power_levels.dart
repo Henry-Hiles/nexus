@@ -12,14 +12,17 @@ class RoomPowerLevelsController(final String roomId)
     extends Notifier<RoomPowerLevels> {
   @override
   RoomPowerLevels build() {
-    final room = ref.watch(
-      RoomsController.provider.select((rooms) => rooms[roomId]),
+    Event? stateEvent(EventType type) => ref.watch(
+      RoomsController.provider.select(
+        (rooms) => switch (rooms[roomId]) {
+          final room? => switch (room.state[type.type]?[""]) {
+            final rowId? => room.events[rowId],
+            null => null,
+          },
+          null => null,
+        },
+      ),
     );
-
-    Event? stateEvent(EventType type) => switch (room?.state[type.type]?[""]) {
-      final rowId? => room?.events[rowId],
-      null => null,
-    };
 
     final createEvent = stateEvent(.create);
     final create = switch (createEvent?.content) {

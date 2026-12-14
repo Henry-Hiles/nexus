@@ -10,10 +10,20 @@ class MembersController(final String roomId)
   @override
   Future<ISet<Event>> build() async {
     final room = ref.watch(
-      RoomsController.provider.select((value) => value[roomId]),
+      RoomsController.provider.select(
+        (rooms) => switch (rooms[roomId]) {
+          final room? => (
+            members: room.state[EventType.membership.type],
+            hasFetchedMembers: room.hasFetchedMembers,
+            hasMemberList: room.metadata?.hasMemberList ?? false,
+          ),
+          null => null,
+        },
+      ),
     );
 
     if (room == null) return .new();
+    final events = ref.read(RoomsController.provider)[roomId]?.events;
 
     if (!room.hasFetchedMembers) {
       final fetchedState = await ref
@@ -21,7 +31,7 @@ class MembersController(final String roomId)
           .getRoomState(
             .new(
               roomId: roomId,
-              fetchMembers: !(room.metadata?.hasMemberList ?? false),
+              fetchMembers: !room.hasMemberList,
               includeMembers: true,
             ),
           );
@@ -31,8 +41,8 @@ class MembersController(final String roomId)
           .addState(roomId, fetchedState, isMembers: true);
     }
 
-    return room.state[EventType.membership.type]?.values
-            .map((rowId) => room.events[rowId])
+    return room.members?.values
+            .map((rowId) => events?[rowId])
             .nonNulls
             .toISet() ??
         .new();

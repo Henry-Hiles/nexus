@@ -122,6 +122,13 @@ class RoomsController extends Notifier<IMap<String, Room>> {
     },
   );
 
+  /// [map] with [entries] added. Unlike [IMap.addAll], which copies all of
+  /// [map], this only costs as much as [entries], so adding a few events to a
+  /// room with many is fast.
+  static IMap<K, V> addEach<K, V>(IMap<K, V> map, IMap<K, V> entries) => entries
+      .entries
+      .fold(map, (acc, entry) => acc.add(entry.key, entry.value));
+
   /// IDs replace previous ones for the same row, e.g. once a local echo is sent.
   static IMap<String, int> addEventIds(
     IMap<String, int> eventIds,
@@ -163,7 +170,7 @@ class RoomsController extends Notifier<IMap<String, Room>> {
               rtc: incoming.rtc ?? existing.rtc,
               events: incoming.events.isEmpty
                   ? existing.events
-                  : existing.events.addAll(incoming.events),
+                  : addEach(existing.events, incoming.events),
               relations: addRelations(
                 existing.relations,
                 incoming.events.values,
@@ -177,7 +184,7 @@ class RoomsController extends Notifier<IMap<String, Room>> {
                 existing.state,
                 (previousValue, event) => previousValue.add(
                   event.key,
-                  (previousValue[event.key] ?? .new()).addAll(event.value),
+                  addEach(previousValue[event.key] ?? .new(), event.value),
                 ),
               ),
               resetClientSticky: false,
@@ -188,9 +195,9 @@ class RoomsController extends Notifier<IMap<String, Room>> {
                   incoming.hasFetchedState || existing.hasFetchedState,
               timeline: incoming.reset
                   ? incoming.timeline
-                  : existing.timeline.addAll(incoming.timeline),
+                  : addEach(existing.timeline, incoming.timeline),
               receipts: mergeReceipts(existing.receipts, incoming.receipts),
-              accountData: existing.accountData.addAll(incoming.accountData),
+              accountData: addEach(existing.accountData, incoming.accountData),
             ) ??
             incoming.copyWith(
               receipts: mergeReceipts(const .empty(), incoming.receipts),

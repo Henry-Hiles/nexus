@@ -52,52 +52,56 @@ class const ChatTimeline({
   );
 
   @override
-  Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, constraints) => TweenAnimationBuilder(
-      // Makes room for the typing indicator, with a small gap above it, so it
-      // doesn't cover messages
-      tween: .new(
-        end: typingIndicatorHeight == 0 ? 0.0 : typingIndicatorHeight + 4,
+  Widget build(BuildContext context) {
+    final liveList = SuperSliverList.builder(
+      itemCount: scroll.liveRows.length,
+      itemBuilder: (_, index) => eventRow(
+        scroll.liveRows[index],
+        index > 0
+            ? scroll.liveRows.getOrNull(index - 1)
+            : scroll.historyRows.firstOrNull,
+        key: scroll.keyFor(scroll.liveRows[index]),
       ),
-      duration: Durations.medium2,
-      curve: Curves.easeInOutCubicEmphasized,
-      builder: (context, typingIndicatorGap, _) {
-        final bottomPadding = composerHeight + typingIndicatorGap;
+    );
+    final historyList = SuperSliverList.builder(
+      key: scroll.centerKey,
+      itemCount: scroll.historyRows.length,
+      itemBuilder: (_, index) => eventRow(
+        scroll.historyRows[index],
+        scroll.historyRows.getOrNull(index + 1),
+        key: scroll.keyFor(scroll.historyRows[index]),
+      ),
+    );
 
-        return CustomScrollView(
-          reverse: true,
-          center: scroll.centerKey,
-          // Offset 0 is the newest event above the padding, so short
-          // timelines can't be scrolled past either end
-          anchor: (bottomPadding / constraints.maxHeight).clamp(0, 1),
-          keyboardDismissBehavior: .onDrag,
-          controller: scroll.scrollController,
-          slivers: [
-            SliverToBoxAdapter(child: SizedBox(height: bottomPadding)),
+    return LayoutBuilder(
+      builder: (context, constraints) => TweenAnimationBuilder(
+        // Makes room for the typing indicator, with a small gap above it, so it
+        // doesn't cover messages
+        tween: .new(
+          end: typingIndicatorHeight == 0 ? 0.0 : typingIndicatorHeight + 4,
+        ),
+        duration: Durations.medium2,
+        curve: Curves.easeInOutCubicEmphasized,
+        builder: (context, typingIndicatorGap, _) {
+          final bottomPadding = composerHeight + typingIndicatorGap;
 
-            SuperSliverList.builder(
-              itemCount: scroll.liveRows.length,
-              itemBuilder: (_, index) => eventRow(
-                scroll.liveRows[index],
-                index > 0
-                    ? scroll.liveRows.getOrNull(index - 1)
-                    : scroll.historyRows.firstOrNull,
-                key: scroll.keyFor(scroll.liveRows[index]),
-              ),
-            ),
+          return CustomScrollView(
+            reverse: true,
+            center: scroll.centerKey,
+            // Offset 0 is the newest event above the padding, so short
+            // timelines can't be scrolled past either end
+            anchor: (bottomPadding / constraints.maxHeight).clamp(0, 1),
+            keyboardDismissBehavior: .onDrag,
+            controller: scroll.scrollController,
+            slivers: [
+              SliverToBoxAdapter(child: SizedBox(height: bottomPadding)),
 
-            SuperSliverList.builder(
-              key: scroll.centerKey,
-              itemCount: scroll.historyRows.length,
-              itemBuilder: (_, index) => eventRow(
-                scroll.historyRows[index],
-                scroll.historyRows.getOrNull(index + 1),
-                key: scroll.keyFor(scroll.historyRows[index]),
-              ),
-            ),
-          ],
-        );
-      },
-    ),
-  );
+              liveList,
+              historyList,
+            ],
+          );
+        },
+      ),
+    );
+  }
 }
