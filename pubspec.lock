@@ -792,7 +792,7 @@ packages:
     description:
       path: "."
       ref: "quad/nexus"
-      resolved-ref: f180099ce9895e7a8737661e777900b5dfad8713
+      resolved-ref: b28aa15ab82f0b793c4d900d49bdc7f64bbc5aa7
       url: "https://github.com/Henry-Hiles/flutter-webrtc"
     source: git
     version: "1.7.0"

@@ -18,7 +18,7 @@ let
     hash =
       {
         x86_64-linux = "sha256-nA4flLOlNSiAviGW1PI1Ja/H9FARtL6Eh2rQmNa9VPc=";
-        aarch64-linux = "sha256-nKJNYHR26xD5cOKVFGImAJ4VfpOoV3kHWALIYqRexSg=";
+        aarch64-linux = "sha256-SfFMHpT5Mde50X5axRT5yNJgz1j1XdyXNhbS4TKEmRs=";
       }
       .${stdenv.hostPlatform.system};
   };
