@@ -141,15 +141,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1791751882,
-        "narHash": "sha256-DWcMlQFQMEqQGAHU6rAbl4uKWmlJMR1HZG0BvH0H2fk=",
-        "owner": "neobrain",
+        "lastModified": 1797268278,
+        "narHash": "sha256-aFxbIJ28mkvsvY3QzCmZbv8SThR4aZ/Ip1oVYvkArUc=",
+        "owner": "Henry-Hiles",
         "repo": "nix2flatpak",
-        "rev": "7731e8b3fca73879f8217de5a919c0a5d17303de",
+        "rev": "7f579350aa3b611f14922963207669c1152348ca",
         "type": "github"
       },
       "original": {
-        "owner": "neobrain",
+        "owner": "Henry-Hiles",
+        "ref": "quad/feat/system-bus",
         "repo": "nix2flatpak",
         "type": "github"
       }

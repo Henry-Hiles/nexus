@@ -1101,7 +1101,7 @@ packages:
     description:
       path: "."
       ref: "quad/nexus"
-      resolved-ref: "23bda4cd4c7ec0cbca3a32b5c7fa0b09bc920a6f"
+      resolved-ref: b2b2e0f075b59f4b3fb599feb8c559e2adef3c9d
       url: "https://github.com/Henry-Hiles/client-sdk-flutter"
     source: git
     version: "2.15.0"

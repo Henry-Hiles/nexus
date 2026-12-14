@@ -95,6 +95,8 @@
                 "org.unifiedpush.Distributor.*"
                 "org.freedesktop.Notifications"
               ];
+              # So LiveKit can wait for the network to come back before reconnecting
+              system-talk-names = [ "org.freedesktop.NetworkManager" ];
               devices = [ "dri" ];
             };
           };
