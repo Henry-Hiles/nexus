@@ -11,6 +11,7 @@ import "package:nexus/controllers/pending_subprofiles.dart";
 import "package:nexus/controllers/subprofiles.dart";
 import "package:nexus/controllers/event.dart";
 import "package:nexus/controllers/rooms.dart";
+import "package:nexus/controllers/via.dart";
 import "package:nexus/controllers/settings.dart";
 import "package:nexus/controllers/thread_replies.dart";
 import "package:nexus/helpers/extensions/is_media.dart";
@@ -652,6 +653,7 @@ class RoomChatController(final ChatParams info)
               ?.events[repliedEventRowId];
 
     await awaitSubprofile("", subprofileFor(""));
+    final rooms = ref.read(RoomsController.provider);
     final event = await ref
         .read(ClientController.provider.notifier)
         .sendMessage(
@@ -660,7 +662,12 @@ class RoomChatController(final ChatParams info)
             text: "",
             baseContent: BotCommandMessageContent(
               body: draft.body,
-              command: draft.input,
+              command: draft.input(
+                (roomId) => switch (rooms[roomId]) {
+                  final room? => ref.read(ViaController.provider(room)),
+                  null => const ISet<String>.empty(),
+                }.toIList(),
+              ),
             ),
             mentions: .new(userIds: [draft.command.sender].lock),
             relation: replyRelation(repliedEvent),

@@ -1,4 +1,7 @@
+import "dart:convert";
+
 import "package:collection/collection.dart";
+import "package:crypto/crypto.dart";
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:freezed_annotation/freezed_annotation.dart";
 import "package:nexus/helpers/extensions/get_link_info.dart";
@@ -11,29 +14,31 @@ part "bot_command_description.g.dart";
 @Freezed(toJson: false, fromJson: false)
 @JsonSerializable()
 class const BotCommandDescriptionContent({
-  required final String command,
+  final String command = "",
   final IList<BotParameter> parameters = const .empty(),
   @JsonKey(fromJson: BotCommandDescriptionContent.plainText)
   final String? description,
 }) extends Content with _$BotCommandDescriptionContent {
   // The plain text from an extensible events m.text block
-  static String? plainText(Map<String, dynamic>? json) =>
-      switch (json?["m.text"]) {
-        final List representations =>
-          representations
-              .map(
-                (representation) => switch (representation) {
-                  {"mimetype": final String mimetype}
-                      when mimetype != "text/plain" =>
-                    null,
-                  {"body": final String body} => body,
-                  _ => null,
-                },
-              )
-              .nonNulls
-              .firstOrNull,
-        _ => null,
-      };
+  static String? plainText(Object? json) => switch (json) {
+    {"m.text": final List representations} =>
+      representations
+          .map(
+            (representation) => switch (representation) {
+              {"mimetype": final String mimetype}
+                  when mimetype != "text/plain" =>
+                null,
+              {"body": final String body} => body,
+              _ => null,
+            },
+          )
+          .nonNulls
+          .firstOrNull,
+    _ => null,
+  };
+
+  String stateKey(String sender) =>
+      base64.encode(sha256.convert(utf8.encode(command + sender)).bytes);
 
   bool get isValid =>
       command.trim().isNotEmpty &&
@@ -44,8 +49,15 @@ class const BotCommandDescriptionContent({
   @override
   Map<String, Object?> toJson() => _$BotCommandDescriptionContentToJson(this);
 
-  factory BotCommandDescriptionContent.fromJson(Map<String, Object?> json) =>
-      _$BotCommandDescriptionContentFromJson(json);
+  // Malformed descriptions, like the empty content of a removed command, are
+  // invalid and so hidden, rather than parse errors
+  factory BotCommandDescriptionContent.fromJson(Map<String, Object?> json) {
+    try {
+      return _$BotCommandDescriptionContentFromJson(json);
+    } catch (_) {
+      return const .new();
+    }
+  }
 }
 
 @Freezed(toJson: false, fromJson: false)
@@ -72,8 +84,10 @@ sealed class BotParameterSchema with _$BotParameterSchema {
   const factory BotParameterSchema.primitive({required BotPrimitiveType type}) =
       PrimitiveSchema;
 
-  const factory BotParameterSchema.literal({required Object value}) =
-      LiteralSchema;
+  const factory BotParameterSchema.literal({
+    required Object value,
+    BotPrimitiveType? literalType,
+  }) = LiteralSchema;
 
   const factory BotParameterSchema.union({
     required IList<BotParameterSchema> variants,
@@ -84,8 +98,15 @@ sealed class BotParameterSchema with _$BotParameterSchema {
 
   bool isValid({BotParameterSchema? parent}) => switch (this) {
     PrimitiveSchema() => true,
-    LiteralSchema(:final value) =>
-      value is String || value is int || value is bool,
+    LiteralSchema(:final value, :final literalType) => switch ((
+      value,
+      literalType,
+    )) {
+      (String(), null || .string) ||
+      (int(), null || .integer) ||
+      (bool(), null || .boolean) => true,
+      _ => false,
+    },
     UnionSchema(:final variants) =>
       (parent == null || parent is ArraySchema) &&
           variants.isNotEmpty &&
@@ -182,10 +203,27 @@ enum BotPrimitiveType(final String label, final String expected) {
   @JsonValue("event_id")
   eventId("event", r"a message link or event ID like $abc");
 
+  /// Whether [identifier] has [sigil], then a localpart, then a valid server
+  /// name after the first colon (which room and event IDs may omit), within
+  /// the 255 byte limit of Matrix identifiers.
+  static bool isIdentifier(
+    String identifier,
+    String sigil, {
+    bool serverOptional = false,
+  }) =>
+      identifier.startsWith(sigil) &&
+      utf8.encode(identifier).length <= 255 &&
+      switch (identifier.indexOf(":")) {
+        -1 => serverOptional && identifier.length > 1,
+        final colon =>
+          colon > 1 && identifier.substring(colon + 1).isValidServerName,
+      };
+
   Object? parse(String text, {required String roomId}) {
     final (:identifier, :eventId, :via) =
         text.linkInfo ??
         (identifier: text, eventId: null, via: const IList<String>.empty());
+    final vias = via.where((server) => server.isValidServerName).toList();
 
     return switch (this) {
       .string => text,
@@ -199,23 +237,28 @@ enum BotPrimitiveType(final String label, final String expected) {
         "false" || "no" => false,
         _ => null,
       },
-      .userId when identifier.startsWith("@") && identifier.contains(":") =>
+      // Historical user IDs allow any printable ASCII in the localpart
+      .userId
+          when isIdentifier(identifier, "@") &&
+              RegExp(r"^@[\x21-\x39\x3B-\x7E]+:").hasMatch(identifier) =>
         identifier,
-      .roomAlias when identifier.startsWith("#") && identifier.contains(":") =>
-        identifier,
+      .roomAlias when isIdentifier(identifier, "#") => identifier,
       .serverName when text.isValidServerName => text,
-      .roomId when identifier.startsWith("!") && eventId == null => {
-        "type": "room_id",
-        "id": identifier,
-        if (via.isNotEmpty) "via": via.unlock,
-      },
-      .eventId when identifier.startsWith("!") && eventId != null => {
-        "type": "event_id",
-        "id": identifier,
-        "event_id": eventId,
-        if (via.isNotEmpty) "via": via.unlock,
-      },
-      .eventId when identifier.startsWith(r"$") => {
+      .roomId
+          when isIdentifier(identifier, "!", serverOptional: true) &&
+              eventId == null =>
+        {"type": "room_id", "id": identifier, if (vias.isNotEmpty) "via": vias},
+      .eventId
+          when isIdentifier(identifier, "!", serverOptional: true) &&
+              eventId != null &&
+              isIdentifier(eventId, r"$", serverOptional: true) =>
+        {
+          "type": "event_id",
+          "id": identifier,
+          "event_id": eventId,
+          if (vias.isNotEmpty) "via": vias,
+        },
+      .eventId when isIdentifier(identifier, r"$", serverOptional: true) => {
         "type": "event_id",
         "id": roomId,
         "event_id": identifier,

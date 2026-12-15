@@ -3,7 +3,6 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:nexus/controllers/bot_command_draft.dart";
 import "package:nexus/controllers/members_by_status.dart";
 import "package:nexus/controllers/rooms.dart";
-import "package:nexus/controllers/via.dart";
 import "package:nexus/helpers/extensions/get_localpart.dart";
 import "package:nexus/helpers/extensions/weighted_search.dart";
 import "package:nexus/models/bot_argument_suggestion.dart";
@@ -104,13 +103,7 @@ class BotArgumentSuggestionsController(final ComposerParams composer)
 
   void pick(BotArgumentSuggestion suggestion) => ref
       .read(BotCommandDraftController.provider(composer).notifier)
-      .pick(
-        suggestion,
-        via: switch (suggestion.room) {
-          final room? => ref.read(ViaController.provider(room)),
-          null => const .empty(),
-        },
-      );
+      .pick(suggestion);
 
   bool pickTop() {
     final draft = ref.read(BotCommandDraftController.provider(composer));

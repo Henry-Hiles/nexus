@@ -13,9 +13,6 @@ class const BotCommandDraft({
   required final BotCommand command,
   required final ComposerParams composer,
   final IMap<String, String> texts = const .empty(),
-
-  // The servers to join rooms picked from suggestions through, by room ID
-  final IMap<String, IList<String>> vias = const .empty(),
   final ISet<String> options = const .empty(),
   final String? focused,
 }) with _$BotCommandDraft {
@@ -42,7 +39,7 @@ class const BotCommandDraft({
     shown
         .map(
           (parameter) => switch (parse(parameter).value) {
-            final value? => MapEntry(parameter.key, withVias(value)),
+            final value? => MapEntry(parameter.key, value),
             null => null,
           },
         )
@@ -72,8 +69,24 @@ class const BotCommandDraft({
       ? "Fill in ${missing.map((parameter) => parameter.key).join(", ")} first."
       : null;
 
-  BotCommandInput get input =>
-      .new(command: command.description.command, arguments: arguments);
+  /// Adds [vias] to room and event IDs that have none, as MSC4391 asks.
+  BotCommandInput input(IList<String> Function(String roomId) vias) {
+    Object withVias(Object value) => switch (value) {
+      List() => value.whereType<Object>().map(withVias).toList(),
+      final Map<String, Object> room && {"id": final String id}
+          when !room.containsKey("via") =>
+        switch (vias(id)) {
+          final via when via.isEmpty => room,
+          final via => {...room, "via": via.unlock},
+        },
+      _ => value,
+    };
+
+    return .new(
+      command: command.description.command,
+      arguments: arguments.map((key, value) => .new(key, withVias(value))),
+    );
+  }
 
   String get body => [
     command.prefix,
@@ -90,15 +103,4 @@ class const BotCommandDraft({
         )
         .nonNulls,
   ].join(" ");
-
-  Object withVias(Object value) => switch (value) {
-    List() => value.whereType<Object>().map(withVias).toList(),
-    final Map<String, Object> room && {"type": "room_id", "id": final String id}
-        when !room.containsKey("via") =>
-      switch (vias[id]) {
-        final via? => {...room, "via": via.unlock},
-        null => room,
-      },
-    _ => value,
-  };
 }

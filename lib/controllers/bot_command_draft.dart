@@ -1,5 +1,4 @@
 import "package:collection/collection.dart";
-import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:nexus/models/bot_argument_suggestion.dart";
 import "package:nexus/models/bot_command.dart";
@@ -74,11 +73,10 @@ class BotCommandDraftController(final ComposerParams composer)
     }
   }
 
-  void pick(BotArgumentSuggestion suggestion, {required ISet<String> via}) {
+  void pick(BotArgumentSuggestion suggestion) {
     if (state case BotCommandDraft(
       focusedParameter: final parameter?,
       :final texts,
-      :final vias,
     )) {
       final text = texts[parameter.key] ?? "";
       final isArray = parameter.schema is ArraySchema;
@@ -89,7 +87,6 @@ class BotCommandDraftController(final ComposerParams composer)
               ? "${text.substring(0, text.lastIndexOf(BotParameterSchema.separator) + 1)}${suggestion.text}, "
               : suggestion.text,
         ),
-        vias: via.isEmpty ? vias : vias.add(suggestion.text, via.toIList()),
       );
       if (!isArray) focusNext();
     }

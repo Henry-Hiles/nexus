@@ -17,6 +17,12 @@ class BotCommandsController(final String roomId)
     final gomuksCommands = await ref.watch(
       GomuksCommandsController.provider.future,
     );
+    // Bots can't take over built-in commands
+    final builtIn = BotCommand.builtIn.addAll(
+      gomuksCommands.map(
+        (command) => command.description.command.split(" ").first,
+      ),
+    );
 
     final botCommands = ref.watch(
       RoomsController.provider.select((rooms) {
@@ -36,10 +42,12 @@ class BotCommandsController(final String roomId)
                 Event(
                   redactedBy: null,
                   :final sender,
+                  :final stateKey,
                   content: final BotCommandDescriptionContent description,
                 )
                     when description.isValid &&
-                        !BotCommand.builtIn.contains(
+                        stateKey == description.stateKey(sender) &&
+                        !builtIn.contains(
                           description.command.split(" ").first,
                         ) =>
                   switch (membership(sender)) {
