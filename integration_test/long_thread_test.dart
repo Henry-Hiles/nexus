@@ -54,13 +54,17 @@ void main() {
     WidgetTester tester,
     Finder finder,
     Offset offset,
-  ) => tester.dragUntilVisible(
-    finder.inside(ThreadDrawer),
-    find.byType(CustomScrollView).inside(ThreadDrawer).first,
-    offset,
-    maxIteration: 60,
-    duration: const .new(milliseconds: 500),
-  );
+  ) async {
+    final scrollView = find.byType(CustomScrollView).inside(ThreadDrawer).first;
+    await tester.pumpUntil(scrollView.hitTestable());
+    await tester.dragUntilVisible(
+      finder.inside(ThreadDrawer),
+      scrollView,
+      offset,
+      maxIteration: 60,
+      duration: const .new(milliseconds: 500),
+    );
+  }
 
   Future<void> openThreadsDrawer(WidgetTester tester) async {
     await app.openRoom(tester, roomName);
