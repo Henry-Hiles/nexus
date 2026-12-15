@@ -161,6 +161,20 @@ class const Composer(
       [controller],
     );
 
+    void insertText(String value, {int? start, int? end}) {
+      final text = controller.text;
+      final selection = controller.selection;
+      start ??= selection.isValid ? selection.start : text.length;
+      end ??= selection.isValid ? selection.end : text.length;
+
+      controller
+        ..value = .new(
+          text: text.replaceRange(start, end, value),
+          selection: .collapsed(offset: start),
+        )
+        ..selection = .collapsed(offset: start + value.length);
+    }
+
     final triggerCharacter = useState("");
     final shouldMention = ref.watch(
       SettingsController.provider.select(
@@ -624,16 +638,9 @@ class const Composer(
                                               }) {
                                                 Navigator.of(context).pop();
                                                 if (shortcode == null) {
-                                                  controller.text += value;
+                                                  insertText(value);
                                                 } else {
-                                                  final text =
-                                                      "${controller.text}:";
-                                                  controller.value = .new(
-                                                    text: text,
-                                                    selection: .collapsed(
-                                                      offset: text.length,
-                                                    ),
-                                                  );
+                                                  insertText(":");
                                                   controller.addTag(
                                                     id: ImagePack.emojiMarkdown(
                                                       shortcode,
@@ -899,18 +906,12 @@ class const Composer(
                                         insertText: (text) {
                                           final end =
                                               controller.selection.baseOffset;
-                                          controller
-                                            ..dismissOverlay()
-                                            ..value = controller.value.replaced(
-                                              .new(
-                                                start:
-                                                    end -
-                                                    query.value.length -
-                                                    1,
-                                                end: end,
-                                              ),
-                                              "$text ",
-                                            );
+                                          controller.dismissOverlay();
+                                          insertText(
+                                            "$text ",
+                                            start: end - query.value.length - 1,
+                                            end: end,
+                                          );
                                           node?.requestFocus();
                                         },
                                       ),
