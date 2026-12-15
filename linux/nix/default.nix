@@ -158,7 +158,9 @@
             lib.getExe (
               pkgs.writeShellApplication {
                 name = "${lib.getName program}-headless";
-                runtimeInputs = [ pkgs.cage ];
+                # Not cage, as without a GPU wlroots has no dmabufs, which the wlroots
+                # portal needs for screencopy, and cage lacks ext-image-copy-capture
+                runtimeInputs = [ pkgs.sway-unwrapped ];
                 runtimeEnv = {
                   WLR_BACKENDS = "headless";
                   __EGL_VENDOR_LIBRARY_FILENAMES = "${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json";
@@ -170,7 +172,10 @@
                   XDG_RUNTIME_DIR="$(mktemp -d)"
                   export XDG_RUNTIME_DIR XDG_SESSION_TYPE=wayland NEXUS_E2E_HEADLESS=1
 
-                  exec cage -- ${lib.getExe program} "$@"
+                  sway --config /dev/null &
+                  trap 'kill $!' EXIT
+                  until [[ -S "$XDG_RUNTIME_DIR/wayland-1" ]]; do sleep 0.1; done
+                  WAYLAND_DISPLAY=wayland-1 ${lib.getExe program} "$@"
                 '';
               }
             );
