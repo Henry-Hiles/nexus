@@ -150,9 +150,14 @@ start_media() {
         echo "Couldn't resize the headless output" >&2
 
     pipewire > "$config/pipewire.log" 2>&1 &
+    local attempts=40
+    until [[ -S "$XDG_RUNTIME_DIR/pipewire-0" ]]; do
+        (( --attempts )) || { echo "PipeWire didn't start" >&2; cat "$config"/*.log >&2; return 1; }
+        sleep 0.25
+    done
     wireplumber > "$config/wireplumber.log" 2>&1 &
     pipewire-pulse > "$config/pipewire-pulse.log" 2>&1 &
-    local attempts=40
+    attempts=40
     until pactl info > /dev/null 2>&1; do
         (( --attempts )) || { echo "PipeWire didn't start" >&2; cat "$config"/*.log >&2; return 1; }
         sleep 0.25
