@@ -23,14 +23,17 @@ class const HiddenMedia(
       child: InkWell(
         onTap: () => revealed.value = true,
         child: Stack(
-          fit: .expand,
+          alignment: .center,
           children: [
-            if (blurHash case final blurHash?) BlurHash(hash: blurHash),
+            if (blurHash case final blurHash?)
+              Positioned.fill(child: BlurHash(hash: blurHash)),
             Center(
+              heightFactor: 1,
               child: Padding(
                 padding: .all(12),
                 child: Chip(
                   avatar: Icon(spoiler ? Icons.visibility_off : Icons.download),
+                  avatarBoxConstraints: .tightFor(width: 32),
                   label: Text(
                     switch (reason?.trim()) {
                       final reason? when spoiler && reason.isNotEmpty => reason,
@@ -53,9 +56,8 @@ class const HiddenMedia(
       borderRadius: .circular(8),
       child: width != null && height != null
           ? AspectRatio(aspectRatio: width! / height!, child: placeholder)
-          : SizedBox(
-              width: 300,
-              height: blurHash == null ? 64 : 200,
+          : ConstrainedBox(
+              constraints: .new(maxWidth: 300),
               child: placeholder,
             ),
     );

@@ -536,9 +536,9 @@ class const Composer(
                                   ? "Remove spoiler"
                                   : "Mark as spoiler",
                               isSelected: spoiler == true,
-                              onPressed: ref
+                              onPressed: () => ref
                                   .read(attachmentProvider.notifier)
-                                  .toggleSpoiler,
+                                  .setSpoiler(spoiler: spoiler != true),
                               icon: Icon(Icons.visibility_outlined),
                               selectedIcon: Icon(Icons.visibility_off),
                             ),
@@ -548,6 +548,40 @@ class const Composer(
                           ),
                         ],
                       ),
+                    ),
+                    AnimatedSize(
+                      duration: Durations.short4,
+                      alignment: .topCenter,
+                      child: switch (attachment.$2) {
+                        ImageMessageContent(
+                          spoiler: true,
+                          :final spoilerReason,
+                        ) ||
+                        VideoMessageContent(
+                          spoiler: true,
+                          :final spoilerReason,
+                        ) ||
+                        AudioMessageContent(
+                          spoiler: true,
+                          :final spoilerReason,
+                        ) => Padding(
+                          padding: EdgeInsets.all(12).copyWith(top: 0),
+                          child: TextFormField(
+                            initialValue: spoilerReason,
+                            keyboardType: .multiline,
+                            maxLines: null,
+                            decoration: InputDecoration(
+                              labelText: "Spoiler reason (optional)",
+                              border: OutlineInputBorder(),
+                              isDense: true,
+                            ),
+                            onChanged: (reason) => ref
+                                .read(attachmentProvider.notifier)
+                                .setSpoiler(spoiler: true, reason: reason),
+                          ),
+                        ),
+                        _ => SizedBox(width: .infinity),
+                      },
                     ),
                     AnimatedSize(
                       duration: Durations.short4,

@@ -37,19 +37,25 @@ class AttachmentController(final AttachmentParams params)
 
   void set((String, MessageContent?)? attachment) => state = attachment;
 
-  void toggleSpoiler() {
+  void setSpoiler({required bool spoiler, String? reason}) {
     if (state case (final name, final content?)) {
+      final reasonOrNull = spoiler && reason?.trim().isNotEmpty == true
+          ? reason
+          : null;
       state = (
         name,
         switch (content) {
-          ImageMessageContent(:final spoiler) => content.copyWith(
-            spoiler: spoiler == true ? null : true,
+          ImageMessageContent() => content.copyWith(
+            spoiler: spoiler ? true : null,
+            spoilerReason: reasonOrNull,
           ),
-          VideoMessageContent(:final spoiler) => content.copyWith(
-            spoiler: spoiler == true ? null : true,
+          VideoMessageContent() => content.copyWith(
+            spoiler: spoiler ? true : null,
+            spoilerReason: reasonOrNull,
           ),
-          AudioMessageContent(:final spoiler) => content.copyWith(
-            spoiler: spoiler == true ? null : true,
+          AudioMessageContent() => content.copyWith(
+            spoiler: spoiler ? true : null,
+            spoilerReason: reasonOrNull,
           ),
           _ => content,
         },
