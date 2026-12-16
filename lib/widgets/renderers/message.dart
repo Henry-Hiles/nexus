@@ -5,6 +5,7 @@ import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:linkify/linkify.dart";
 import "package:nexus/controllers/client_state.dart";
 import "package:nexus/controllers/event.dart";
+import "package:nexus/controllers/settings.dart";
 import "package:nexus/helpers/extensions/get_filename.dart";
 import "package:nexus/helpers/extensions/linkify_html.dart";
 import "package:nexus/models/content/encrypted.dart";
@@ -137,7 +138,15 @@ class const MessageRenderer(
               if (content.isMedia)
                 ConstrainedBox(
                   constraints: .loose(.square(500)),
-                  child: MessageMedia(content),
+                  child: MessageMedia(
+                    content,
+                    hide:
+                        ref
+                            .watch(SettingsController.provider)
+                            .value
+                            ?.hideMedia ??
+                        false,
+                  ),
                 ),
 
               if (event.lastEditRowId != 0)

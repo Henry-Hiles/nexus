@@ -448,6 +448,15 @@ class RoomChatController(final ChatParams info)
       .new(
         roomId: info.roomId,
         baseContent: baseContent,
+        extra: switch (baseContent) {
+          ImageMessageContent(spoiler: true, :final spoilerReason) ||
+          VideoMessageContent(spoiler: true, :final spoilerReason) ||
+          AudioMessageContent(spoiler: true, :final spoilerReason) => {
+            MessageContent.spoilerKey: true,
+            MessageContent.spoilerReasonKey: ?spoilerReason,
+          },
+          _ => null,
+        },
         mentions: .new(
           userIds: [
             if (shouldMention && relatedEvent != null && relationType == .reply)

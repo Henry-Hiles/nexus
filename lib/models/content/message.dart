@@ -17,6 +17,10 @@ sealed class MessageContent extends Content with _$MessageContent {
   static String? mediaUrlFromJson(Map<dynamic, dynamic> json, String key) =>
       json[key] ?? json["file"]?[key];
 
+  static const spoilerKey = "page.codeberg.everypizza.msc4193.spoiler";
+  static const spoilerReasonKey =
+      "page.codeberg.everypizza.msc4193.spoiler.reason";
+
   factory MessageContent({String? body}) = UnknownMessageContent;
 
   @FreezedUnionValue("m.text")
@@ -54,6 +58,10 @@ sealed class MessageContent extends Content with _$MessageContent {
     String? filename,
     ImageInfo? info,
     @JsonKey(readValue: MessageContent.mediaUrlFromJson) required Uri url,
+    @JsonKey(name: MessageContent.spoilerKey, includeIfNull: false)
+    bool? spoiler,
+    @JsonKey(name: MessageContent.spoilerReasonKey, includeIfNull: false)
+    String? spoilerReason,
   }) = ImageMessageContent;
 
   @FreezedUnionValue("m.file")
@@ -78,6 +86,10 @@ sealed class MessageContent extends Content with _$MessageContent {
     String? filename,
     AudioInfo? info,
     @JsonKey(readValue: MessageContent.mediaUrlFromJson) required Uri url,
+    @JsonKey(name: MessageContent.spoilerKey, includeIfNull: false)
+    bool? spoiler,
+    @JsonKey(name: MessageContent.spoilerReasonKey, includeIfNull: false)
+    String? spoilerReason,
   }) = AudioMessageContent;
 
   @FreezedUnionValue("m.video")
@@ -90,6 +102,10 @@ sealed class MessageContent extends Content with _$MessageContent {
     String? filename,
     VideoInfo? info,
     @JsonKey(readValue: MessageContent.mediaUrlFromJson) required Uri url,
+    @JsonKey(name: MessageContent.spoilerKey, includeIfNull: false)
+    bool? spoiler,
+    @JsonKey(name: MessageContent.spoilerReasonKey, includeIfNull: false)
+    String? spoilerReason,
   }) = VideoMessageContent;
 
   @FreezedUnionValue("m.location")

@@ -37,6 +37,26 @@ class AttachmentController(final AttachmentParams params)
 
   void set((String, MessageContent?)? attachment) => state = attachment;
 
+  void toggleSpoiler() {
+    if (state case (final name, final content?)) {
+      state = (
+        name,
+        switch (content) {
+          ImageMessageContent(:final spoiler) => content.copyWith(
+            spoiler: spoiler == true ? null : true,
+          ),
+          VideoMessageContent(:final spoiler) => content.copyWith(
+            spoiler: spoiler == true ? null : true,
+          ),
+          AudioMessageContent(:final spoiler) => content.copyWith(
+            spoiler: spoiler == true ? null : true,
+          ),
+          _ => content,
+        },
+      );
+    }
+  }
+
   static final provider =
       NotifierProvider.family<
         AttachmentController,

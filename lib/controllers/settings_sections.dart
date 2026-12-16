@@ -448,6 +448,21 @@ class SettingsSectionsController
                 update: (value) => settings.copyWith(readReceipts: value),
               ),
             ),
+            .new(
+              title: "Hide Timeline Media",
+              description: "Don't load images, videos or audio until you tap them, which can save data and avoid unwanted content.",
+              icon: Icons.hide_image,
+              builder: (title, description, icon) => SwitchListTile(
+                title: Text(title),
+                subtitle: Text(description),
+                secondary: Icon(icon),
+                value: settings.hideMedia,
+                onChanged: (value) => ref
+                    .read(SettingsController.provider.notifier)
+                    .set(settings.copyWith(hideMedia: value))
+                    .onError(showError),
+              ),
+            ),
           ]),
         ),
       ]),

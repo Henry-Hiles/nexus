@@ -524,9 +524,29 @@ class const Composer(
                         _ => Icon(Icons.file_copy),
                       },
                       title: Text(attachment.$1),
-                      trailing: IconButton(
-                        onPressed: () => ref.invalidate(attachmentProvider),
-                        icon: Icon(Icons.close),
+                      trailing: Row(
+                        mainAxisSize: .min,
+                        children: [
+                          if (attachment.$2
+                              case ImageMessageContent(:final spoiler) ||
+                                  VideoMessageContent(:final spoiler) ||
+                                  AudioMessageContent(:final spoiler))
+                            IconButton(
+                              tooltip: spoiler == true
+                                  ? "Remove spoiler"
+                                  : "Mark as spoiler",
+                              isSelected: spoiler == true,
+                              onPressed: ref
+                                  .read(attachmentProvider.notifier)
+                                  .toggleSpoiler,
+                              icon: Icon(Icons.visibility_outlined),
+                              selectedIcon: Icon(Icons.visibility_off),
+                            ),
+                          IconButton(
+                            onPressed: () => ref.invalidate(attachmentProvider),
+                            icon: Icon(Icons.close),
+                          ),
+                        ],
                       ),
                     ),
                     AnimatedSize(

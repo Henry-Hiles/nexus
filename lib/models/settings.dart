@@ -25,6 +25,7 @@ class const Settings({
   final bool mentionOnReply = true,
   final bool hideMembershipEvents = false,
   final bool showHiddenEvents = false,
+  final bool hideMedia = false,
   @JsonKey(unknownEnumValue: RoomOrder.unreadFirst)
   final RoomOrder roomOrder = .unreadFirst,
   final NameColor nameColor = .powerLevel,

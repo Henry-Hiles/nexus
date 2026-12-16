@@ -12,6 +12,8 @@ class const SendMessageRequest({
   required final String roomId,
   required final String text,
   final Content? baseContent,
+
+  @JsonKey(includeIfNull: false) final Map<String, Object?>? extra,
   @JsonKey(name: "mentions") final Mentions mentions = const .new(),
   @JsonKey(name: "relates_to") final Relation? relation,
 }) with _$SendMessageRequest {
