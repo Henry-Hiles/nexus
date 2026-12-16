@@ -1,6 +1,7 @@
 import "package:flutter_blurhash/flutter_blurhash.dart";
 import "package:flutter_hooks/flutter_hooks.dart";
 import "package:material_ui/material_ui.dart";
+import "package:nexus/helpers/extensions/size_to_string.dart";
 
 /// Shows a placeholder for media until it is tapped, so it isn't loaded before
 /// then. Used for spoilers (MSC4193), and for all media when the user chooses.
@@ -11,6 +12,7 @@ class const HiddenMedia(
   final String? blurHash,
   final int? width,
   final int? height,
+  final int? size,
   super.key,
 }) extends HookWidget {
   @override
@@ -47,6 +49,21 @@ class const HiddenMedia(
                 ),
               ),
             ),
+            if (size case final size?)
+              Positioned(
+                top: 6,
+                left: 6,
+                child: Card(
+                  margin: .zero,
+                  child: Padding(
+                    padding: .symmetric(horizontal: 8, vertical: 4),
+                    child: Text(
+                      size.sizeAsString,
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
+                  ),
+                ),
+              ),
           ],
         ),
       ),

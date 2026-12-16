@@ -81,6 +81,7 @@ final class const MessageMedia(
           blurHash: info?.blurHash,
           width: info?.width,
           height: info?.height,
+          size: info?.size,
         ),
       VideoMessageContent(:final spoiler, :final spoilerReason, :final info)
           when hide || spoiler == true =>
@@ -91,10 +92,16 @@ final class const MessageMedia(
           blurHash: info?.blurHash,
           width: info?.width,
           height: info?.height,
+          size: info?.size,
         ),
-      AudioMessageContent(:final spoiler, :final spoilerReason)
+      AudioMessageContent(:final spoiler, :final spoilerReason, :final info)
           when hide || spoiler == true =>
-        HiddenMedia(media, spoiler: spoiler == true, reason: spoilerReason),
+        HiddenMedia(
+          media,
+          spoiler: spoiler == true,
+          reason: spoilerReason,
+          size: info?.size,
+        ),
       _ => media,
     };
   }
