@@ -84,9 +84,6 @@ dependencies:
     flutter_svg: 2.5.0
     json_annotation: 4.12.0
     shared_preferences: 2.5.6
-    fluttertagger:
-        git:
-            url: https://github.com/Henry-Hiles/fluttertagger # Fixes the last tag search being dropped from formattedText
     flutter_hooks: 0.21.4
     ffi: 2.2.0
     hooks: 2.2.0

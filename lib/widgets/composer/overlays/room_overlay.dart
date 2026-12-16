@@ -1,22 +1,26 @@
 import "package:hooks_riverpod/hooks_riverpod.dart";
+import "package:flutter_hooks/flutter_hooks.dart";
 import "package:material_ui/material_ui.dart";
+import "package:nexus/models/tagger_option.dart";
+import "package:nexus/widgets/composer/overlays/tagger_options.dart";
 import "package:nexus/controllers/rooms.dart";
 import "package:nexus/controllers/via.dart";
-import "package:nexus/helpers/extensions/get_localpart.dart";
 import "package:nexus/helpers/extensions/weighted_search.dart";
 import "package:nexus/widgets/avatars/avatar_or_hash.dart";
 
 class const RoomOverlay(
   final String query, {
-  required final void Function({required String id, required String name})
-  addTag,
+  required final void Function(String markdown) onPick,
+  required final ObjectRef<TaggerKeyHandler?> keyHandler,
   super.key,
 }) extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final rooms = ref.watch(RoomsController.provider);
-    return ListView(
-      children: rooms.values
+    return TaggerOptions(
+      query,
+      keyHandler: keyHandler,
+      rooms.values
           .search(
             query,
             (room) => [
@@ -31,26 +35,20 @@ class const RoomOverlay(
                 room.metadata?.canonicalAlias ??
                 room.metadata?.id ??
                 "Unknown Room";
-            return ListTile(
+            return TaggerOption(
               leading: AvatarOrHash(
                 room.metadata?.avatar,
                 name,
                 fallback: Icon(Icons.numbers),
               ),
-              title: Text(name),
-              subtitle: room.metadata?.topic == null
-                  ? null
-                  : Text(room.metadata!.topic!, maxLines: 1),
-              onTap: () {
+              title: name,
+              subtitle: room.metadata?.topic,
+              onSelect: () {
                 final alias = room.metadata?.canonicalAlias;
-                addTag(
-                  id: alias == null || alias.isEmpty
+                onPick(
+                  alias == null || alias.isEmpty
                       ? "[#$name](matrix:roomid/${room.metadata?.id.substring(1)}${ref.read(ViaController.provider(room)).viaQuery})"
                       : "[#$name](matrix:r/${alias.substring(1)})",
-                  name:
-                      room.metadata?.canonicalAlias?.localpart ??
-                      room.metadata?.id ??
-                      "Unknown Room",
                 );
               },
             );

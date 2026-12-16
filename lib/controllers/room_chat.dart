@@ -4,7 +4,6 @@ import "dart:math";
 import "package:collection/collection.dart";
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
-import "package:fluttertagger/fluttertagger.dart";
 import "package:nexus/controllers/attachment.dart";
 import "package:nexus/controllers/client.dart";
 import "package:nexus/controllers/pending_subprofiles.dart";
@@ -413,7 +412,6 @@ class RoomChatController(final ChatParams info)
   Future<void> send(
     String text, {
     bool shouldMention = true,
-    required IList<Tag> tags,
     required RelationType relationType,
     int? relatedEventRowId,
   }) async {
@@ -444,17 +442,6 @@ class RoomChatController(final ChatParams info)
             ? latestContent
             : null);
 
-    // Replaces each formatted tag, like ":id#name#", with its ID
-    final taggedMessage = tags.fold(
-      text,
-      (message, tag) => message.replaceAllMapped(
-        RegExp(
-          "${RegExp.escape(tag.triggerCharacter)}(${RegExp.escape(tag.id)})(#[^#]*#)?",
-        ),
-        (match) => match.group(1)!,
-      ),
-    );
-
     final client = ref.read(ClientController.provider.notifier);
     await awaitSubprofile(text, subprofile);
     final event = await client.sendMessage(
@@ -466,9 +453,9 @@ class RoomChatController(final ChatParams info)
             if (shouldMention && relatedEvent != null && relationType == .reply)
               relatedEvent.sender,
           ].toIList(),
-          room: taggedMessage.contains("@room"),
+          room: text.contains("@room"),
         ),
-        text: taggedMessage,
+        text: text,
         relation: relationType == .edit && relatedEvent != null
             ? .new(eventId: relatedEvent.eventId, relationType: .edit)
             : replyRelation(relatedEvent),

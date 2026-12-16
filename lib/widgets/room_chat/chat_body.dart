@@ -118,16 +118,14 @@ final class const ChatBody({
                 roomId,
                 threadRoot: chat.threadRoot,
                 node: composer.node,
-                onSend: (text, {required shouldMention, required tags}) =>
-                    notifier
-                        .send(
-                          text,
-                          tags: tags,
-                          relationType: composer.relationType,
-                          shouldMention: shouldMention,
-                          relatedEventRowId: composer.relatedEvent,
-                        )
-                        .onError(showError),
+                onSend: (text, {required shouldMention}) => notifier
+                    .send(
+                      text,
+                      relationType: composer.relationType,
+                      shouldMention: shouldMention,
+                      relatedEventRowId: composer.relatedEvent,
+                    )
+                    .onError(showError),
                 onSendSticker: (shortcode, image, {required shouldMention}) =>
                     notifier
                         .sendSticker(

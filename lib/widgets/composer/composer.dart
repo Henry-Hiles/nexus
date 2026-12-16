@@ -22,7 +22,6 @@ import "package:nexus/widgets/emoji/emoji_picker.dart";
 import "package:material_ui/material_ui.dart";
 import "package:flutter/services.dart";
 import "package:flutter_hooks/flutter_hooks.dart";
-import "package:fluttertagger/fluttertagger.dart";
 import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:nexus/controllers/attachment.dart";
 import "package:nexus/controllers/client.dart";
@@ -46,7 +45,11 @@ import "package:nexus/widgets/emoji/sticker_picker.dart";
 import "package:nexus/widgets/composer/create_poll_sheet.dart";
 import "package:nexus/widgets/location/location_picker_sheet.dart";
 import "package:nexus/models/location.dart";
-import "package:nexus/widgets/composer/overlays/tagger_overlay.dart";
+import "package:nexus/widgets/composer/overlays/tagger_options.dart";
+import "package:nexus/widgets/composer/overlays/emoji_overlay.dart";
+import "package:nexus/widgets/composer/overlays/room_overlay.dart";
+import "package:nexus/widgets/composer/overlays/user_overlay.dart";
+import "package:nexus/widgets/composer/tagged_text_controller.dart";
 import "package:nexus/widgets/composer/paste_files_action.dart";
 import "package:pasteboard/pasteboard.dart";
 import "package:path/path.dart";
@@ -60,7 +63,6 @@ class const Composer(
   required final Future<void> Function(
     String text, {
     required bool shouldMention,
-    required IList<Tag> tags,
   })
   onSend,
   required final Future<void> Function(
@@ -128,32 +130,12 @@ class const Composer(
         location != null ||
         botCommand != null;
 
-    final controller = useMemoized(() {
-      final draft = ref.read(draftProvider);
-      final ids = IMap.fromEntries(
-        draft.tags
-            .map((tag) => MapEntry("${tag.triggerCharacter}${tag.id}#", tag.id))
-            .sortedBy<num>((entry) => -entry.key.length),
-      );
-
-      return FlutterTaggerController(text: draft.text)..formatTags(
-        // Matches tags formatted by tagTextFormatter, like ":id#name#"
-        pattern: .new(
-          ids.isEmpty
-              ? "(?!)"
-              : "((?:${ids.keys.map(RegExp.escape).join("|")})[^#]*#)",
-        ),
-        parser: (formatted) {
-          final prefix = ids.keys.firstWhere(formatted.startsWith);
-          return [
-            ids[prefix]!,
-            formatted.substring(prefix.length, formatted.length - 1),
-          ];
-        },
-      );
-    }, [composer, editingEvent, hasReplacement, textReplacements]);
+    final controller = useMemoized(
+      () => TaggedTextController.fromMarkdown(ref.read(draftProvider).text),
+      [composer, editingEvent, hasReplacement, textReplacements],
+    );
     useEffect(
-      // After the frame, as FlutterTagger and TextField still use it until then
+      // After the frame, as the TextField still uses it until then
       () =>
           () => WidgetsBinding.instance.addPostFrameCallback(
             (_) => controller.dispose(),
@@ -161,27 +143,12 @@ class const Composer(
       [controller],
     );
 
-    void insertText(String value, {int? start, int? end}) {
-      final text = controller.text;
-      final selection = controller.selection;
-      start ??= selection.isValid ? selection.start : text.length;
-      end ??= selection.isValid ? selection.end : text.length;
-
-      controller
-        ..value = .new(
-          text: text.replaceRange(start, end, value),
-          selection: .collapsed(offset: start),
-        )
-        ..selection = .collapsed(offset: start + value.length);
-    }
-
-    final triggerCharacter = useState("");
+    final taggerKeyHandler = useRef<TaggerKeyHandler?>(null);
     final shouldMention = ref.watch(
       SettingsController.provider.select(
         (settings) => settings.value?.mentionOnReply ?? true,
       ),
     );
-    final query = useState("");
     final canSendStickers =
         ref.watch(
           PowerLevelController.provider(
@@ -226,19 +193,15 @@ class const Composer(
     // Stops typing in the previous room, or the message before an edit
     useEffect(() => stopTyping, [controller]);
 
-    // Called by FlutterTagger for changes once attached, unlike a listener on
-    // the controller, which is also told about the draft being restored
-    // during the build
-    void onFormattedTextChanged(String text) {
+    void onTextChanged() {
+      final text = controller.markdown;
       final draft = ref.read(draftProvider);
       if (text == draft.text ||
           (draft.isEditing ? draft.relatedEvent : null) != editingEvent) {
         return;
       }
 
-      draftNotifier.update(
-        (draft) => draft.copyWith(text: text, tags: controller.tags.toIList()),
-      );
+      draftNotifier.update((draft) => draft.copyWith(text: text));
 
       final shouldSend =
           ref.read(SettingsController.provider).value?.typingIndicators ==
@@ -256,6 +219,13 @@ class const Composer(
         ..start();
       client.setTyping(roomId, const .new(seconds: 10)).ignore();
     }
+
+    useEffect(() {
+      controller.addListener(onTextChanged);
+      return () => controller.removeListener(onTextChanged);
+    }, [controller]);
+
+    final search = useListenableSelector(controller, () => controller.search);
 
     final attachment = ref.watch(attachmentProvider);
 
@@ -379,9 +349,7 @@ class const Composer(
     void removeBotCommand({required bool keepText}) {
       // The text field gets a new controller from the draft once it's back
       if (botCommand?.command.prefix case final prefix? when keepText) {
-        draftNotifier.update(
-          (draft) => draft.copyWith(text: prefix, tags: const .empty()),
-        );
+        draftNotifier.update((draft) => draft.copyWith(text: prefix));
       }
       ref.read(botCommandProvider.notifier).clear();
       // The text field replaces the command form
@@ -481,9 +449,8 @@ class const Composer(
       }
 
       onSend(
-        "${TextCommand.prefixOf(textCommands)}${controller.formattedText}",
+        "${TextCommand.prefixOf(textCommands)}${controller.markdown}",
         shouldMention: shouldMention,
-        tags: .new(controller.tags),
       );
 
       // Before dismissing, which restores the draft from before an edit
@@ -504,6 +471,13 @@ class const Composer(
     }
 
     KeyEventResult onTextFieldKeyEvent(FocusNode node, KeyEvent event) {
+      if (event is KeyDownEvent && event.logicalKey == .escape) {
+        // Closes the tagger's options first, then the reply or edit
+        taggerKeyHandler.value == null ? dismiss() : controller.dismissSearch();
+        return .handled;
+      }
+      if (taggerKeyHandler.value?.call(event) == .handled) return .handled;
+
       if (textCommands.lastOrNull case final command?
           when event is KeyDownEvent &&
               event.logicalKey == .backspace &&
@@ -522,10 +496,10 @@ class const Composer(
       return sendOnEnter(node, event);
     }
 
-    final style = TextStyle(
-      color: theme.colorScheme.primary,
-      fontWeight: .bold,
-    );
+    void pickTag(String markdown, int start) {
+      controller.insert(markdown, from: start);
+      node?.requestFocus();
+    }
 
     return TextFieldTapRegion(
       child: Padding(
@@ -578,6 +552,31 @@ class const Composer(
                   ],
                 ),
               ),
+            AnimatedSize(
+              duration: Durations.short4,
+              alignment: .bottomCenter,
+              child: switch (search) {
+                _ when hasReplacement => SizedBox(width: .infinity),
+                (trigger: "@", :final query, :final start) => UserOverlay(
+                  query,
+                  roomId: roomId,
+                  keyHandler: taggerKeyHandler,
+                  onPick: (markdown) => pickTag(markdown, start),
+                ),
+                (trigger: "#", :final query, :final start) => RoomOverlay(
+                  query,
+                  keyHandler: taggerKeyHandler,
+                  onPick: (markdown) => pickTag(markdown, start),
+                ),
+                (trigger: ":", :final query, :final start) => EmojiOverlay(
+                  query,
+                  roomId: roomId,
+                  keyHandler: taggerKeyHandler,
+                  onPick: (markdown) => pickTag(markdown, start),
+                ),
+                _ => SizedBox(width: .infinity),
+              },
+            ),
             AnimatedSize(
               duration: Durations.short4,
               alignment: .bottomCenter,
@@ -637,19 +636,16 @@ class const Composer(
                                                 description,
                                               }) {
                                                 Navigator.of(context).pop();
-                                                if (shortcode == null) {
-                                                  insertText(value);
-                                                } else {
-                                                  insertText(":");
-                                                  controller.addTag(
-                                                    id: ImagePack.emojiMarkdown(
-                                                      shortcode,
-                                                      value,
-                                                      description: description,
-                                                    ),
-                                                    name: shortcode,
-                                                  );
-                                                }
+                                                controller.insert(
+                                                  shortcode == null
+                                                      ? value
+                                                      : ImagePack.emojiMarkdown(
+                                                          shortcode,
+                                                          value,
+                                                          description:
+                                                              description,
+                                                        ),
+                                                );
                                                 node?.requestFocus();
                                               },
                                         ),
@@ -878,150 +874,96 @@ class const Composer(
                                               removeBotCommand(keepText: true),
                                         ),
                                       ),
-                                    (null, null, null, null) => FlutterTagger(
-                                      // Attaches each new controller
-                                      key: ObjectKey(controller),
-                                      triggerStrategy: .eager,
-                                      onFormattedTextChanged:
-                                          onFormattedTextChanged,
-                                      // Keeps the trigger character, so tags
-                                      // can be restored from drafts
-                                      tagTextFormatter: (
-                                        id,
-                                        tag,
-                                        triggerCharacter,
-                                      ) => "$triggerCharacter$id#$tag#",
-                                      // Characters that continue a search, for
-                                      // e.g. :+1, :custom_emoji or @user:server
-                                      searchRegex: .new(r"^[\w.:+-]*$"),
-                                      overlay: TaggerOverlay(
-                                        query.value,
-                                        roomId: roomId,
-                                        triggerCharacter:
-                                            triggerCharacter.value,
-                                        addTag: ({required id, required name}) {
-                                          controller.addTag(id: id, name: name);
-                                          node?.requestFocus();
-                                        },
-                                        insertText: (text) {
-                                          final end =
-                                              controller.selection.baseOffset;
-                                          controller.dismissOverlay();
-                                          insertText(
-                                            "$text ",
-                                            start: end - query.value.length - 1,
-                                            end: end,
-                                          );
-                                          node?.requestFocus();
-                                        },
-                                      ),
-                                      controller: controller,
-                                      onSearch:
-                                          (newQuery, newTriggerCharacter) {
-                                            triggerCharacter.value =
-                                                newTriggerCharacter;
-                                            query.value = newQuery;
-                                          },
-                                      triggerCharacterAndStyles: {
-                                        "@": style,
-                                        "#": style,
-                                        ":": style,
-                                      },
-                                      builder: (context, key) => Focus(
-                                        onKeyEvent: onTextFieldKeyEvent,
-                                        // Overrides the keyboard shortcut for pasting
-                                        child: Actions(
-                                          actions: {
-                                            PasteTextIntent: PasteFilesAction(
-                                              pasteFiles,
-                                            ),
-                                          },
-                                          child: Row(
-                                            spacing: 4,
-                                            children: [
-                                              ...textCommands.map(
-                                                (command) => InputChip(
-                                                  label: Text(command.prefix),
-                                                  tooltip: command.description,
-                                                  visualDensity: .compact,
-                                                  materialTapTargetSize:
-                                                      .shrinkWrap,
-                                                  onDeleted: () =>
-                                                      removeTextCommand(
-                                                        command,
-                                                      ),
-                                                ),
-                                              ),
-                                              Expanded(
-                                                child: TextField(
-                                                  maxLines: 12,
-                                                  minLines: 1,
-                                                  textCapitalization:
-                                                      .sentences,
-                                                  onChanged: pickTypedCommand,
-                                                  autofocus:
-                                                      (Platform.isLinux ||
-                                                      Platform.isMacOS ||
-                                                      Platform.isWindows),
-                                                  decoration: .new(
-                                                    hintText:
-                                                        "Your message here...",
-                                                    border: .none,
-                                                  ),
-                                                  controller: controller,
-                                                  key: key,
-                                                  focusNode: node,
-                                                  // Touch taps outside don't unfocus on mobile by default
-                                                  onTapOutside: (_) =>
-                                                      node?.unfocus(),
-                                                  // The toolbar's paste button doesn't use the shortcut's action, so replace it too
-                                                  contextMenuBuilder:
-                                                      (
-                                                        _,
-                                                        editableText,
-                                                      ) => AdaptiveTextSelectionToolbar.buttonItems(
-                                                        anchors: editableText
-                                                            .contextMenuAnchors,
-                                                        buttonItems: editableText
-                                                            .contextMenuButtonItems
-                                                            .map(
-                                                              (item) =>
-                                                                  item.type ==
-                                                                      .paste
-                                                                  ? item.copyWith(
-                                                                      onPressed: () async {
-                                                                        editableText
-                                                                            .hideToolbar();
-                                                                        if (!await pasteFiles()) {
-                                                                          item.onPressed
-                                                                              ?.call();
-                                                                        }
-                                                                      },
-                                                                    )
-                                                                  : item,
-                                                            )
-                                                            .toList(),
-                                                      ),
-                                                  // Images pasted from Android keyboards' clipboards are inserted as content
-                                                  contentInsertionConfiguration: .new(
-                                                    onContentInserted: (content) {
-                                                      if (attachment != null) {
-                                                        return;
-                                                      }
-
-                                                      if (content.data
-                                                          case final data?) {
-                                                        attachBytes(
-                                                          data,
-                                                          "image.${content.mimeType.split("/").last}",
-                                                        ).onError(showError);
-                                                      }
-                                                    },
-                                                  ),
-                                                ),
-                                              ),
-                                            ],
+                                    (null, null, null, null) => Focus(
+                                      onKeyEvent: onTextFieldKeyEvent,
+                                      // Overrides the keyboard shortcut for pasting
+                                      child: Actions(
+                                        actions: {
+                                          PasteTextIntent: PasteFilesAction(
+                                            pasteFiles,
                                           ),
+                                        },
+                                        child: Row(
+                                          spacing: 4,
+                                          children: [
+                                            ...textCommands.map(
+                                              (command) => InputChip(
+                                                label: Text(command.prefix),
+                                                tooltip: command.description,
+                                                visualDensity: .compact,
+                                                materialTapTargetSize:
+                                                    .shrinkWrap,
+                                                onDeleted: () =>
+                                                    removeTextCommand(command),
+                                              ),
+                                            ),
+                                            Expanded(
+                                              child: TextField(
+                                                maxLines: 12,
+                                                minLines: 1,
+                                                textCapitalization: .sentences,
+                                                onChanged: pickTypedCommand,
+                                                autofocus:
+                                                    (Platform.isLinux ||
+                                                    Platform.isMacOS ||
+                                                    Platform.isWindows),
+                                                decoration: .new(
+                                                  hintText:
+                                                      "Your message here...",
+                                                  border: .none,
+                                                ),
+                                                controller: controller,
+                                                focusNode: node,
+                                                // Touch taps outside don't unfocus on mobile by default
+                                                onTapOutside: (_) =>
+                                                    node?.unfocus(),
+                                                // The toolbar's paste button doesn't use the shortcut's action, so replace it too
+                                                contextMenuBuilder:
+                                                    (
+                                                      _,
+                                                      editableText,
+                                                    ) => AdaptiveTextSelectionToolbar.buttonItems(
+                                                      anchors: editableText
+                                                          .contextMenuAnchors,
+                                                      buttonItems: editableText
+                                                          .contextMenuButtonItems
+                                                          .map(
+                                                            (item) =>
+                                                                item.type ==
+                                                                    .paste
+                                                                ? item.copyWith(
+                                                                    onPressed: () async {
+                                                                      editableText
+                                                                          .hideToolbar();
+                                                                      if (!await pasteFiles()) {
+                                                                        item.onPressed
+                                                                            ?.call();
+                                                                      }
+                                                                    },
+                                                                  )
+                                                                : item,
+                                                          )
+                                                          .toList(),
+                                                    ),
+                                                // Images pasted from Android keyboards' clipboards are inserted as content
+                                                contentInsertionConfiguration: .new(
+                                                  onContentInserted: (content) {
+                                                    if (attachment != null) {
+                                                      return;
+                                                    }
+
+                                                    if (content.data
+                                                        case final data?) {
+                                                      attachBytes(
+                                                        data,
+                                                        "image.${content.mimeType.split("/").last}",
+                                                      ).onError(showError);
+                                                    }
+                                                  },
+                                                ),
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     ),

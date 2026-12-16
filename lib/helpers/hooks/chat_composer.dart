@@ -1,4 +1,3 @@
-import "package:flutter/services.dart";
 import "package:flutter_hooks/flutter_hooks.dart";
 import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:material_ui/material_ui.dart";
@@ -15,19 +14,7 @@ final class ChatComposer({
 }) {
   factory use(WidgetRef ref, ComposerParams composer) {
     final provider = ComposerDraftController.provider(composer);
-    final node = useFocusNode(
-      onKeyEvent: (node, event) {
-        if (event is KeyDownEvent && event.logicalKey == .escape) {
-          final isEditing = ref.read(provider).isEditing;
-          ref.read(provider.notifier).dismiss();
-          // Ending an edit replaces the text field
-          if (isEditing) node.refocusAfterRebuild();
-          return .handled;
-        }
-
-        return .ignored;
-      },
-    );
+    final node = useFocusNode();
     final (relatedEvent, relationType) = ref.watch(
       provider.select((draft) => (draft.relatedEvent, draft.relationType)),
     );

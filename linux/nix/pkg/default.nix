@@ -68,7 +68,6 @@ flutter347.buildFlutterApplication {
     location = "sha256-RL+l46pBhv75xP7ASJuazyYoi9vI35TSYAV11mkjAwY=";
     fab_m3e = "sha256-5V9m6yY0jimx2gh7lQHYg4HDKQ4Wrl0ATmBhw5DkQMI=";
     flutter_webrtc = "sha256-rjfkV7OlYhz7UXH/7WVzus7W24hQRWXYGp6OO7zTopY=";
-    fluttertagger = "sha256-AYsV0qjFgnlQxGiRBYJ2xrfHNnKKh5OhvzPT7bdm5Yw=";
     livekit_client = "sha256-XnykhDvE+kCROwm5EOlBJL+AiSL43tfQamdI5Qf+rPA=";
     m3e_design = "sha256-5V9m6yY0jimx2gh7lQHYg4HDKQ4Wrl0ATmBhw5DkQMI=";
     navigation_rail_m3e = "sha256-5V9m6yY0jimx2gh7lQHYg4HDKQ4Wrl0ATmBhw5DkQMI=";

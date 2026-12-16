@@ -1,5 +1,8 @@
 import "package:hooks_riverpod/hooks_riverpod.dart";
+import "package:flutter_hooks/flutter_hooks.dart";
 import "package:material_ui/material_ui.dart";
+import "package:nexus/models/tagger_option.dart";
+import "package:nexus/widgets/composer/overlays/tagger_options.dart";
 import "package:nexus/controllers/members_by_status.dart";
 import "package:nexus/helpers/extensions/better_when.dart";
 import "package:nexus/helpers/extensions/get_localpart.dart";
@@ -10,8 +13,8 @@ import "package:nexus/widgets/avatars/avatar_or_hash.dart";
 class const UserOverlay(
   final String query, {
   required final String roomId,
-  required final void Function({required String id, required String name})
-  addTag,
+  required final void Function(String markdown) onPick,
+  required final ObjectRef<TaggerKeyHandler?> keyHandler,
   super.key,
 }) extends ConsumerWidget {
   @override
@@ -20,8 +23,11 @@ class const UserOverlay(
         MembersByStatusController.provider(.new(roomId: roomId, status: .join)),
       )
       .betterWhen(
-        data: (members) => ListView(
-          children: members
+        loading: SizedBox.shrink,
+        data: (members) => TaggerOptions(
+          query,
+          keyHandler: keyHandler,
+          members
               .search(
                 query,
                 (member) => [
@@ -33,21 +39,21 @@ class const UserOverlay(
               .map(
                 (member) => switch (member.content) {
                   MembershipContent(:final displayName, :final avatarUrl) =>
-                    ListTile(
+                    TaggerOption(
                       leading: AvatarOrHash(
                         avatarUrl,
                         displayName ?? member.stateKey!.localpart!,
                       ),
-                      title: Text(displayName ?? member.stateKey!.localpart!),
-                      subtitle: Text(member.stateKey!),
-                      onTap: () => addTag(
-                        id: "[@${displayName ?? member.stateKey!.localpart}](matrix:u/${member.stateKey!.substring(1)})",
-                        name: member.stateKey!.localpart!,
+                      title: displayName ?? member.stateKey!.localpart!,
+                      subtitle: member.stateKey,
+                      onSelect: () => onPick(
+                        "[@${displayName ?? member.stateKey!.localpart}](matrix:u/${member.stateKey!.substring(1)})",
                       ),
                     ),
-                  _ => SizedBox.shrink(),
+                  _ => null,
                 },
               )
+              .nonNulls
               .toList(),
         ),
       );
