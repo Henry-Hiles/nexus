@@ -6,6 +6,7 @@ import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:material_adaptive_sheets/material_adaptive_sheets.dart";
 import "package:navigation_rail_m3e/navigation_rail_m3e.dart";
+import "package:nexus/widgets/common/empty_state.dart";
 import "package:nexus/controllers/client.dart";
 import "package:nexus/controllers/client_state.dart";
 import "package:nexus/controllers/room_directory.dart";
@@ -17,7 +18,6 @@ import "package:nexus/helpers/extensions/room_summary_display.dart";
 import "package:nexus/widgets/rooms/add_directory_server_sheet.dart";
 import "package:nexus/widgets/avatars/avatar_or_hash.dart";
 import "package:nexus/widgets/rooms/room_summary_sheet.dart";
-import "package:nexus/widgets/common/divider_text.dart";
 import "package:nexus/widgets/common/error_dialog.dart";
 import "package:nexus/widgets/common/loading.dart";
 import "package:nexus/widgets/common/m3e_rail_theme.dart";
@@ -204,23 +204,7 @@ class const ExplorePage({super.key}) extends HookConsumerWidget {
               AsyncData(:final value) when value.rooms.isEmpty => [
                 SliverFillRemaining(
                   hasScrollBody: false,
-                  child: Center(
-                    child: Column(
-                      mainAxisSize: .min,
-                      children: [
-                        Icon(
-                          Icons.search_off,
-                          size: 48,
-                          color: theme.colorScheme.onSurface,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          "No rooms found",
-                          style: theme.textTheme.headlineSmall,
-                        ),
-                      ],
-                    ),
-                  ),
+                  child: const EmptyState(Icons.search_off, "No rooms found"),
                 ),
               ],
               AsyncData(:final value) || AsyncLoading(:final value?) => [
@@ -310,7 +294,7 @@ class const ExplorePage({super.key}) extends HookConsumerWidget {
                         ),
                         sections: [
                           .new(
-                            header: const DividerText("Servers"),
+                            header: const Text("Servers"),
                             destinations: servers
                                 .map(
                                   (server) => NavigationRailM3EDestination(

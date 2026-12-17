@@ -15,7 +15,7 @@ import "package:nexus/models/oauth_auth_code_response.dart";
 import "package:nexus/widgets/pages/settings.dart";
 import "package:nexus/widgets/common/account_switcher.dart";
 import "package:nexus/widgets/common/appbar.dart";
-import "package:nexus/widgets/common/divider_text.dart";
+import "package:nexus/widgets/common/section_header.dart";
 
 class const SelectServerPage({super.key}) extends HookConsumerWidget {
   @override
@@ -127,6 +127,7 @@ class const SelectServerPage({super.key}) extends HookConsumerWidget {
           IconButton(
             onPressed: () =>
                 showDialog(context: context, builder: (_) => SettingsPage()),
+            tooltip: "Open settings",
             icon: Icon(Icons.settings),
           ),
         ]),
@@ -158,7 +159,10 @@ class const SelectServerPage({super.key}) extends HookConsumerWidget {
                   ],
                 ),
                 Padding(padding: .symmetric(vertical: 12), child: Divider()),
-                DividerText("Enter a homeserver domain:"),
+                const SectionHeader(
+                  "Enter a homeserver domain:",
+                  padding: .fromLTRB(4, 8, 4, 8),
+                ),
                 Row(
                   spacing: 8,
                   children: [
@@ -184,7 +188,10 @@ class const SelectServerPage({super.key}) extends HookConsumerWidget {
                     ),
                   ],
                 ),
-                DividerText("Or, choose from some popular homeservers:"),
+                const SectionHeader(
+                  "Or, choose from some popular homeservers:",
+                  padding: .fromLTRB(4, 16, 4, 8),
+                ),
                 ...(<Homeserver>[
                   .new(
                     name: "Matrix.org",
@@ -212,6 +219,7 @@ class const SelectServerPage({super.key}) extends HookConsumerWidget {
                   // ),
                 ].map(
                   (homeserver) => Card(
+                    clipBehavior: .antiAlias,
                     child: ListTile(
                       enabled: !isLoading.value,
                       title: Text(homeserver.name),

@@ -1,8 +1,8 @@
 import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:flutter_hooks/flutter_hooks.dart";
 import "package:material_ui/material_ui.dart";
-import "package:nexus/models/tagger_option.dart";
-import "package:nexus/widgets/composer/overlays/tagger_options.dart";
+import "package:nexus/models/suggestion.dart";
+import "package:nexus/widgets/composer/suggestion_list.dart";
 import "package:nexus/controllers/members_by_status.dart";
 import "package:nexus/helpers/extensions/better_when.dart";
 import "package:nexus/helpers/extensions/get_localpart.dart";
@@ -14,7 +14,7 @@ class const UserOverlay(
   final String query, {
   required final String roomId,
   required final void Function(String markdown) onPick,
-  required final ObjectRef<TaggerKeyHandler?> keyHandler,
+  required final ObjectRef<SuggestionKeyHandler?> keyHandler,
   super.key,
 }) extends ConsumerWidget {
   @override
@@ -24,7 +24,7 @@ class const UserOverlay(
       )
       .betterWhen(
         loading: SizedBox.shrink,
-        data: (members) => TaggerOptions(
+        data: (members) => SuggestionList(
           query,
           keyHandler: keyHandler,
           members
@@ -39,7 +39,7 @@ class const UserOverlay(
               .map(
                 (member) => switch (member.content) {
                   MembershipContent(:final displayName, :final avatarUrl) =>
-                    TaggerOption(
+                    Suggestion(
                       leading: AvatarOrHash(
                         avatarUrl,
                         displayName ?? member.stateKey!.localpart!,

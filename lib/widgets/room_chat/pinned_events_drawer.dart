@@ -1,6 +1,7 @@
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:material_ui/material_ui.dart";
 import "package:hooks_riverpod/hooks_riverpod.dart";
+import "package:nexus/widgets/common/empty_state.dart";
 import "package:nexus/controllers/pinned_events.dart";
 import "package:nexus/helpers/hooks/chat_scroll.dart";
 import "package:nexus/models/event.dart";
@@ -17,7 +18,6 @@ final class const PinnedEventsDrawer(
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final pinsProvider = ref.watch(PinnedEventsController.provider(roomId));
-    final theme = Theme.of(context);
 
     return Drawer(
       width: 400,
@@ -37,19 +37,9 @@ final class const PinnedEventsDrawer(
           ],
         ),
         body: switch (pinsProvider) {
-          AsyncData(:final value) when value.isEmpty => Center(
-            child: Column(
-              mainAxisSize: .min,
-              children: [
-                Icon(
-                  Icons.push_pin_outlined,
-                  size: 48,
-                  color: theme.colorScheme.onSurface,
-                ),
-                SizedBox(height: 12),
-                Text("No pinned events", style: theme.textTheme.headlineSmall),
-              ],
-            ),
+          AsyncData(:final value) when value.isEmpty => const EmptyState(
+            Icons.push_pin_outlined,
+            "No pinned events",
           ),
           AsyncData(:final value) ||
           AsyncLoading(:final value?) => ListView.builder(

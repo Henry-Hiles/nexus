@@ -1,3 +1,4 @@
+import "package:nexus/widgets/common/empty_state.dart";
 import "package:nexus/widgets/sidebar/invite_card.dart";
 import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:material_ui/material_ui.dart";
@@ -74,12 +75,7 @@ class const InvitesList({super.key}) extends ConsumerWidget implements NavPage {
               label: const Text("Decline all"),
             ),
       body: invites.isEmpty
-          ? Center(
-              child: Text(
-                "No invites",
-                style: Theme.of(context).textTheme.headlineMedium,
-              ),
-            )
+          ? const EmptyState(Icons.inbox_outlined, "No invites")
           : ListView(
               // Leave room for the FAB under the last invite
               padding: const .only(left: 8, top: 8, right: 8, bottom: 88),

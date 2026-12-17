@@ -45,7 +45,7 @@ import "package:nexus/widgets/emoji/sticker_picker.dart";
 import "package:nexus/widgets/composer/create_poll_sheet.dart";
 import "package:nexus/widgets/location/location_picker_sheet.dart";
 import "package:nexus/models/location.dart";
-import "package:nexus/widgets/composer/overlays/tagger_options.dart";
+import "package:nexus/widgets/composer/suggestion_list.dart";
 import "package:nexus/widgets/composer/overlays/emoji_overlay.dart";
 import "package:nexus/widgets/composer/overlays/room_overlay.dart";
 import "package:nexus/widgets/composer/overlays/user_overlay.dart";
@@ -143,7 +143,7 @@ class const Composer(
       [controller],
     );
 
-    final taggerKeyHandler = useRef<TaggerKeyHandler?>(null);
+    final suggestionKeyHandler = useRef<SuggestionKeyHandler?>(null);
     final shouldMention = ref.watch(
       SettingsController.provider.select(
         (settings) => settings.value?.mentionOnReply ?? true,
@@ -472,11 +472,13 @@ class const Composer(
 
     KeyEventResult onTextFieldKeyEvent(FocusNode node, KeyEvent event) {
       if (event is KeyDownEvent && event.logicalKey == .escape) {
-        // Closes the tagger's options first, then the reply or edit
-        taggerKeyHandler.value == null ? dismiss() : controller.dismissSearch();
+        // Closes the suggestions first, then the reply or edit
+        suggestionKeyHandler.value == null
+            ? dismiss()
+            : controller.dismissSearch();
         return .handled;
       }
-      if (taggerKeyHandler.value?.call(event) == .handled) return .handled;
+      if (suggestionKeyHandler.value?.call(event) == .handled) return .handled;
 
       if (textCommands.lastOrNull case final command?
           when event is KeyDownEvent &&
@@ -614,18 +616,18 @@ class const Composer(
                 (trigger: "@", :final query, :final start) => UserOverlay(
                   query,
                   roomId: roomId,
-                  keyHandler: taggerKeyHandler,
+                  keyHandler: suggestionKeyHandler,
                   onPick: (markdown) => pickTag(markdown, start),
                 ),
                 (trigger: "#", :final query, :final start) => RoomOverlay(
                   query,
-                  keyHandler: taggerKeyHandler,
+                  keyHandler: suggestionKeyHandler,
                   onPick: (markdown) => pickTag(markdown, start),
                 ),
                 (trigger: ":", :final query, :final start) => EmojiOverlay(
                   query,
                   roomId: roomId,
-                  keyHandler: taggerKeyHandler,
+                  keyHandler: suggestionKeyHandler,
                   onPick: (markdown) => pickTag(markdown, start),
                 ),
                 _ => SizedBox(width: .infinity),
@@ -641,10 +643,11 @@ class const Composer(
                 controller: controller,
                 onPick: pickBotCommand,
                 onPickText: pickTextCommand,
+                keyHandler: suggestionKeyHandler,
               ),
             ),
             ClipRRect(
-              borderRadius: .all(.circular(12)),
+              borderRadius: .all(.circular(24)),
               child: Column(
                 children: [
                   RelationPreview(
@@ -919,7 +922,13 @@ class const Composer(
                                         removeTooltip: "Remove command",
                                         onRemove: () =>
                                             removeBotCommand(keepText: false),
-                                        onKeyEvent: sendOnEnter,
+                                        onKeyEvent: (node, event) =>
+                                            suggestionKeyHandler.value?.call(
+                                                  event,
+                                                ) ==
+                                                .handled
+                                            ? .handled
+                                            : sendOnEnter(node, event),
                                         BotCommandForm(
                                           draft,
                                           key: ValueKey(draft.command),
@@ -1024,7 +1033,7 @@ class const Composer(
                                   },
                                 ),
                               ),
-                              IconButton(
+                              IconButton.filled(
                                 onPressed:
                                     attachment != null && attachment.$2 == null
                                     ? null

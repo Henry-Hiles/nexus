@@ -3,6 +3,7 @@ import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
 import "package:flutter_hooks/flutter_hooks.dart";
 import "package:hooks_riverpod/hooks_riverpod.dart";
+import "package:nexus/widgets/common/empty_state.dart";
 import "package:nexus/controllers/call.dart";
 import "package:nexus/controllers/client.dart";
 import "package:nexus/controllers/client_state.dart";
@@ -78,14 +79,8 @@ final class const RoomChat({
     final memberListOpened = ref
         .watch(MemberListOpenedController.provider)
         .requireValue;
-    final theme = Theme.of(context);
 
-    final nothing = Center(
-      child: Text(
-        "Nothing to see here...",
-        style: theme.textTheme.headlineMedium,
-      ),
-    );
+    const nothing = EmptyState(Icons.forum_outlined, "Nothing to see here...");
     if (userId == null || this.roomId == null) {
       return Scaffold(
         appBar: RoomAppbar(

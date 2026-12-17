@@ -1,8 +1,8 @@
 import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:flutter_hooks/flutter_hooks.dart";
 import "package:material_ui/material_ui.dart";
-import "package:nexus/models/tagger_option.dart";
-import "package:nexus/widgets/composer/overlays/tagger_options.dart";
+import "package:nexus/models/suggestion.dart";
+import "package:nexus/widgets/composer/suggestion_list.dart";
 import "package:nexus/controllers/rooms.dart";
 import "package:nexus/controllers/via.dart";
 import "package:nexus/helpers/extensions/weighted_search.dart";
@@ -11,13 +11,13 @@ import "package:nexus/widgets/avatars/avatar_or_hash.dart";
 class const RoomOverlay(
   final String query, {
   required final void Function(String markdown) onPick,
-  required final ObjectRef<TaggerKeyHandler?> keyHandler,
+  required final ObjectRef<SuggestionKeyHandler?> keyHandler,
   super.key,
 }) extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final rooms = ref.watch(RoomsController.provider);
-    return TaggerOptions(
+    return SuggestionList(
       query,
       keyHandler: keyHandler,
       rooms.values
@@ -35,7 +35,7 @@ class const RoomOverlay(
                 room.metadata?.canonicalAlias ??
                 room.metadata?.id ??
                 "Unknown Room";
-            return TaggerOption(
+            return Suggestion(
               leading: AvatarOrHash(
                 room.metadata?.avatar,
                 name,

@@ -38,7 +38,7 @@ import "package:nexus/models/show_and_send.dart";
 import "package:nexus/models/swipe_to_reply.dart";
 import "package:nexus/main.dart";
 import "package:nexus/widgets/avatars/avatar_or_hash.dart";
-import "package:nexus/widgets/common/divider_text.dart";
+import "package:nexus/widgets/common/section_header.dart";
 import "package:nexus/widgets/avatars/image_pack_avatar.dart";
 import "package:nexus/widgets/settings/block_user_field.dart";
 import "package:nexus/widgets/settings/dialog_list_tile.dart";
@@ -153,10 +153,7 @@ class SettingsSectionsController
       title: title,
       description: description,
       icon: icon,
-      builder: (title, _, _) => Padding(
-        padding: .symmetric(horizontal: 16),
-        child: DividerText(title),
-      ),
+      builder: (title, _, _) => SectionHeader(title),
     );
 
     /// A switch for push rules, which is disabled while [onChanged] saves. A

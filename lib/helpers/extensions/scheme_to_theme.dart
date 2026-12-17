@@ -15,8 +15,14 @@ extension SchemeToTheme on ColorScheme {
       brightness: brightness,
     ).textTheme;
     return .from(colorScheme: this).copyWith(
-      cardTheme: .new(color: primaryContainer),
+      cardTheme: .new(color: surfaceContainer, elevation: 0),
       badgeTheme: .new(backgroundColor: primary, textColor: onPrimary),
+      // The 2024 M3 indicators and sliders, which are opt-in until year2023
+      // defaults to false
+      // ignore: deprecated_member_use
+      progressIndicatorTheme: const .new(year2023: false),
+      // ignore: deprecated_member_use
+      sliderTheme: const .new(year2023: false),
       popupMenuTheme: .new(
         shape: RoundedRectangleBorder(borderRadius: .circular(16)),
         color: surfaceContainerHigh,

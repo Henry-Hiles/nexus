@@ -37,7 +37,7 @@ import "package:nexus/models/power_level_permission.dart";
 import "package:nexus/models/setting.dart";
 import "package:nexus/models/settings_category.dart";
 import "package:nexus/widgets/avatars/avatar_or_hash.dart";
-import "package:nexus/widgets/common/divider_text.dart";
+import "package:nexus/widgets/common/section_header.dart";
 import "package:nexus/widgets/avatars/image_pack_avatar.dart";
 import "package:nexus/widgets/settings/add_users_power_level_sheet.dart";
 import "package:nexus/widgets/settings/aliases_sheet.dart";
@@ -279,10 +279,7 @@ class RoomSettingsSectionsController(final String roomId)
       title: title,
       description: description,
       icon: icon,
-      builder: (title, _, _) => Padding(
-        padding: .symmetric(horizontal: 16),
-        child: DividerText(title),
-      ),
+      builder: (title, _, _) => SectionHeader(title),
     );
 
     Future<void> setPowerLevels(PowerLevelsContent content) => ref

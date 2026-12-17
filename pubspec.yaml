@@ -103,6 +103,7 @@ dependencies:
             url: https://github.com/Henry-Hiles/material_3_expressive
             path: packages/navigation_rail_m3e
     m3e_card_list: 1.0.0
+    m3e_loading_indicator: 1.0.1
     xdg_directories: 1.1.0
     package_info_plus: 10.2.2
     app_links: 7.2.2

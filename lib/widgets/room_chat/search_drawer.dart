@@ -2,6 +2,7 @@ import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:flutter_hooks/flutter_hooks.dart";
 import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:nexus/widgets/common/empty_state.dart";
 import "package:nexus/controllers/event_search.dart";
 import "package:nexus/helpers/hooks/chat_scroll.dart";
 import "package:nexus/main.dart";
@@ -25,7 +26,6 @@ final class const SearchDrawer(
       query: query.value,
     ));
     final results = ref.watch(provider);
-    final theme = Theme.of(context);
 
     void search() {
       final text = controller.text.trim();
@@ -37,17 +37,6 @@ final class const SearchDrawer(
         query.value = text;
       }
     }
-
-    Widget placeholder(IconData icon, String text) => Center(
-      child: Column(
-        mainAxisSize: .min,
-        children: [
-          Icon(icon, size: 48, color: theme.colorScheme.onSurface),
-          SizedBox(height: 12),
-          Text(text, style: theme.textTheme.headlineSmall),
-        ],
-      ),
-    );
 
     return Drawer(
       width: 400,
@@ -88,10 +77,10 @@ final class const SearchDrawer(
             ),
             Expanded(
               child: query.value.isEmpty
-                  ? placeholder(Icons.search, "Search for events")
+                  ? EmptyState(Icons.search, "Search for events")
                   : switch (results) {
                       AsyncData(:final value) when value.rowIds.isEmpty =>
-                        placeholder(Icons.search_off, "No results"),
+                        EmptyState(Icons.search_off, "No results"),
                       AsyncData(:final value) ||
                       AsyncLoading(:final value?) => ListView.builder(
                         padding: .all(8),

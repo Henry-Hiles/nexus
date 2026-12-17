@@ -10,7 +10,7 @@ import "package:nexus/helpers/extensions/better_when.dart";
 import "package:nexus/helpers/extensions/weighted_search.dart";
 import "package:nexus/models/settings_category.dart";
 import "package:nexus/widgets/pages/settings_category.dart";
-import "package:nexus/widgets/common/divider_text.dart";
+import "package:nexus/widgets/common/section_header.dart";
 import "package:nexus/widgets/common/highlight_wrapper.dart";
 import "package:nexus/widgets/common/m3e_rail_theme.dart";
 import "package:super_sliver_list/super_sliver_list.dart";
@@ -126,11 +126,9 @@ class const SettingsLayout({
                               .mapTo(
                                 (section, categories) => [
                                   SliverToBoxAdapter(
-                                    child: Padding(
-                                      padding: EdgeInsets.symmetric(
-                                        horizontal: 16,
-                                      ).copyWith(bottom: 4),
-                                      child: DividerText(section),
+                                    child: SectionHeader(
+                                      section,
+                                      padding: const .fromLTRB(16, 20, 16, 8),
                                     ),
                                   ),
                                   SliverM3ECardList(
@@ -141,7 +139,7 @@ class const SettingsLayout({
                                     margin: .symmetric(horizontal: 12),
                                     color: Theme.of(context)
                                         .colorScheme
-                                        .primaryContainer,
+                                        .surfaceContainerHigh,
                                     itemCount: categories.length,
                                     onTap: (index) => Navigator.of(context)
                                         .push(
@@ -182,7 +180,7 @@ class const SettingsLayout({
                                       categoryGroup,
                                       categories,
                                     ) => NavigationRailM3ESection(
-                                      header: DividerText(categoryGroup),
+                                      header: Text(categoryGroup),
                                       destinations: categories
                                           .map(
                                             (category) =>
@@ -237,10 +235,8 @@ class const SettingsLayout({
             ? settingsContent
             : Dialog(
                 constraints: .loose(.new(900, 600)),
-                child: ClipRRect(
-                  borderRadius: .circular(12),
-                  child: settingsContent,
-                ),
+                clipBehavior: .antiAlias,
+                child: settingsContent,
               );
       },
     ),

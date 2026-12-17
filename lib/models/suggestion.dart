@@ -1,6 +1,6 @@
 import "package:flutter/widgets.dart";
 
-class const TaggerOption({
+class const Suggestion({
   required final String title,
   final String? subtitle,
   final Widget? leading,

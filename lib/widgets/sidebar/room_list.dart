@@ -1,3 +1,4 @@
+import "package:nexus/widgets/common/loading.dart";
 import "package:nexus/widgets/sidebar/spaces_rail.dart";
 import "package:nexus/widgets/sidebar/rooms_pane.dart";
 
@@ -45,7 +46,7 @@ class const RoomList({super.key}) extends ConsumerWidget implements NavPage {
           error,
           stackTrace,
         ),
-        _ => const Center(child: CircularProgressIndicator()),
+        _ => const Loading(),
       };
     }
 

@@ -1,6 +1,7 @@
 import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:material_adaptive_sheets/material_adaptive_sheets.dart";
+import "package:m3e_loading_indicator/m3e_loading_indicator.dart";
 import "package:nexus/controllers/client.dart";
 import "package:nexus/helpers/file_dialog_helper.dart";
 import "package:nexus/helpers/hooks/saving.dart";
@@ -48,7 +49,7 @@ class const EditableAvatar({
       child: Stack(
         children: [
           child,
-          if (saving.active) const Center(child: CircularProgressIndicator()),
+          if (saving.active) const Center(child: M3ELoadingIndicator()),
           Positioned(
             right: dimension * 0.01,
             bottom: dimension * 0.01,

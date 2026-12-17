@@ -1,5 +1,6 @@
 import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:nexus/widgets/common/empty_state.dart";
 import "package:nexus/controllers/thread_list.dart";
 import "package:nexus/controllers/rooms.dart";
 import "package:nexus/helpers/extensions/thread_events.dart";
@@ -136,20 +137,7 @@ final class const ThreadsDrawer(
               },
             ),
           AsyncLoading() => Loading(),
-          AsyncData() => Center(
-            child: Column(
-              mainAxisSize: .min,
-              children: [
-                Icon(
-                  Icons.forum_outlined,
-                  size: 48,
-                  color: theme.colorScheme.onSurface,
-                ),
-                SizedBox(height: 12),
-                Text("No threads", style: theme.textTheme.headlineSmall),
-              ],
-            ),
-          ),
+          AsyncData() => const EmptyState(Icons.forum_outlined, "No threads"),
         },
       ),
     );

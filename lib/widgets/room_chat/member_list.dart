@@ -4,6 +4,7 @@ import "package:flutter_hooks/flutter_hooks.dart";
 import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:m3e_buttons/m3e_buttons.dart";
 import "package:m3e_card_list/m3e_card_list.dart";
+import "package:nexus/widgets/common/empty_state.dart";
 import "package:nexus/controllers/banned_warning_dismissed.dart";
 import "package:nexus/controllers/members.dart";
 import "package:nexus/controllers/power_level.dart";
@@ -14,7 +15,7 @@ import "package:nexus/helpers/extensions/displayname_color.dart";
 import "package:nexus/models/content/membership.dart";
 import "package:nexus/models/membership_status.dart";
 import "package:nexus/widgets/avatars/avatar_or_hash.dart";
-import "package:nexus/widgets/common/divider_text.dart";
+import "package:nexus/widgets/common/section_header.dart";
 import "package:nexus/widgets/room_chat/banned_warning_dialog.dart";
 import "package:nexus/widgets/common/error_dialog.dart";
 import "package:nexus/widgets/common/loading.dart";
@@ -73,13 +74,10 @@ class const MemberList(final String roomId, {super.key})
               ),
               AsyncData(:final value) || AsyncLoading(:final value?) =>
                 value.isEmpty
-                    ? Center(
-                        child: Padding(
-                          padding: .symmetric(vertical: 18),
-                          child: Text(
-                            "No ${options.keys.toIList()[statusIndex.value]} Members",
-                            style: Theme.of(context).textTheme.headlineSmall,
-                          ),
+                    ? Expanded(
+                        child: EmptyState(
+                          Icons.people_outline,
+                          "No ${options.keys.toIList()[statusIndex.value]} Members",
                         ),
                       )
                     : Expanded(
@@ -90,21 +88,19 @@ class const MemberList(final String roomId, {super.key})
 
                             return [
                               SliverToBoxAdapter(
-                                child: Padding(
-                                  padding: .symmetric(horizontal: 16),
-                                  child: DividerText(
-                                    powerLevel == null
-                                        ? "Creators"
-                                        : "Power Level $powerLevel",
-                                  ),
+                                child: SectionHeader(
+                                  powerLevel == null
+                                      ? "Creators"
+                                      : "Power Level $powerLevel",
+                                  padding: const .fromLTRB(16, 20, 16, 8),
                                 ),
                               ),
                               SliverM3ECardList(
-                                padding: .all(4),
+                                padding: .zero,
                                 color: Theme.of(context)
                                     .colorScheme
                                     .surfaceContainerHigh,
-                                margin: .symmetric(horizontal: 12, vertical: 4),
+                                margin: const .fromLTRB(12, 0, 12, 4),
                                 itemCount: members.length,
                                 itemBuilder: (context, index) =>
                                     switch (members[index].content) {
@@ -115,6 +111,12 @@ class const MemberList(final String roomId, {super.key})
                                         Consumer(
                                           builder: (context, ref, _) =>
                                               ListTile(
+                                                contentPadding: const .fromSTEB(
+                                                  20,
+                                                  4,
+                                                  28,
+                                                  4,
+                                                ),
                                                 onTap: () =>
                                                     context.showUserPopover(
                                                       members[index].stateKey!,

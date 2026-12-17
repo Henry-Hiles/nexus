@@ -3,6 +3,7 @@ import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart";
 import "package:html/dom.dart" as dom;
+import "package:m3e_loading_indicator/m3e_loading_indicator.dart";
 import "package:nexus/helpers/extensions/get_link_info.dart";
 import "package:nexus/helpers/launch_helper.dart";
 import "package:nexus/helpers/mxc_image.dart";
@@ -111,7 +112,7 @@ class const Html(
                       loadingBuilder: (_, child, loadingProgress) =>
                           loadingProgress == null
                           ? child
-                          : CircularProgressIndicator(),
+                          : const M3ELoadingIndicator(),
                     ),
                   ),
                 ),

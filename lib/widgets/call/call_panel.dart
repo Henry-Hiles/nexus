@@ -6,6 +6,7 @@ import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:livekit_client/livekit_client.dart";
 import "package:material_ui/material_ui.dart";
 import "package:collection/collection.dart";
+import "package:nexus/widgets/common/loading.dart";
 import "package:nexus/controllers/call_connection.dart";
 import "package:nexus/controllers/call_subscriptions.dart";
 import "package:nexus/controllers/room_call.dart";
@@ -126,7 +127,7 @@ class const CallPanel(final String roomId, {super.key})
             ),
             Expanded(
               child: tiles.isEmpty
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const Loading()
                   // As even a grid as fits, at 16:9 where there's room
                   : LayoutBuilder(
                       builder: (context, constraints) {

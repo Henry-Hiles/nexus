@@ -8,8 +8,10 @@ import "package:nexus/controllers/bot_argument_suggestions.dart";
 import "package:nexus/controllers/bot_command_draft.dart";
 import "package:nexus/models/bot_argument_suggestion.dart";
 import "package:nexus/models/bot_command.dart";
+import "package:nexus/models/suggestion.dart";
 import "package:nexus/models/text_command.dart";
 import "package:nexus/widgets/avatars/avatar_or_hash.dart";
+import "package:nexus/widgets/composer/suggestion_list.dart";
 
 class const BotCommandPanel(
   final ComposerParams composer, {
@@ -18,6 +20,7 @@ class const BotCommandPanel(
   required final TextEditingController controller,
   required final void Function(BotCommand command) onPick,
   required final void Function(TextCommand command) onPickText,
+  required final ObjectRef<SuggestionKeyHandler?> keyHandler,
   super.key,
 }) extends HookConsumerWidget {
   @override
@@ -44,119 +47,122 @@ class const BotCommandPanel(
       return () => controller.removeListener(update);
     }, [controller]);
 
-    ListTile commandTile(BotCommand command, {VoidCallback? onTap}) => .new(
-      leading: AvatarOrHash(command.botAvatar, command.botName, dimension: 32),
-      title: Text(command.prefix),
-      subtitle: Text(command.about, maxLines: 1, overflow: .ellipsis),
-      onTap: onTap,
+    Widget commandAvatar(BotCommand command) =>
+        AvatarOrHash(command.botAvatar, command.botName, dimension: 32);
+
+    return TextFieldTapRegion(
+      child: switch (ref.watch(draftProvider)) {
+        null => SuggestionList(text.value, keyHandler: keyHandler, [
+          ...textCommands
+              .where((command) => command.completes(text.value))
+              .map(
+                (command) => Suggestion(
+                  leading: AvatarOrHash(null, "gomuks", dimension: 32),
+                  title: command.prefix,
+                  subtitle: "gomuks · ${command.description}",
+                  onSelect: () => onPickText(command),
+                ),
+              ),
+          ...commands
+              .where((command) => command.completes(text.value))
+              .map(
+                (command) => Suggestion(
+                  leading: commandAvatar(command),
+                  title: command.prefix,
+                  subtitle: command.about,
+                  onSelect: () => onPick(command),
+                ),
+              ),
+        ]),
+        final draft => SuggestionList(
+          // A new parameter, or new text in it, starts at the top
+          switch (draft.focusedParameter) {
+            final parameter? => (parameter.key, draft.texts[parameter.key]),
+            null => null,
+          },
+          keyHandler: keyHandler,
+          header: [
+            ListTile(
+              leading: commandAvatar(draft.command),
+              title: Text(draft.command.prefix),
+              subtitle: Text(
+                draft.command.about,
+                maxLines: 1,
+                overflow: .ellipsis,
+              ),
+            ),
+            if (draft.focusedParameter case final parameter?)
+              ListTile(
+                title: Text(
+                  parameter.key,
+                  style: .new(color: theme.colorScheme.primary),
+                ),
+                subtitle: switch ((
+                  draft.errors[parameter.key],
+                  parameter.description,
+                )) {
+                  (final error?, _) => Text(
+                    error,
+                    style: .new(color: theme.colorScheme.error),
+                  ),
+                  (null, final description?) => Text(description),
+                  (null, null) => null,
+                },
+                trailing: Text(
+                  parameter.schema.label,
+                  style: theme.textTheme.labelSmall,
+                ),
+              ),
+          ],
+          footer: [
+            if (draft.hiddenOptions.isNotEmpty)
+              Padding(
+                padding: .all(8),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: .center,
+                  children: [
+                    Text("Optional", style: theme.textTheme.labelMedium),
+                    ...draft.hiddenOptions.map(
+                      (option) => ActionChip(
+                        avatar: Icon(Icons.add),
+                        label: Text(option.key),
+                        tooltip: option.description,
+                        onPressed: () => ref
+                            .read(draftProvider.notifier)
+                            .addOption(option.key),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+          ref
+              .watch(suggestionsProvider)
+              .map(
+                (suggestion) => Suggestion(
+                  leading: switch (suggestion) {
+                    BotArgumentSuggestion(room: _?) => AvatarOrHash(
+                      suggestion.avatar,
+                      suggestion.title,
+                      fallback: Icon(Icons.numbers),
+                    ),
+                    BotArgumentSuggestion(subtitle: _?) => AvatarOrHash(
+                      suggestion.avatar,
+                      suggestion.title,
+                    ),
+                    _ => null,
+                  },
+                  title: suggestion.title,
+                  subtitle: suggestion.subtitle,
+                  onSelect: () =>
+                      ref.read(suggestionsProvider.notifier).pick(suggestion),
+                ),
+              )
+              .toList(),
+        ),
+      },
     );
-
-    final children = switch (ref.watch(draftProvider)) {
-      null => [
-        ...textCommands
-            .where((command) => command.completes(text.value))
-            .map(
-              (command) => ListTile(
-                leading: AvatarOrHash(null, "gomuks", dimension: 32),
-                title: Text(command.prefix),
-                subtitle: Text(
-                  "gomuks · ${command.description}",
-                  maxLines: 1,
-                  overflow: .ellipsis,
-                ),
-                onTap: () => onPickText(command),
-              ),
-            ),
-        ...commands
-            .where((command) => command.completes(text.value))
-            .map(
-              (command) => commandTile(command, onTap: () => onPick(command)),
-            ),
-      ],
-      final draft => [
-        commandTile(draft.command),
-        if (draft.focusedParameter case final parameter?)
-          ListTile(
-            title: Text(
-              parameter.key,
-              style: .new(color: theme.colorScheme.primary),
-            ),
-            subtitle: switch ((
-              draft.errors[parameter.key],
-              parameter.description,
-            )) {
-              (final error?, _) => Text(
-                error,
-                style: .new(color: theme.colorScheme.error),
-              ),
-              (null, final description?) => Text(description),
-              (null, null) => null,
-            },
-            trailing: Text(
-              parameter.schema.label,
-              style: theme.textTheme.labelSmall,
-            ),
-          ),
-        ...ref
-            .watch(suggestionsProvider)
-            .map(
-              (suggestion) => ListTile(
-                leading: switch (suggestion) {
-                  BotArgumentSuggestion(room: _?) => AvatarOrHash(
-                    suggestion.avatar,
-                    suggestion.title,
-                    fallback: Icon(Icons.numbers),
-                  ),
-                  BotArgumentSuggestion(subtitle: _?) => AvatarOrHash(
-                    suggestion.avatar,
-                    suggestion.title,
-                  ),
-                  _ => null,
-                },
-                title: Text(suggestion.title),
-                subtitle: switch (suggestion.subtitle) {
-                  final subtitle? => Text(subtitle),
-                  null => null,
-                },
-                onTap: () =>
-                    ref.read(suggestionsProvider.notifier).pick(suggestion),
-              ),
-            ),
-        if (draft.hiddenOptions.isNotEmpty)
-          Padding(
-            padding: EdgeInsets.symmetric(horizontal: 16).copyWith(bottom: 12),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              crossAxisAlignment: .center,
-              children: [
-                Text("Optional", style: theme.textTheme.labelMedium),
-                ...draft.hiddenOptions.map(
-                  (option) => ActionChip(
-                    avatar: Icon(Icons.add),
-                    label: Text(option.key),
-                    tooltip: option.description,
-                    onPressed: () =>
-                        ref.read(draftProvider.notifier).addOption(option.key),
-                  ),
-                ),
-              ],
-            ),
-          ),
-      ],
-    };
-
-    return children.isEmpty
-        ? SizedBox(width: double.infinity)
-        : TextFieldTapRegion(
-            child: Card(
-              margin: .only(bottom: 8),
-              clipBehavior: .antiAlias,
-              child: ConstrainedBox(
-                constraints: .new(maxHeight: 320),
-                child: ListView(shrinkWrap: true, children: children),
-              ),
-            ),
-          );
   }
 }

@@ -4,6 +4,7 @@ import "package:m3e_buttons/m3e_buttons.dart";
 import "package:material_ui/material_ui.dart";
 import "package:flutter_hooks/flutter_hooks.dart";
 import "package:hooks_riverpod/hooks_riverpod.dart";
+import "package:nexus/widgets/common/empty_state.dart";
 import "package:nexus/controllers/notification_request.dart";
 import "package:nexus/controllers/notifications.dart";
 import "package:nexus/helpers/extensions/focus_room.dart";
@@ -139,11 +140,9 @@ class const NotificationsList({super.key})
               child: switch (notifications) {
                 AsyncData(:final value) || AsyncLoading(:final value?) =>
                   value.isEmpty
-                      ? Center(
-                          child: Text(
-                            "No notifications yet",
-                            style: Theme.of(context).textTheme.headlineMedium,
-                          ),
+                      ? const EmptyState(
+                          Icons.notifications_none,
+                          "No notifications yet",
                         )
                       : SuperListView.builder(
                           listController: listController.value,

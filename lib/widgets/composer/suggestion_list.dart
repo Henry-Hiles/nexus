@@ -4,14 +4,18 @@ import "package:flutter/semantics.dart";
 import "package:flutter/services.dart";
 import "package:flutter_hooks/flutter_hooks.dart";
 import "package:material_ui/material_ui.dart";
-import "package:nexus/models/tagger_option.dart";
+import "package:nexus/models/suggestion.dart";
 
-typedef TaggerKeyHandler = KeyEventResult Function(KeyEvent event);
+typedef SuggestionKeyHandler = KeyEventResult Function(KeyEvent event);
 
-class const TaggerOptions(
-  final String query,
-  final List<TaggerOption> options, {
-  required final ObjectRef<TaggerKeyHandler?> keyHandler,
+/// Suggestions for what's being typed, which the arrow keys highlight and
+/// Enter picks. Rows that can't be picked can go in [header] and [footer].
+class const SuggestionList(
+  final Object? query,
+  final List<Suggestion> options, {
+  required final ObjectRef<SuggestionKeyHandler?> keyHandler,
+  final List<Widget> header = const [],
+  final List<Widget> footer = const [],
   super.key,
 }) extends HookWidget {
   @override
@@ -60,7 +64,7 @@ class const TaggerOptions(
             Directionality.of(context),
           );
           return .handled;
-        case .enter || .tab when event is KeyDownEvent:
+        case .enter when event is KeyDownEvent:
           options[selected].onSelect();
           return .handled;
         default:
@@ -78,7 +82,9 @@ class const TaggerOptions(
       };
     }, [keyHandler]);
 
-    if (options.isEmpty) return SizedBox(width: .infinity);
+    if (options.isEmpty && header.isEmpty && footer.isEmpty) {
+      return SizedBox(width: .infinity);
+    }
 
     final theme = Theme.of(context);
     return Card(
@@ -90,28 +96,30 @@ class const TaggerOptions(
         child: ListView(
           shrinkWrap: true,
           padding: .all(8),
-          children: options.indexed
-              .map(
-                (entry) => ListTile(
-                  key: entry.$1 == selected ? selectedKey : null,
-                  selected: entry.$1 == selected,
-                  selectedTileColor: theme.colorScheme.secondaryContainer,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: .all(.circular(12)),
-                  ),
-                  leading: entry.$2.leading,
-                  title: Text(entry.$2.title),
-                  subtitle: entry.$2.subtitle == null
-                      ? null
-                      : Text(
-                          entry.$2.subtitle!,
-                          maxLines: 1,
-                          overflow: .ellipsis,
-                        ),
-                  onTap: entry.$2.onSelect,
+          children: [
+            ...header,
+            ...options.indexed.map(
+              (entry) => ListTile(
+                key: entry.$1 == selected ? selectedKey : null,
+                selected: entry.$1 == selected,
+                selectedTileColor: theme.colorScheme.secondaryContainer,
+                shape: RoundedRectangleBorder(
+                  borderRadius: .all(.circular(12)),
                 ),
-              )
-              .toList(),
+                leading: entry.$2.leading,
+                title: Text(entry.$2.title),
+                subtitle: entry.$2.subtitle == null
+                    ? null
+                    : Text(
+                        entry.$2.subtitle!,
+                        maxLines: 1,
+                        overflow: .ellipsis,
+                      ),
+                onTap: entry.$2.onSelect,
+              ),
+            ),
+            ...footer,
+          ],
         ),
       ),
     );

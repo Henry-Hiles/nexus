@@ -10,7 +10,6 @@ import "package:nexus/helpers/extensions/room_destinations.dart";
 import "package:nexus/widgets/common/appbar.dart";
 import "package:nexus/widgets/rooms/room_title.dart";
 import "package:nexus/widgets/avatars/avatar_or_hash.dart";
-import "package:nexus/widgets/common/divider_widget.dart";
 import "package:nexus/widgets/common/m3e_rail_theme.dart";
 import "package:nexus/widgets/rooms/room_summary_sheet.dart";
 import "package:nexus/widgets/rooms/room_menu_button.dart";
@@ -58,11 +57,7 @@ class const RoomsPane({super.key}) extends ConsumerWidget {
       ),
       body: M3ERailTheme(
         extensions: [
-          NavigationRailM3ETheme(
-            itemExpandedHeight: 48,
-            iconLabelGap: 16,
-            sectionHeaderSpacingTop: 0,
-          ),
+          NavigationRailM3ETheme(itemExpandedHeight: 48, iconLabelGap: 16),
         ],
         builder: (context) => Padding(
           padding: const .only(top: 4),
@@ -97,26 +92,24 @@ class const RoomsPane({super.key}) extends ConsumerWidget {
               ...selectedSpace.subSpaces
                   .map(
                     (subSpace) => NavigationRailM3ESection(
-                      header: DividerWidget(
-                        Row(
-                          mainAxisSize: .min,
-                          spacing: 8,
-                          children: [
-                            if (subSpace.room.metadata?.avatar != null)
-                              AvatarOrHash(
-                                subSpace.room.metadata?.avatar,
-                                subSpace.room.metadata?.name ?? "Unnamed Room",
-                                dimension: 16,
-                              ),
-                            Flexible(
-                              child: Text(
-                                subSpace.room.metadata?.name ?? "Unnamed Space",
-                                maxLines: 1,
-                                overflow: .ellipsis,
-                              ),
+                      header: Row(
+                        mainAxisSize: .min,
+                        spacing: 8,
+                        children: [
+                          if (subSpace.room.metadata?.avatar != null)
+                            AvatarOrHash(
+                              subSpace.room.metadata?.avatar,
+                              subSpace.room.metadata?.name ?? "Unnamed Room",
+                              dimension: 16,
                             ),
-                          ],
-                        ),
+                          Flexible(
+                            child: Text(
+                              subSpace.room.metadata?.name ?? "Unnamed Space",
+                              maxLines: 1,
+                              overflow: .ellipsis,
+                            ),
+                          ),
+                        ],
                       ),
                       destinations: subSpace.children.toDestinations(
                         isDm: isDm,
@@ -130,7 +123,7 @@ class const RoomsPane({super.key}) extends ConsumerWidget {
                       .new(
                         header: selectedSpace.room == null
                             ? null
-                            : const DividerWidget(Text("Rooms")),
+                            : const Text("Rooms"),
                         destinations: selectedSpace.children.toDestinations(
                           isDm: isDm,
                         ),
