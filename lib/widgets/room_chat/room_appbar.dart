@@ -31,71 +31,80 @@ final class const RoomAppbar({
         ? null
         : ref.watch(RoomsController.provider.select((value) => value[roomId!]));
 
-    return Appbar(
-      onTap: room?.metadata == null
-          ? null
-          : () => context.showAdaptiveSheet(
-              (context) => RoomSummarySheet(.fromMetadata(room!.metadata!)),
-            ),
-      leading: isDesktop
-          ? room == null
-                ? null
-                : AvatarOrHash(
-                    room.metadata?.avatar,
-                    room.metadata?.name ?? "Unnamed Room",
-                    dimension: 24,
-                    fallback: Icon(Icons.numbers),
-                  )
-          : IconButton(
-              onPressed: onOpenDrawer,
-              tooltip: MaterialLocalizations.of(context).openAppDrawerTooltip,
-              icon: CountBadge(
-                Sidebar.totalBadgeCount(ref),
-                child: const DrawerButtonIcon(),
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final showSideActions = isDesktop && constraints.maxWidth >= 500;
+
+        return Appbar(
+          onTap: room?.metadata == null
+              ? null
+              : () => context.showAdaptiveSheet(
+                  (context) => RoomSummarySheet(.fromMetadata(room!.metadata!)),
+                ),
+          leading: isDesktop
+              ? room == null
+                    ? null
+                    : AvatarOrHash(
+                        room.metadata?.avatar,
+                        room.metadata?.name ?? "Unnamed Room",
+                        dimension: 24,
+                        fallback: Icon(Icons.numbers),
+                      )
+              : IconButton(
+                  onPressed: onOpenDrawer,
+                  tooltip: MaterialLocalizations.of(context)
+                      .openAppDrawerTooltip,
+                  icon: CountBadge(
+                    Sidebar.totalBadgeCount(ref),
+                    child: const DrawerButtonIcon(),
+                  ),
+                ),
+          scrolledUnderElevation: 0,
+          backgroundColor: isDesktop ? Colors.transparent : null,
+          title: room == null
+              ? null
+              : RoomTitle(
+                  room.metadata?.name ?? "Unnamed Room",
+                  topic: room.metadata?.topic,
+                ),
+          actions: .new(switch ((room, roomId)) {
+            (final room?, final roomId?) => [
+              CallButton(roomId),
+              if (showSideActions) ...[
+                IconButton(
+                  onPressed: onOpenThreads?.call,
+                  icon: Icon(Icons.forum),
+                  tooltip: "Open threads",
+                ),
+                IconButton(
+                  onPressed: onOpenPinnedMessagesList?.call,
+                  icon: Icon(Icons.push_pin),
+                  tooltip: "Open pinned messages",
+                ),
+              ],
+              IconButton(
+                onPressed: () => onOpenMemberList?.call(context),
+                tooltip: "Open member list",
+                icon: CountBadge(switch (ref.watch(
+                  KnockCountController.provider(roomId),
+                )) {
+                  0 => null,
+                  final count => count,
+                }, child: Icon(Icons.people)),
               ),
-            ),
-      scrolledUnderElevation: 0,
-      backgroundColor: isDesktop ? Colors.transparent : null,
-      title: room == null
-          ? null
-          : RoomTitle(
-              room.metadata?.name ?? "Unnamed Room",
-              topic: room.metadata?.topic,
-            ),
-      actions: .new(switch ((room, roomId)) {
-        (final room?, final roomId?) => [
-          CallButton(roomId),
-          if (isDesktop) ...[
-            IconButton(
-              onPressed: onOpenThreads?.call,
-              icon: Icon(Icons.forum),
-              tooltip: "Open threads",
-            ),
-            IconButton(
-              onPressed: onOpenPinnedMessagesList?.call,
-              icon: Icon(Icons.push_pin),
-              tooltip: "Open pinned messages",
-            ),
-          ],
-          IconButton(
-            onPressed: () => onOpenMemberList?.call(context),
-            tooltip: "Open member list",
-            icon: CountBadge(switch (ref.watch(
-              KnockCountController.provider(roomId),
-            )) {
-              0 => null,
-              final count => count,
-            }, child: Icon(Icons.people)),
-          ),
-          RoomMenuButton(
-            room,
-            onOpenSearch: onOpenSearch,
-            onOpenThreads: isDesktop ? null : onOpenThreads,
-            onOpenPinnedMessages: isDesktop ? null : onOpenPinnedMessagesList,
-          ),
-        ],
-        _ => [],
-      }),
+              RoomMenuButton(
+                room,
+                onOpenSearch: onOpenSearch,
+                onOpenThreads: showSideActions ? null : onOpenThreads,
+                onOpenPinnedMessages: showSideActions
+                    ? null
+                    : onOpenPinnedMessagesList,
+              ),
+            ],
+            _ => [],
+          }),
+        );
+      },
     );
   }
 }

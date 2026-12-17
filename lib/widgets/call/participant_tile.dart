@@ -1,8 +1,11 @@
+import "dart:math";
+
 import "package:collection/collection.dart";
 import "package:flutter_hooks/flutter_hooks.dart";
 import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:livekit_client/livekit_client.dart";
 import "package:material_ui/material_ui.dart";
+import "package:material_adaptive_sheets/material_adaptive_sheets.dart";
 import "package:nexus/controllers/client_state.dart";
 import "package:nexus/controllers/room_call.dart";
 import "package:nexus/controllers/user.dart";
@@ -60,7 +63,10 @@ class const ParticipantTile(
       child: AnimatedContainer(
         duration: const .new(milliseconds: 150),
         decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainer,
+          // A step above the call panel, which is surfaceContainer on mobile
+          color: context.isDesktop
+              ? theme.colorScheme.surfaceContainer
+              : theme.colorScheme.surfaceContainerHighest,
           borderRadius: .circular(16),
         ),
         // In front, as a decoration's border leaves a gap around the video
@@ -80,24 +86,23 @@ class const ParticipantTile(
             if (track != null)
               VideoTrackRenderer(track, fit: screenShare ? .contain : .cover)
             else
-              // As far from the top as the name is from the bottom
-              Padding(
-                padding: const .symmetric(vertical: 40),
-                child: Center(
-                  child: LayoutBuilder(
-                    builder: (context, constraints) {
-                      final space = constraints.biggest.shortestSide - 8;
-                      // Too small to make out, the name says who it is
-                      if (space < 24) return const SizedBox.shrink();
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final size = constraints.biggest;
+                  final top = (size.height - 40 - 32).clamp(0.0, 40.0);
+                  final space = min(size.width, size.height - 40 - top) - 8;
 
-                      return AvatarOrHash(
+                  return Padding(
+                    padding: .only(top: top, bottom: 40),
+                    child: Center(
+                      child: AvatarOrHash(
                         member?.avatarUrl,
                         name,
-                        dimension: space.clamp(24, 96),
-                      );
-                    },
-                  ),
-                ),
+                        dimension: space.clamp(16, 96),
+                      ),
+                    ),
+                  );
+                },
               ),
             if (track != null)
               Positioned(

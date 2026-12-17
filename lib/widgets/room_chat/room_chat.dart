@@ -202,7 +202,7 @@ final class const RoomChat({
 
     final chatColumn = Column(
       children: [
-        if (!inCall) CallPreview(roomId),
+        if (!inCall && !isDesktop) CallPreview(roomId),
         Expanded(
           child: ChatBody(
             chat: chat,
@@ -293,7 +293,12 @@ final class const RoomChat({
                               top: Pane(child: CallPanel(roomId)),
                               bottom: chatPane,
                             )
-                          : chatPane,
+                          : Column(
+                              children: [
+                                CallPreview(roomId, isPane: true),
+                                Expanded(child: chatPane),
+                              ],
+                            ),
                     ),
                     if (showMembers)
                       Pane(

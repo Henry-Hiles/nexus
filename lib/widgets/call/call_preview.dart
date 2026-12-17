@@ -9,10 +9,17 @@ import "package:nexus/controllers/room_call.dart";
 import "package:nexus/controllers/user.dart";
 import "package:nexus/main.dart";
 import "package:nexus/widgets/avatars/avatar_or_hash.dart";
+import "package:nexus/widgets/common/pane.dart";
 
 /// Who's in the call in [roomId], for joining it, while the user isn't in it.
-class const CallPreview(final String roomId, {super.key})
-    extends ConsumerWidget {
+class const CallPreview(
+  final String roomId, {
+
+  /// Whether it's a pane of its own, with the space below it, rather than a
+  /// banner over the timeline.
+  final bool isPane = false,
+  super.key,
+}) extends ConsumerWidget {
   static const maxAvatars = 4;
   static const avatarSize = 32.0;
   static const avatarOverlap = 10.0;
@@ -44,61 +51,71 @@ class const CallPreview(final String roomId, {super.key})
         )
         .toIList();
     final others = userIds.length - names.length;
+    final background = isPane
+        ? theme.colorScheme.surface
+        : theme.colorScheme.surfaceContainerHigh;
 
-    return Material(
-      color: theme.colorScheme.surfaceContainerHigh,
-      child: Padding(
-        padding: const .symmetric(horizontal: 16, vertical: 8),
-        child: Row(
-          spacing: 12,
-          children: [
-            Icon(Icons.call, color: theme.colorScheme.primary),
-            SizedBox(
-              width:
-                  avatarSize +
-                  (shown.length - 1) * (avatarSize - avatarOverlap),
-              height: avatarSize,
-              child: Stack(
-                children: shown
-                    .mapIndexed(
-                      (index, userId) => Positioned(
-                        left: index * (avatarSize - avatarOverlap),
-                        child: CallMemberAvatar(
-                          roomId: roomId,
-                          userId: userId,
-                          dimension: avatarSize,
-                        ),
+    final content = Padding(
+      // The join button's corners follow the pane's
+      padding: isPane
+          ? const .fromLTRB(20, 8, 8, 8)
+          : const .symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        spacing: 12,
+        children: [
+          Icon(Icons.call, color: theme.colorScheme.primary),
+          SizedBox(
+            width:
+                avatarSize + (shown.length - 1) * (avatarSize - avatarOverlap),
+            height: avatarSize,
+            child: Stack(
+              children: shown
+                  .mapIndexed(
+                    (index, userId) => Positioned(
+                      left: index * (avatarSize - avatarOverlap),
+                      child: CallMemberAvatar(
+                        roomId: roomId,
+                        userId: userId,
+                        dimension: avatarSize,
+                        ringColor: background,
                       ),
-                    )
-                    .toList(),
-              ),
+                    ),
+                  )
+                  .toList(),
             ),
-            Expanded(
-              child: Text(
-                switch ((names.unlockView, others)) {
-                  ([final name], 0) => "$name is in the call",
-                  ([final first, final last], 0) =>
-                    "$first and $last are in the call",
-                  (_, _) =>
-                    "${names.join(", ")} and $others "
-                        "${others == 1 ? "other" : "others"} are in the call",
-                },
-                maxLines: 2,
-                overflow: .ellipsis,
-              ),
+          ),
+          Expanded(
+            child: Text(
+              switch ((names.unlockView, others)) {
+                ([final name], 0) => "$name is in the call",
+                ([final first, final last], 0) =>
+                  "$first and $last are in the call",
+                (_, _) =>
+                  "${names.join(", ")} and $others "
+                      "${others == 1 ? "other" : "others"} are in the call",
+              },
+              maxLines: 2,
+              overflow: .ellipsis,
             ),
-            FilledButton.icon(
-              onPressed: () => ref
-                  .read(CallConnectionController.provider.notifier)
-                  .join(roomId)
-                  .onError(showError),
-              icon: const Icon(Icons.call),
-              label: const Text("Join"),
-            ),
-          ],
-        ),
+          ),
+          FilledButton.icon(
+            onPressed: () => ref
+                .read(CallConnectionController.provider.notifier)
+                .join(roomId)
+                .onError(showError),
+            icon: const Icon(Icons.call),
+            label: const Text("Join"),
+          ),
+        ],
       ),
     );
+
+    return isPane
+        ? Padding(
+            padding: const .only(bottom: Pane.spacing),
+            child: Pane(child: content),
+          )
+        : Material(color: background, child: content);
   }
 }
 
@@ -107,6 +124,9 @@ class const CallMemberAvatar({
   required final String roomId,
   required final String userId,
   required final double dimension,
+
+  /// The background behind the avatar.
+  required final Color ringColor,
   super.key,
 }) extends ConsumerWidget {
   @override
@@ -120,7 +140,7 @@ class const CallMemberAvatar({
       message: member?.displayName ?? userId,
       child: DecoratedBox(
         decoration: BoxDecoration(
-          color: Theme.of(context).colorScheme.surfaceContainerHigh,
+          color: ringColor,
           borderRadius: .circular(max(dimension - 8, 0) / 2.5 + ring),
         ),
         child: Padding(
