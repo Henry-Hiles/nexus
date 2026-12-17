@@ -55,6 +55,7 @@ final class const RoomAppbar({
               ),
             ),
       scrolledUnderElevation: 0,
+      backgroundColor: isDesktop ? Colors.transparent : null,
       title: room == null
           ? null
           : RoomTitle(

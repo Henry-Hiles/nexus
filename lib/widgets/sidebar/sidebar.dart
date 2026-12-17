@@ -1,6 +1,8 @@
 import "package:collection/collection.dart";
 import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:material_adaptive_sheets/material_adaptive_sheets.dart";
+import "package:nexus/widgets/common/pane.dart";
 import "package:nexus/controllers/sidebar_page.dart";
 import "package:nexus/models/nav_page.dart";
 import "package:nexus/models/sidebar_page.dart";
@@ -32,35 +34,47 @@ class const Sidebar({super.key}) extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final selected = ref.watch(SidebarPageController.provider);
     final pages = SidebarPage.values.map(pageFor);
+    final page = pages.elementAt(selected.index);
+    final isDesktop = context.isDesktop;
+
+    final navigationBar = NavigationBar(
+      backgroundColor: isDesktop ? Colors.transparent : null,
+      selectedIndex: selected.index,
+      destinations: pages
+          .map(
+            (page) => NavigationDestination(
+              icon: CountBadge(page.badgeCount(ref), child: Icon(page.icon)),
+              label: page.title,
+            ),
+          )
+          .toList(),
+      onDestinationSelected: (index) => ref
+          .read(SidebarPageController.provider.notifier)
+          .set(SidebarPage.values[index]),
+    );
+
+    if (isDesktop) {
+      return SizedBox(
+        width: 338,
+        child: Column(
+          spacing: Pane.spacing,
+          children: [
+            Expanded(child: page is RoomList ? page : Pane(child: page)),
+            Pane(child: navigationBar),
+          ],
+        ),
+      );
+    }
 
     return Drawer(
       width: 330,
       shape: Border(),
       child: Scaffold(
         backgroundColor: Colors.transparent,
-        body: pages.elementAt(selected.index),
+        body: page,
         bottomNavigationBar: Column(
           mainAxisSize: .min,
-          children: [
-            const SidebarCallPanel(),
-            NavigationBar(
-              selectedIndex: selected.index,
-              destinations: pages
-                  .map(
-                    (page) => NavigationDestination(
-                      icon: CountBadge(
-                        page.badgeCount(ref),
-                        child: Icon(page.icon),
-                      ),
-                      label: page.title,
-                    ),
-                  )
-                  .toList(),
-              onDestinationSelected: (index) => ref
-                  .read(SidebarPageController.provider.notifier)
-                  .set(SidebarPage.values[index]),
-            ),
-          ],
+          children: [const SidebarCallPanel(), navigationBar],
         ),
       ),
     );

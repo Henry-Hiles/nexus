@@ -1186,6 +1186,14 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.0.1"
+  m3e_menu:
+    dependency: "direct main"
+    description:
+      name: m3e_menu
+      sha256: f0a8efed2e20d75687dbdc338ae96a3c12b1b6c16cc5f8ae6cea86a813d5910a
+      url: "https://pub.dev"
+    source: hosted
+    version: "0.0.1"
   matcher:
     dependency: transitive
     description:

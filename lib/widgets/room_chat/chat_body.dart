@@ -25,18 +25,21 @@ final class const ChatBody({
   required final IList<PopupMenuEntry> Function(Event event) getEventOptions,
   required final ChatComposer composer,
   final void Function(String threadRoot)? onOpenThread,
+
+  /// Whether to show the composer under the timeline, rather than leaving it
+  /// to the parent to show as a [ChatComposerArea], e.g. in a pane of its own.
+  final bool showComposer = true,
   super.key,
 }) extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final roomId = chat.roomId;
-    final repliedEventRowId = composer.repliedEventRowId;
 
     final composerSize = useState<double>(64);
+    final composerHeight = showComposer ? composerSize.value : 8.0;
     final typingIndicatorSize = useState<double>(0);
 
     final controllerProvider = RoomChatController.provider(chat);
-    final notifier = ref.watch(controllerProvider.notifier);
     final controllerData = ref.watch(controllerProvider);
 
     final swipeToReply = ref.watch(
@@ -69,7 +72,7 @@ final class const ChatBody({
                     : null,
                 swipeDirection: swipeToReply,
                 onOpenThread: onOpenThread,
-                composerHeight: composerSize.value,
+                composerHeight: composerHeight,
                 typingIndicatorHeight: typingIndicatorSize.value,
               ),
               AsyncLoading _ => Loading(),
@@ -82,7 +85,7 @@ final class const ChatBody({
         ),
         AnimatedPositioned(
           duration: Durations.short4,
-          bottom: composerSize.value,
+          bottom: composerHeight,
           left: 12,
           // Leaves room for the jump to bottom button when it's shown
           right: scroll.atBottom ? 12 : 72,
@@ -93,7 +96,7 @@ final class const ChatBody({
         ),
         Positioned(
           right: 16,
-          bottom: composerSize.value,
+          bottom: composerHeight,
           child: IgnorePointer(
             ignoring: scroll.atBottom,
             child: AnimatedOpacity(
@@ -106,57 +109,78 @@ final class const ChatBody({
             ),
           ),
         ),
-        Positioned(
-          bottom: 0,
-          left: 0,
-          right: 0,
-          child: MeasureSize(
-            onChange: (size) => composerSize.value = size.height,
-            child: switch (tombstone) {
-              final tombstone? => TombstoneBanner(tombstone),
-              null => Composer(
-                roomId,
-                threadRoot: chat.threadRoot,
-                node: composer.node,
-                onSend: (text, {required shouldMention}) => notifier
-                    .send(
-                      text,
-                      relationType: composer.relationType,
-                      shouldMention: shouldMention,
-                      relatedEventRowId: composer.relatedEvent,
-                    )
-                    .onError(showError),
-                onSendSticker: (shortcode, image, {required shouldMention}) =>
-                    notifier
-                        .sendSticker(
-                          shortcode,
-                          image,
-                          shouldMention: shouldMention,
-                          repliedEventRowId: repliedEventRowId,
-                        )
-                        .onError(showError),
-                onSendPoll: (poll, {required shouldMention}) => notifier
-                    .sendPoll(
-                      poll,
-                      shouldMention: shouldMention,
-                      repliedEventRowId: repliedEventRowId,
-                    )
-                    .onError(showError),
-                onSendLocation: (location, {required shouldMention}) => notifier
-                    .sendLocation(
-                      location,
-                      shouldMention: shouldMention,
-                      repliedEventRowId: repliedEventRowId,
-                    )
-                    .onError(showError),
-                onSendBotCommand: (draft) => notifier
-                    .sendBotCommand(draft, repliedEventRowId: repliedEventRowId)
-                    .onError(showError),
-              ),
-            },
+        if (showComposer)
+          Positioned(
+            bottom: 0,
+            left: 0,
+            right: 0,
+            child: MeasureSize(
+              onChange: (size) => composerSize.value = size.height,
+              child: ChatComposerArea(chat: chat, composer: composer),
+            ),
           ),
-        ),
       ],
     );
+  }
+}
+
+/// The composer for [chat], or why there isn't one if the room was replaced.
+class const ChatComposerArea({
+  required final ChatParams chat,
+  required final ChatComposer composer,
+
+  /// Whether it's a pane of its own, rather than under the timeline.
+  final bool isPane = false,
+  super.key,
+}) extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final roomId = chat.roomId;
+    final repliedEventRowId = composer.repliedEventRowId;
+    final notifier = ref.watch(RoomChatController.provider(chat).notifier);
+    final tombstone = ref.watch(TombstoneController.provider(roomId));
+
+    return switch (tombstone) {
+      final tombstone? => TombstoneBanner(tombstone),
+      null => Composer(
+        roomId,
+        threadRoot: chat.threadRoot,
+        node: composer.node,
+        isPane: isPane,
+        onSend: (text, {required shouldMention}) => notifier
+            .send(
+              text,
+              relationType: composer.relationType,
+              shouldMention: shouldMention,
+              relatedEventRowId: composer.relatedEvent,
+            )
+            .onError(showError),
+        onSendSticker: (shortcode, image, {required shouldMention}) => notifier
+            .sendSticker(
+              shortcode,
+              image,
+              shouldMention: shouldMention,
+              repliedEventRowId: repliedEventRowId,
+            )
+            .onError(showError),
+        onSendPoll: (poll, {required shouldMention}) => notifier
+            .sendPoll(
+              poll,
+              shouldMention: shouldMention,
+              repliedEventRowId: repliedEventRowId,
+            )
+            .onError(showError),
+        onSendLocation: (location, {required shouldMention}) => notifier
+            .sendLocation(
+              location,
+              shouldMention: shouldMention,
+              repliedEventRowId: repliedEventRowId,
+            )
+            .onError(showError),
+        onSendBotCommand: (draft) => notifier
+            .sendBotCommand(draft, repliedEventRowId: repliedEventRowId)
+            .onError(showError),
+      ),
+    };
   }
 }

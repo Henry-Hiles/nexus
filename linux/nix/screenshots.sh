@@ -11,9 +11,12 @@ trap cleanup EXIT
 GOCACHE="$(go env GOCACHE)"
 export GOCACHE
 
+# D-Bus gives a ;-separated address list, which the Dart dbus package can't parse
+# shellcheck disable=SC2016 # Expanded by the inner bash
 XDG_DATA_HOME="$work/data" XDG_CACHE_HOME="$work/cache" \
     dbus-run-session --config-file="$DBUS_SESSION_CONFIG" -- \
-    flutter test integration_test/screenshots/screenshots_test.dart -d linux \
+    bash -c 'DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS%%;*}" exec flutter test "$@"' -- \
+    integration_test/screenshots/screenshots_test.dart -d linux \
     --dart-define="SCREENSHOTS_DIR=$work/out" "$@"
 
 for shot in "$work"/out/*.png; do

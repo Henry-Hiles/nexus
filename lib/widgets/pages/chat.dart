@@ -17,11 +17,14 @@ import "package:nexus/widgets/common/sync_status_banner.dart";
 import "package:nexus/widgets/room_chat/room_chat.dart";
 import "package:nexus/widgets/rooms/share_sheet.dart";
 import "package:nexus/widgets/common/loading.dart";
+import "package:nexus/widgets/common/pane.dart";
+import "package:nexus/widgets/room_chat/member_list.dart";
 
 class const ChatPage({super.key}) extends HookConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scaffoldKey = useMemoized(GlobalKey<ScaffoldState>.new);
+    final endDrawer = useState<Widget?>(null);
     final initComplete = ref.watch(InitCompleteController.provider);
     final notificationRequest = ref.watch(
       NotificationRequestController.provider,
@@ -90,20 +93,36 @@ class const ChatPage({super.key}) extends HookConsumerWidget {
           child: SafeArea(
             child: Scaffold(
               key: scaffoldKey,
+              // Behind the panes
+              backgroundColor: isDesktop && initComplete
+                  ? Theme.of(context).colorScheme.surfaceContainerLow
+                  : null,
               appBar: initComplete ? null : Appbar(),
               body: initComplete
-                  ? Row(
-                      children: [
-                        if (isDesktop) Sidebar(),
-                        Expanded(
-                          child: RoomChat(
-                            key: ValueKey(roomId),
-                            roomId: roomId,
-                            isDesktop: isDesktop,
-                            showMembersByDefault: showMembersByDefault,
+                  ? Padding(
+                      padding: isDesktop ? const .all(Pane.spacing) : .zero,
+                      child: Row(
+                        spacing: Pane.spacing,
+                        children: [
+                          if (isDesktop) Sidebar(),
+                          Expanded(
+                            child: RoomChat(
+                              key: ValueKey(roomId),
+                              roomId: roomId,
+                              isDesktop: isDesktop,
+                              showMembersByDefault: showMembersByDefault,
+                              openEndDrawer: (drawer) {
+                                endDrawer.value = drawer;
+                                // Only there once rebuilt with it
+                                WidgetsBinding.instance.addPostFrameCallback(
+                                  (_) =>
+                                      scaffoldKey.currentState?.openEndDrawer(),
+                                );
+                              },
+                            ),
                           ),
-                        ),
-                      ],
+                        ],
+                      ),
                     )
                   : Column(
                       children: [
@@ -119,6 +138,14 @@ class const ChatPage({super.key}) extends HookConsumerWidget {
                       ],
                     ),
               drawer: isDesktop || !initComplete ? null : Sidebar(),
+              endDrawer:
+                  endDrawer.value ??
+                  (initComplete && roomId != null && !showMembersByDefault
+                      ? MemberList(roomId)
+                      : null),
+              onEndDrawerChanged: (opened) {
+                if (!opened) endDrawer.value = null;
+              },
             ),
           ),
         );

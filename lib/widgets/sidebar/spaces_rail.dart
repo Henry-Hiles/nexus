@@ -26,15 +26,19 @@ class const SpacesRail({super.key}) extends ConsumerWidget {
       KeyController.provider(KeyController.spaceKey)
           .select((async) => async.requireValue),
     );
+    final isDesktop = context.isDesktop;
 
     return M3ERailTheme(
       extensions: [
         NavigationRailM3ETheme(itemCollapsedHeight: 48, itemVerticalGap: 0),
       ],
       builder: (context) => Container(
-        color: NavigationRailTokensAdapter(context).containerColor,
+        color: isDesktop
+            ? null
+            : NavigationRailTokensAdapter(context).containerColor,
         padding: .only(top: 16),
         child: NavigationRailM3E(
+          background: isDesktop ? Colors.transparent : null,
           type: .alwaysCollapse,
           labelBehavior: .alwaysHide,
           scrollable: true,

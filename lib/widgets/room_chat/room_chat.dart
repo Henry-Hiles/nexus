@@ -4,6 +4,7 @@ import "package:material_ui/material_ui.dart";
 import "package:flutter_hooks/flutter_hooks.dart";
 import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:nexus/widgets/common/empty_state.dart";
+import "package:nexus/widgets/common/pane.dart";
 import "package:nexus/controllers/call.dart";
 import "package:nexus/controllers/client.dart";
 import "package:nexus/controllers/client_state.dart";
@@ -32,6 +33,9 @@ final class const RoomChat({
   required final String? roomId,
   required final bool isDesktop,
   required final bool showMembersByDefault,
+
+  /// Opens [drawer] at the end of the app, over everything.
+  required final void Function(Widget drawer) openEndDrawer,
   super.key,
 }) extends HookConsumerWidget {
   @override
@@ -50,14 +54,13 @@ final class const RoomChat({
       _ => null,
     });
 
-    final thread = useState<({String root, int? event})?>(null);
-    final threadScaffold = useMemoized(GlobalKey<ScaffoldState>.new);
-    final searchScaffold = useMemoized(GlobalKey<ScaffoldState>.new);
+    // Set further down, once what it needs is
+    final openSearch = useRef<VoidCallback?>(null);
 
     useEffect(() {
-      bool openSearch(KeyEvent event) {
+      bool onKey(KeyEvent event) {
         final keyboard = HardwareKeyboard.instance;
-        final search = searchScaffold.currentState;
+        final search = openSearch.value;
         if (event is! KeyDownEvent ||
             event.logicalKey != .keyF ||
             !(keyboard.isControlPressed || keyboard.isMetaPressed) ||
@@ -67,12 +70,12 @@ final class const RoomChat({
           return false;
         }
 
-        search.openEndDrawer();
+        search();
         return true;
       }
 
-      HardwareKeyboard.instance.addHandler(openSearch);
-      return () => HardwareKeyboard.instance.removeHandler(openSearch);
+      HardwareKeyboard.instance.addHandler(onKey);
+      return () => HardwareKeyboard.instance.removeHandler(onKey);
     }, []);
 
     final userId = ref.watch(ClientStateController.provider)?.userId;
@@ -82,19 +85,26 @@ final class const RoomChat({
 
     const nothing = EmptyState(Icons.forum_outlined, "Nothing to see here...");
     if (userId == null || this.roomId == null) {
-      return Scaffold(
-        appBar: RoomAppbar(
-          roomId: this.roomId,
-          isDesktop: isDesktop,
-          onOpenDrawer: Scaffold.of(context).openDrawer,
-        ),
-        body: Column(
-          children: [
-            const SyncStatusBanner(),
-            Expanded(child: nothing),
-          ],
-        ),
+      final appBar = RoomAppbar(
+        roomId: this.roomId,
+        isDesktop: isDesktop,
+        onOpenDrawer: Scaffold.of(context).openDrawer,
       );
+      const body = Column(
+        children: [
+          SyncStatusBanner(),
+          Expanded(child: nothing),
+        ],
+      );
+      return isDesktop
+          ? Column(
+              spacing: Pane.spacing,
+              children: [
+                Pane(height: appBar.preferredSize.height, child: appBar),
+                const Expanded(child: Pane(child: body)),
+              ],
+            )
+          : Scaffold(appBar: appBar, body: body);
     }
 
     final roomId = this.roomId!;
@@ -136,17 +146,20 @@ final class const RoomChat({
       },
     );
 
-    void openThread(String root, {int? event}) {
-      thread.value = (root: root, event: event);
-
-      // The drawer is only there once rebuilt with the thread
-      WidgetsBinding.instance.addPostFrameCallback(
-        (_) => threadScaffold.currentState?.openEndDrawer(),
-      );
-    }
+    late final Future<void> Function(int rowId) jumpToEvent;
+    void openThread(String root, {int? event}) => openEndDrawer(
+      ThreadDrawer(
+        roomId,
+        threadRoot: root,
+        initialEvent: event,
+        jumpToRoomEvent: jumpToEvent,
+        userId: userId,
+        key: ValueKey((roomId, root, event)),
+      ),
+    );
 
     // Threaded events aren't in the timeline, only their thread
-    Future<void> jumpToEvent(int rowId) async {
+    jumpToEvent = (rowId) async {
       final threadRoot = ref
           .read(RoomsController.provider)[roomId]
           ?.events[rowId]
@@ -154,7 +167,7 @@ final class const RoomChat({
 
       if (threadRoot == null) return scroll.jumpToEvent(rowId);
       openThread(threadRoot, event: rowId);
-    }
+    };
 
     useEffect(() {
       if (jumpRowId == null) return null;
@@ -187,105 +200,117 @@ final class const RoomChat({
           onStartThread: openThread,
         );
 
-    final chatRow = Row(
+    final chatColumn = Column(
       children: [
+        if (!inCall) CallPreview(roomId),
         Expanded(
-          child: Column(
-            children: [
-              if (!inCall) CallPreview(roomId),
-              Expanded(
-                child: ChatBody(
-                  chat: chat,
-                  scroll: scroll,
-                  jumpToEvent: jumpToEvent,
-                  getEventOptions: getEventOptions,
-                  composer: composer,
-                  onOpenThread: openThread,
-                ),
-              ),
-            ],
+          child: ChatBody(
+            chat: chat,
+            scroll: scroll,
+            jumpToEvent: jumpToEvent,
+            getEventOptions: getEventOptions,
+            composer: composer,
+            onOpenThread: openThread,
+            // In its own pane on desktop
+            showComposer: !isDesktop,
           ),
         ),
-        if (memberListOpened && showMembersByDefault) MemberList(roomId),
       ],
     );
 
-    return Scaffold(
-      key: threadScaffold,
-      endDrawerEnableOpenDragGesture: false,
-      endDrawer: switch (thread.value) {
-        (:final root, :final event) => ThreadDrawer(
-          roomId,
-          threadRoot: root,
-          initialEvent: event,
-          jumpToRoomEvent: jumpToEvent,
-          userId: userId,
-          key: ValueKey((roomId, root, event)),
-        ),
-        null => null,
+    final appBar = RoomAppbar(
+      roomId: roomId,
+      isDesktop: isDesktop,
+      onOpenDrawer: Scaffold.of(context).openDrawer,
+      onOpenMemberList: (_) {
+        if (!showMembersByDefault) return openEndDrawer(MemberList(roomId));
+
+        ref
+            .read(MemberListOpenedController.provider.notifier)
+            .set(!memberListOpened)
+            .onError(showError);
       },
-      body: Scaffold(
-        key: searchScaffold,
-        endDrawerEnableOpenDragGesture: false,
-        endDrawer: SearchDrawer(
+      onOpenPinnedMessagesList: () => openEndDrawer(
+        PinnedEventsDrawer(
           roomId,
           getEventOptions: getEventOptions,
           jumpToEvent: jumpToEvent,
         ),
-        body: Builder(
-          builder: (searchContext) => Scaffold(
-            endDrawerEnableOpenDragGesture: false,
-            endDrawer: ThreadsDrawer(roomId, onOpenThread: openThread),
-            body: Builder(
-              builder: (threadsContext) => Scaffold(
-                endDrawerEnableOpenDragGesture: false,
-                endDrawer: PinnedEventsDrawer(
-                  roomId,
-                  getEventOptions: getEventOptions,
-                  jumpToEvent: jumpToEvent,
-                ),
-                body: Builder(
-                  builder: (middleContext) => Scaffold(
-                    endDrawer: showMembersByDefault ? null : MemberList(roomId),
-                    appBar: RoomAppbar(
-                      roomId: roomId,
-                      isDesktop: isDesktop,
-                      onOpenDrawer: Scaffold.of(context).openDrawer,
-                      onOpenMemberList: (thisContext) {
-                        if (!showMembersByDefault) {
-                          return Scaffold.of(thisContext).openEndDrawer();
-                        }
+      ),
+      onOpenSearch: () => openSearch.value?.call(),
+      onOpenThreads: () =>
+          openEndDrawer(ThreadsDrawer(roomId, onOpenThread: openThread)),
+    );
 
-                        ref
-                            .read(MemberListOpenedController.provider.notifier)
-                            .set(!memberListOpened)
-                            .onError(showError);
-                      },
-                      onOpenPinnedMessagesList: Scaffold.of(middleContext)
-                          .openEndDrawer,
-                      onOpenSearch: Scaffold.of(searchContext).openEndDrawer,
-                      onOpenThreads: Scaffold.of(threadsContext).openEndDrawer,
-                    ),
-                    body: Column(
-                      children: [
-                        const SyncStatusBanner(),
-                        Expanded(
-                          child: inCall
-                              ? VerticalSplit(
-                                  top: CallPanel(roomId),
-                                  bottom: chatRow,
-                                )
-                              : chatRow,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
+    openSearch.value = () => openEndDrawer(
+      SearchDrawer(
+        roomId,
+        getEventOptions: getEventOptions,
+        jumpToEvent: jumpToEvent,
       ),
     );
+
+    final chatScaffold = Scaffold(
+      // In its own pane on desktop
+      appBar: isDesktop ? null : appBar,
+      body: Column(
+        children: [
+          const SyncStatusBanner(),
+          Expanded(
+            // In its own pane on desktop
+            child: inCall && !isDesktop
+                ? VerticalSplit(top: CallPanel(roomId), bottom: chatColumn)
+                : chatColumn,
+          ),
+        ],
+      ),
+    );
+
+    final showMembers = memberListOpened && showMembersByDefault;
+    final chatPane = Column(
+      spacing: Pane.spacing,
+      children: [
+        Expanded(child: Pane(child: chatScaffold)),
+        // Shaped like a pane itself
+        ChatComposerArea(chat: chat, composer: composer, isPane: true),
+      ],
+    );
+
+    return isDesktop
+        ? Column(
+            spacing: Pane.spacing,
+            children: [
+              // Over the member list too, as its button toggles it
+              Pane(height: appBar.preferredSize.height, child: appBar),
+              Expanded(
+                child: Row(
+                  spacing: Pane.spacing,
+                  children: [
+                    Expanded(
+                      child: inCall
+                          ? VerticalSplit(
+                              gap: Pane.spacing,
+                              top: Pane(child: CallPanel(roomId)),
+                              bottom: chatPane,
+                            )
+                          : chatPane,
+                    ),
+                    if (showMembers)
+                      Pane(
+                        width: 304,
+                        isDrawer: true,
+                        child: MemberList(roomId),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          )
+        : Row(
+            children: [
+              Expanded(child: chatScaffold),
+              if (showMembers) MemberList(roomId),
+            ],
+          );
   }
 }

@@ -136,6 +136,7 @@ dependencies:
     better_share_handler: 1.1.1
     livekit_client: 2.15.0
     flutter_webrtc: 1.7.0 # livekit_client pins it, used directly for HKDF key derivation
+    m3e_menu: ^0.0.1
 dev_dependencies:
     flutter_test:
         sdk: flutter

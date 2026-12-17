@@ -4,6 +4,8 @@ import "package:flutter_hooks/flutter_hooks.dart";
 import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:m3e_buttons/m3e_buttons.dart";
 import "package:m3e_card_list/m3e_card_list.dart";
+import "package:m3e_menu/m3e_menu.dart";
+import "package:nexus/widgets/common/pane.dart";
 import "package:nexus/widgets/common/empty_state.dart";
 import "package:nexus/controllers/banned_warning_dismissed.dart";
 import "package:nexus/controllers/members.dart";
@@ -96,10 +98,12 @@ class const MemberList(final String roomId, {super.key})
                                 ),
                               ),
                               SliverM3ECardList(
+                                // Concentric with the pane they're inset 12 in
+                                outerRadius: Pane.radius - 12,
                                 padding: .zero,
                                 color: Theme.of(context)
                                     .colorScheme
-                                    .surfaceContainerHigh,
+                                    .surfaceContainer,
                                 margin: const .fromLTRB(12, 0, 12, 4),
                                 itemCount: members.length,
                                 itemBuilder: (context, index) =>
@@ -221,26 +225,70 @@ class const MemberStatusFilter(
       ),
     );
 
+    String labelOf(String name, MembershipStatus status) =>
+        counts == null ? name : "$name (${counts[status] ?? 0})";
+
+    final knocks = canAcceptKnocks ? (counts?[MembershipStatus.knock] ?? 0) : 0;
+    final selected = options.entries.elementAt(selectedIndex);
+    final colorScheme = Theme.of(context).colorScheme;
+
     return Padding(
-      padding: .all(8),
-      child: M3EToggleButtonGroup(
-        selectedIndex: selectedIndex,
-        onSelectedIndexChanged: (index) {
-          if (index != null) onSelected(index);
-        },
-        actions: options.mapTo((name, status) {
-          final count = counts == null ? null : counts[status] ?? 0;
-          return M3EToggleButtonGroupAction(
-            checkedLabel: Text(count == null ? name : "$name ($count)"),
-            label: status == .knock && canAcceptKnocks && (count ?? 0) > 0
-                ? Badge.count(
-                    count: count!,
-                    offset: .new(14, -10),
-                    child: Text(name),
-                  )
-                : Text(name),
-          );
-        }).toList(),
+      padding: const .fromLTRB(12, 12, 12, 4),
+      child: LayoutBuilder(
+        builder: (context, constraints) => M3EMenuAnchor(
+          style: M3EMenuStyle(
+            minWidth: constraints.maxWidth,
+            maxWidth: constraints.maxWidth,
+            animationStyle: .dropdown,
+          ),
+          builder: (context, controller, _) => SizedBox(
+            width: .infinity,
+            child: M3EButton(
+              style: .tonal,
+              size: .md,
+              onPressed: () =>
+                  controller.isOpen ? controller.close() : controller.open(),
+              child: Row(
+                spacing: 8,
+                children: [
+                  Expanded(child: Text(labelOf(selected.key, selected.value))),
+                  if (selected.value != .knock && knocks > 0)
+                    Badge.count(count: knocks),
+                  Icon(
+                    controller.isOpen
+                        ? Icons.arrow_drop_up
+                        : Icons.arrow_drop_down,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          menuChildren: [
+            M3EMenuGroup(
+              children: [
+                for (final (index, MapEntry(key: name, value: status))
+                    in options.entries.indexed)
+                  M3ERadioMenuButton<int>(
+                    value: index,
+                    groupValue: selectedIndex,
+                    onChanged: (index) {
+                      if (index != null && index != selectedIndex) {
+                        onSelected(index);
+                      }
+                    },
+                    trailingIcon: status == .knock && knocks > 0
+                        ? Badge.count(count: knocks)
+                        : null,
+                    itemStyle: M3EMenuItemStyle(
+                      selectedBackgroundColor: colorScheme.secondaryContainer,
+                      selectedForegroundColor: colorScheme.onSecondaryContainer,
+                    ),
+                    child: Text(labelOf(name, status)),
+                  ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

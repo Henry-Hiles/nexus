@@ -7,6 +7,9 @@ class const VerticalSplit({
   required final Widget top,
   required final Widget bottom,
   final double initialFraction = 1 / 3,
+
+  /// The space between [top] and [bottom], which the handle sits in.
+  final double gap = 0,
   super.key,
 }) extends HookWidget {
   @override
@@ -20,13 +23,14 @@ class const VerticalSplit({
         return Stack(
           children: [
             Column(
+              spacing: gap,
               children: [
                 SizedBox(height: split, child: top),
                 Expanded(child: bottom),
               ],
             ),
             Positioned(
-              top: split - 8,
+              top: split + gap / 2 - 8,
               left: 0,
               right: 0,
               height: 16,

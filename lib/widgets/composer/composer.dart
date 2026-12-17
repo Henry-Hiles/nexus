@@ -3,6 +3,7 @@ import "dart:io";
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:collection/collection.dart";
 import "package:material_adaptive_sheets/material_adaptive_sheets.dart";
+import "package:nexus/widgets/common/pane.dart";
 import "package:nexus/widgets/composer/subprofile_button.dart";
 import "package:nexus/controllers/bot_argument_suggestions.dart";
 import "package:nexus/controllers/bot_command_draft.dart";
@@ -84,6 +85,9 @@ class const Composer(
   required final Future<void> Function(BotCommandDraft draft) onSendBotCommand,
   final String? threadRoot,
   final FocusNode? node,
+
+  /// Whether it's a pane of its own, rather than floating over a timeline.
+  final bool isPane = false,
   super.key,
 }) extends HookConsumerWidget {
   @override
@@ -503,9 +507,138 @@ class const Composer(
       node?.requestFocus();
     }
 
+    final canSend = ref.watch(
+      PowerLevelController.provider(.new(eventType: .message, roomId: roomId)),
+    );
+    final emojiButton = IconButton(
+      onPressed: hasReplacement
+          ? null
+          : () => context.showAdaptiveSheet(
+              (context) => EmojiPicker(
+                roomId: roomId,
+                onSelection: (value, {shortcode, description}) {
+                  Navigator.of(context).pop();
+                  controller.insert(
+                    shortcode == null
+                        ? value
+                        : ImagePack.emojiMarkdown(
+                            shortcode,
+                            value,
+                            description: description,
+                          ),
+                  );
+                  node?.requestFocus();
+                },
+              ),
+            ),
+      icon: Icon(Icons.emoji_emotions),
+      tooltip: "Insert emoji",
+    );
+    final addButton = AdaptiveMenuButton(
+      tooltip: "Add media",
+      enabled: attachment == null && !hasReplacement,
+      itemBuilder: (context) => <PopupMenuItem>[
+        for (final (source, title, icon) in [
+          if (Platform.isAndroid || Platform.isIOS)
+            (ImageSource.camera, "Camera", Icons.add_a_photo),
+          (ImageSource.gallery, "Gallery", Icons.add_photo_alternate),
+        ])
+          .new(
+            child: ListTile(title: Text(title), leading: Icon(icon)),
+            onTap: () => attach(
+              source == .gallery
+                  ? ref.read(FileDialogHelper.provider).pickFile(images: true)
+                  : ref
+                        .read(ImagePickerController.provider)
+                        .pickImage(source: source),
+            ).onError(showError),
+          ),
+        .new(
+          onTap: () =>
+              attach(ref.read(FileDialogHelper.provider).pickFile())
+                  .onError(showError),
+          child: ListTile(
+            title: Text("Files"),
+            leading: Icon(Icons.attachment),
+          ),
+        ),
+        if (canSendStickers)
+          .new(
+            // Stickers can't replace messages
+            enabled: !isEditing,
+            onTap: () => context.showAdaptiveSheet(
+              (context) => StickerPicker(
+                roomId: roomId,
+                onSelection: (shortcode, image) {
+                  Navigator.of(context).pop();
+                  draftNotifier.update(
+                    (draft) => draft.copyWith(sticker: (shortcode, image)),
+                  );
+                },
+              ),
+            ),
+            child: ListTile(
+              title: Text("Sticker"),
+              leading: Icon(Icons.sticky_note_2),
+            ),
+          ),
+        if (canSendPolls)
+          .new(
+            enabled: !isEditing,
+            onTap: () => context.showAdaptiveSheet(
+              (context) => CreatePollSheet(
+                onCreate: (created) {
+                  Navigator.of(context).pop();
+                  draftNotifier.update(
+                    (draft) => draft.copyWith(poll: created),
+                  );
+                },
+              ),
+            ),
+            child: ListTile(title: Text("Poll"), leading: Icon(Icons.poll)),
+          ),
+        .new(
+          enabled: !isEditing,
+          onTap: () => context.showAdaptiveSheet(
+            enableDrag: false,
+            (context) => LocationPickerSheet(
+              onPick: (picked) {
+                Navigator.of(context).pop();
+                draftNotifier.update(
+                  (draft) => draft.copyWith(location: picked),
+                );
+              },
+            ),
+          ),
+          child: ListTile(
+            title: Text("Location"),
+            leading: Icon(Icons.location_on),
+          ),
+        ),
+      ],
+      icon: Icon(Icons.add),
+    );
+    final sendIfReady = attachment != null && attachment.$2 == null
+        ? null
+        : send;
+    final sendButton = isPane
+        ? IconButton.filled(
+            style: const ButtonStyle(
+              sizeVariant: .small,
+              fixedSize: WidgetStatePropertyAll(.square(48)),
+            ),
+            onPressed: sendIfReady,
+            icon: Icon(Icons.send),
+            tooltip: "Send message",
+          )
+        : IconButton(
+            onPressed: sendIfReady,
+            icon: Icon(Icons.send),
+            tooltip: "Send message",
+          );
     return TextFieldTapRegion(
       child: Padding(
-        padding: .all(12),
+        padding: isPane ? .zero : const .all(12),
         child: Column(
           children: [
             if (attachment != null)
@@ -646,419 +779,326 @@ class const Composer(
                 keyHandler: suggestionKeyHandler,
               ),
             ),
-            ClipRRect(
-              borderRadius: .all(.circular(24)),
-              child: Column(
-                children: [
-                  RelationPreview(
-                    relatedEvent,
-                    shouldMention: shouldMention,
-                    toggleShouldMention: () => ref
-                        .read(SettingsController.provider.future)
-                        .then(
-                          (settings) => ref
-                              .read(SettingsController.provider.notifier)
-                              .set(
-                                settings.copyWith(
-                                  mentionOnReply: !shouldMention,
-                                ),
-                              ),
-                        )
-                        .onError(showError),
-                    relationType: relationType,
-                    onDismiss: dismiss,
+            Row(
+              crossAxisAlignment: .end,
+              spacing: 8,
+              children: [
+                if (isPane && canSend)
+                  IconButtonTheme(
+                    data: .new(
+                      variant: IconButtonTheme.of(context).variant,
+                      style: ButtonStyle(
+                        sizeVariant: .small,
+                        fixedSize: const WidgetStatePropertyAll(.square(48)),
+                        backgroundColor: WidgetStatePropertyAll(
+                          theme.colorScheme.surfaceContainerHighest,
+                        ),
+                        foregroundColor: WidgetStatePropertyAll(
+                          theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                    child: Row(spacing: 8, children: [addButton, emojiButton]),
                   ),
-                  Container(
-                    color: theme.colorScheme.surfaceContainerHighest,
-                    child: Row(
-                      mainAxisAlignment: .center,
-                      children:
-                          ref.watch(
-                            PowerLevelController.provider(
-                              .new(eventType: .message, roomId: roomId),
-                            ),
-                          )
-                          ? [
-                              SubprofileButton(roomId, controller: controller),
-                              IconButton(
-                                onPressed: hasReplacement
-                                    ? null
-                                    : () => context.showAdaptiveSheet(
-                                        (context) => EmojiPicker(
-                                          roomId: roomId,
-                                          onSelection:
-                                              (
-                                                value, {
-                                                shortcode,
-                                                description,
-                                              }) {
-                                                Navigator.of(context).pop();
-                                                controller.insert(
-                                                  shortcode == null
-                                                      ? value
-                                                      : ImagePack.emojiMarkdown(
-                                                          shortcode,
-                                                          value,
-                                                          description:
-                                                              description,
-                                                        ),
+                Expanded(
+                  child: ClipRRect(
+                    borderRadius: .all(.circular(isPane ? Pane.radius : 24)),
+                    child: Column(
+                      children: [
+                        RelationPreview(
+                          relatedEvent,
+                          shouldMention: shouldMention,
+                          toggleShouldMention: () => ref
+                              .read(SettingsController.provider.future)
+                              .then(
+                                (settings) => ref
+                                    .read(SettingsController.provider.notifier)
+                                    .set(
+                                      settings.copyWith(
+                                        mentionOnReply: !shouldMention,
+                                      ),
+                                    ),
+                              )
+                              .onError(showError),
+                          relationType: relationType,
+                          onDismiss: dismiss,
+                        ),
+                        Container(
+                          color: theme.colorScheme.surfaceContainerHighest,
+                          constraints: BoxConstraints(
+                            minHeight: isPane ? 48 : 0,
+                          ),
+                          child: Row(
+                            mainAxisAlignment: .center,
+                            children: canSend
+                                ? [
+                                    SubprofileButton(
+                                      roomId,
+                                      controller: controller,
+                                    ),
+                                    if (!isPane) emojiButton,
+                                    if (!isPane) addButton,
+                                    // Clear of the rounder corner as a pane
+                                    SizedBox(width: isPane ? 16 : 8),
+                                    Expanded(
+                                      child: AnimatedSize(
+                                        duration: Durations.short4,
+                                        alignment: .bottomCenter,
+                                        child: switch ((
+                                          sticker,
+                                          poll,
+                                          location,
+                                          botCommand,
+                                        )) {
+                                          (_, final draft?, _, _) =>
+                                            ComposerReplacement(
+                                              removeTooltip: "Remove poll",
+                                              onRemove: () {
+                                                draftNotifier.update(
+                                                  (draft) => draft.copyWith(
+                                                    poll: null,
+                                                  ),
                                                 );
                                                 node?.requestFocus();
                                               },
-                                        ),
-                                      ),
-                                icon: Icon(Icons.emoji_emotions),
-                              ),
-                              AdaptiveMenuButton(
-                                tooltip: "Add media",
-                                enabled: attachment == null && !hasReplacement,
-                                itemBuilder: (context) => <PopupMenuItem>[
-                                  for (final (source, title, icon) in [
-                                    if (Platform.isAndroid || Platform.isIOS)
-                                      (
-                                        ImageSource.camera,
-                                        "Camera",
-                                        Icons.add_a_photo,
-                                      ),
-                                    (
-                                      ImageSource.gallery,
-                                      "Gallery",
-                                      Icons.add_photo_alternate,
-                                    ),
-                                  ])
-                                    .new(
-                                      child: ListTile(
-                                        title: Text(title),
-                                        leading: Icon(icon),
-                                      ),
-                                      onTap: () => attach(
-                                        source == .gallery
-                                            ? ref
-                                                  .read(
-                                                    FileDialogHelper.provider,
-                                                  )
-                                                  .pickFile(images: true)
-                                            : ref
-                                                  .read(
-                                                    ImagePickerController
-                                                        .provider,
-                                                  )
-                                                  .pickImage(source: source),
-                                      ).onError(showError),
-                                    ),
-                                  .new(
-                                    onTap: () => attach(
-                                      ref
-                                          .read(FileDialogHelper.provider)
-                                          .pickFile(),
-                                    ).onError(showError),
-                                    child: ListTile(
-                                      title: Text("Files"),
-                                      leading: Icon(Icons.attachment),
-                                    ),
-                                  ),
-                                  if (canSendStickers)
-                                    .new(
-                                      // Stickers can't replace messages
-                                      enabled: !isEditing,
-                                      onTap: () => context.showAdaptiveSheet(
-                                        (context) => StickerPicker(
-                                          roomId: roomId,
-                                          onSelection: (shortcode, image) {
-                                            Navigator.of(context).pop();
-                                            draftNotifier.update(
-                                              (draft) => draft.copyWith(
-                                                sticker: (shortcode, image),
-                                              ),
-                                            );
-                                          },
-                                        ),
-                                      ),
-                                      child: ListTile(
-                                        title: Text("Sticker"),
-                                        leading: Icon(Icons.sticky_note_2),
-                                      ),
-                                    ),
-                                  if (canSendPolls)
-                                    .new(
-                                      enabled: !isEditing,
-                                      onTap: () => context.showAdaptiveSheet(
-                                        (context) => CreatePollSheet(
-                                          onCreate: (created) {
-                                            Navigator.of(context).pop();
-                                            draftNotifier.update(
-                                              (draft) =>
-                                                  draft.copyWith(poll: created),
-                                            );
-                                          },
-                                        ),
-                                      ),
-                                      child: ListTile(
-                                        title: Text("Poll"),
-                                        leading: Icon(Icons.poll),
-                                      ),
-                                    ),
-                                  .new(
-                                    enabled: !isEditing,
-                                    onTap: () => context.showAdaptiveSheet(
-                                      enableDrag: false,
-                                      (context) => LocationPickerSheet(
-                                        onPick: (picked) {
-                                          Navigator.of(context).pop();
-                                          draftNotifier.update(
-                                            (draft) => draft.copyWith(
-                                              location: picked,
-                                            ),
-                                          );
-                                        },
-                                      ),
-                                    ),
-                                    child: ListTile(
-                                      title: Text("Location"),
-                                      leading: Icon(Icons.location_on),
-                                    ),
-                                  ),
-                                ],
-                                icon: Icon(Icons.add),
-                              ),
-                              SizedBox(width: 8),
-                              Expanded(
-                                child: AnimatedSize(
-                                  duration: Durations.short4,
-                                  alignment: .bottomCenter,
-                                  child: switch ((
-                                    sticker,
-                                    poll,
-                                    location,
-                                    botCommand,
-                                  )) {
-                                    (_, final draft?, _, _) =>
-                                      ComposerReplacement(
-                                        removeTooltip: "Remove poll",
-                                        onRemove: () {
-                                          draftNotifier.update(
-                                            (draft) =>
-                                                draft.copyWith(poll: null),
-                                          );
-                                          node?.requestFocus();
-                                        },
-                                        onKeyEvent: sendOnEnter,
-                                        ListTile(
-                                          leading: Icon(
-                                            Icons.poll,
-                                            color: theme.colorScheme.primary,
-                                          ),
-                                          title: Text(draft.question),
-                                          subtitle: Text(
-                                            draft.answers
-                                                .map((answer) => answer.text)
-                                                .join(" · "),
-                                            maxLines: 1,
-                                            overflow: .ellipsis,
-                                          ),
-                                        ),
-                                      ),
-                                    (
-                                      (final shortcode, final image)?,
-                                      _,
-                                      _,
-                                      _,
-                                    ) =>
-                                      ComposerReplacement(
-                                        removeTooltip: "Remove sticker",
-                                        onRemove: () {
-                                          draftNotifier.update(
-                                            (draft) =>
-                                                draft.copyWith(sticker: null),
-                                          );
-                                          node?.requestFocus();
-                                        },
-                                        onKeyEvent: sendOnEnter,
-                                        Align(
-                                          alignment: .centerLeft,
-                                          child: ConstrainedBox(
-                                            constraints: .loose(.square(128)),
-                                            child: MxcEmoji(
-                                              image.url,
-                                              label: image.body ?? shortcode,
-                                            ),
-                                          ),
-                                        ),
-                                      ),
-                                    (_, _, final draft?, _) =>
-                                      ComposerReplacement(
-                                        removeTooltip: "Remove location",
-                                        onRemove: () {
-                                          draftNotifier.update(
-                                            (draft) =>
-                                                draft.copyWith(location: null),
-                                          );
-                                          node?.requestFocus();
-                                        },
-                                        onKeyEvent: sendOnEnter,
-                                        ListTile(
-                                          leading: Icon(
-                                            draft.assetType == .pin
-                                                ? Icons.location_pin
-                                                : Icons.my_location,
-                                            color: theme.colorScheme.primary,
-                                          ),
-                                          title: Text(
-                                            draft.description ??
-                                                (draft.assetType == .pin
-                                                    ? "Location"
-                                                    : "My location"),
-                                          ),
-                                          subtitle: Text(
-                                            draft.point?.formatted ??
-                                                draft.geoUri.toString(),
-                                            maxLines: 1,
-                                            overflow: .ellipsis,
-                                          ),
-                                        ),
-                                      ),
-                                    (_, _, _, final draft?) =>
-                                      ComposerReplacement(
-                                        removeTooltip: "Remove command",
-                                        onRemove: () =>
-                                            removeBotCommand(keepText: false),
-                                        onKeyEvent: (node, event) =>
-                                            suggestionKeyHandler.value?.call(
-                                                  event,
-                                                ) ==
-                                                .handled
-                                            ? .handled
-                                            : sendOnEnter(node, event),
-                                        BotCommandForm(
-                                          draft,
-                                          key: ValueKey(draft.command),
-                                          onSubmit: send,
-                                          onRemove: () =>
-                                              removeBotCommand(keepText: true),
-                                        ),
-                                      ),
-                                    (null, null, null, null) => Focus(
-                                      onKeyEvent: onTextFieldKeyEvent,
-                                      // Overrides the keyboard shortcut for pasting
-                                      child: Actions(
-                                        actions: {
-                                          PasteTextIntent: PasteFilesAction(
-                                            pasteFiles,
-                                          ),
-                                        },
-                                        child: Row(
-                                          spacing: 4,
-                                          children: [
-                                            ...textCommands.map(
-                                              (command) => InputChip(
-                                                label: Text(command.prefix),
-                                                tooltip: command.description,
-                                                visualDensity: .compact,
-                                                materialTapTargetSize:
-                                                    .shrinkWrap,
-                                                onDeleted: () =>
-                                                    removeTextCommand(command),
-                                              ),
-                                            ),
-                                            Expanded(
-                                              child: TextField(
-                                                maxLines: 12,
-                                                minLines: 1,
-                                                textCapitalization: .sentences,
-                                                onChanged: pickTypedCommand,
-                                                autofocus:
-                                                    (Platform.isLinux ||
-                                                    Platform.isMacOS ||
-                                                    Platform.isWindows),
-                                                decoration: .new(
-                                                  hintText:
-                                                      "Your message here...",
-                                                  border: .none,
+                                              onKeyEvent: sendOnEnter,
+                                              ListTile(
+                                                leading: Icon(
+                                                  Icons.poll,
+                                                  color:
+                                                      theme.colorScheme.primary,
                                                 ),
-                                                controller: controller,
-                                                focusNode: node,
-                                                // Touch taps outside don't unfocus on mobile by default
-                                                onTapOutside: (_) =>
-                                                    node?.unfocus(),
-                                                // The toolbar's paste button doesn't use the shortcut's action, so replace it too
-                                                contextMenuBuilder:
-                                                    (
-                                                      _,
-                                                      editableText,
-                                                    ) => AdaptiveTextSelectionToolbar.buttonItems(
-                                                      anchors: editableText
-                                                          .contextMenuAnchors,
-                                                      buttonItems: editableText
-                                                          .contextMenuButtonItems
-                                                          .map(
-                                                            (item) =>
-                                                                item.type ==
-                                                                    .paste
-                                                                ? item.copyWith(
-                                                                    onPressed: () async {
-                                                                      editableText
-                                                                          .hideToolbar();
-                                                                      if (!await pasteFiles()) {
-                                                                        item.onPressed
-                                                                            ?.call();
-                                                                      }
-                                                                    },
-                                                                  )
-                                                                : item,
-                                                          )
-                                                          .toList(),
+                                                title: Text(draft.question),
+                                                subtitle: Text(
+                                                  draft.answers
+                                                      .map(
+                                                        (answer) => answer.text,
+                                                      )
+                                                      .join(" · "),
+                                                  maxLines: 1,
+                                                  overflow: .ellipsis,
+                                                ),
+                                              ),
+                                            ),
+                                          (
+                                            (final shortcode, final image)?,
+                                            _,
+                                            _,
+                                            _,
+                                          ) =>
+                                            ComposerReplacement(
+                                              removeTooltip: "Remove sticker",
+                                              onRemove: () {
+                                                draftNotifier.update(
+                                                  (draft) => draft.copyWith(
+                                                    sticker: null,
+                                                  ),
+                                                );
+                                                node?.requestFocus();
+                                              },
+                                              onKeyEvent: sendOnEnter,
+                                              Align(
+                                                alignment: .centerLeft,
+                                                child: ConstrainedBox(
+                                                  constraints: .loose(
+                                                    .square(128),
+                                                  ),
+                                                  child: MxcEmoji(
+                                                    image.url,
+                                                    label:
+                                                        image.body ?? shortcode,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          (_, _, final draft?, _) =>
+                                            ComposerReplacement(
+                                              removeTooltip: "Remove location",
+                                              onRemove: () {
+                                                draftNotifier.update(
+                                                  (draft) => draft.copyWith(
+                                                    location: null,
+                                                  ),
+                                                );
+                                                node?.requestFocus();
+                                              },
+                                              onKeyEvent: sendOnEnter,
+                                              ListTile(
+                                                leading: Icon(
+                                                  draft.assetType == .pin
+                                                      ? Icons.location_pin
+                                                      : Icons.my_location,
+                                                  color:
+                                                      theme.colorScheme.primary,
+                                                ),
+                                                title: Text(
+                                                  draft.description ??
+                                                      (draft.assetType == .pin
+                                                          ? "Location"
+                                                          : "My location"),
+                                                ),
+                                                subtitle: Text(
+                                                  draft.point?.formatted ??
+                                                      draft.geoUri.toString(),
+                                                  maxLines: 1,
+                                                  overflow: .ellipsis,
+                                                ),
+                                              ),
+                                            ),
+                                          (_, _, _, final draft?) =>
+                                            ComposerReplacement(
+                                              removeTooltip: "Remove command",
+                                              onRemove: () => removeBotCommand(
+                                                keepText: false,
+                                              ),
+                                              onKeyEvent: (node, event) =>
+                                                  suggestionKeyHandler.value
+                                                          ?.call(event) ==
+                                                      .handled
+                                                  ? .handled
+                                                  : sendOnEnter(node, event),
+                                              BotCommandForm(
+                                                draft,
+                                                key: ValueKey(draft.command),
+                                                onSubmit: send,
+                                                onRemove: () =>
+                                                    removeBotCommand(
+                                                      keepText: true,
                                                     ),
-                                                // Images pasted from Android keyboards' clipboards are inserted as content
-                                                contentInsertionConfiguration: .new(
-                                                  onContentInserted: (content) {
-                                                    if (attachment != null) {
-                                                      return;
-                                                    }
-
-                                                    if (content.data
-                                                        case final data?) {
-                                                      attachBytes(
-                                                        data,
-                                                        "image.${content.mimeType.split("/").last}",
-                                                      ).onError(showError);
-                                                    }
-                                                  },
-                                                ),
                                               ),
                                             ),
-                                          ],
+                                          (null, null, null, null) => Focus(
+                                            onKeyEvent: onTextFieldKeyEvent,
+                                            // Overrides the keyboard shortcut for pasting
+                                            child: Actions(
+                                              actions: {
+                                                PasteTextIntent:
+                                                    PasteFilesAction(
+                                                      pasteFiles,
+                                                    ),
+                                              },
+                                              child: Row(
+                                                spacing: 4,
+                                                children: [
+                                                  ...textCommands.map(
+                                                    (command) => InputChip(
+                                                      label: Text(
+                                                        command.prefix,
+                                                      ),
+                                                      tooltip:
+                                                          command.description,
+                                                      visualDensity: .compact,
+                                                      materialTapTargetSize:
+                                                          .shrinkWrap,
+                                                      onDeleted: () =>
+                                                          removeTextCommand(
+                                                            command,
+                                                          ),
+                                                    ),
+                                                  ),
+                                                  Expanded(
+                                                    child: TextField(
+                                                      maxLines: 12,
+                                                      minLines: 1,
+                                                      textCapitalization:
+                                                          .sentences,
+                                                      onChanged:
+                                                          pickTypedCommand,
+                                                      autofocus:
+                                                          (Platform.isLinux ||
+                                                          Platform.isMacOS ||
+                                                          Platform.isWindows),
+                                                      decoration: .new(
+                                                        hintText: "Your message here...",
+                                                        border: .none,
+                                                        // Fits in the field as a pane
+                                                        isDense: isPane,
+                                                        contentPadding: isPane
+                                                            ? const .symmetric(
+                                                                vertical: 12,
+                                                              )
+                                                            : null,
+                                                      ),
+                                                      controller: controller,
+                                                      focusNode: node,
+                                                      // Touch taps outside don't unfocus on mobile by default
+                                                      onTapOutside: (_) =>
+                                                          node?.unfocus(),
+                                                      // The toolbar's paste button doesn't use the shortcut's action, so replace it too
+                                                      contextMenuBuilder: (_, editableText) => AdaptiveTextSelectionToolbar.buttonItems(
+                                                        anchors: editableText
+                                                            .contextMenuAnchors,
+                                                        buttonItems: editableText
+                                                            .contextMenuButtonItems
+                                                            .map(
+                                                              (item) =>
+                                                                  item.type ==
+                                                                      .paste
+                                                                  ? item.copyWith(
+                                                                      onPressed: () async {
+                                                                        editableText
+                                                                            .hideToolbar();
+                                                                        if (!await pasteFiles()) {
+                                                                          item.onPressed
+                                                                              ?.call();
+                                                                        }
+                                                                      },
+                                                                    )
+                                                                  : item,
+                                                            )
+                                                            .toList(),
+                                                      ),
+                                                      // Images pasted from Android keyboards' clipboards are inserted as content
+                                                      contentInsertionConfiguration: .new(
+                                                        onContentInserted: (content) {
+                                                          if (attachment !=
+                                                              null) {
+                                                            return;
+                                                          }
+
+                                                          if (content.data
+                                                              case final data?) {
+                                                            attachBytes(
+                                                              data,
+                                                              "image.${content.mimeType.split("/").last}",
+                                                            ).onError(
+                                                              showError,
+                                                            );
+                                                          }
+                                                        },
+                                                      ),
+                                                    ),
+                                                  ),
+                                                ],
+                                              ),
+                                            ),
+                                          ),
+                                        },
+                                      ),
+                                    ),
+                                    if (!isPane) sendButton,
+                                  ]
+                                : [
+                                    Expanded(
+                                      child: Padding(
+                                        padding: .symmetric(
+                                          horizontal: 8,
+                                          vertical: 12,
+                                        ),
+                                        child: Text(
+                                          "You don't have permission to send messages in this room...",
                                         ),
                                       ),
                                     ),
-                                  },
-                                ),
-                              ),
-                              IconButton.filled(
-                                onPressed:
-                                    attachment != null && attachment.$2 == null
-                                    ? null
-                                    : send,
-                                icon: Icon(Icons.send),
-                                tooltip: "Send message",
-                              ),
-                            ]
-                          : [
-                              Expanded(
-                                child: Padding(
-                                  padding: .symmetric(
-                                    horizontal: 8,
-                                    vertical: 12,
-                                  ),
-                                  child: Text(
-                                    "You don't have permission to send messages in this room...",
-                                  ),
-                                ),
-                              ),
-                            ],
+                                  ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ],
-              ),
+                ),
+                if (isPane && canSend) sendButton,
+              ],
             ),
           ],
         ),

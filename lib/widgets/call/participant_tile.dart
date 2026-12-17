@@ -60,7 +60,7 @@ class const ParticipantTile(
       child: AnimatedContainer(
         duration: const .new(milliseconds: 150),
         decoration: BoxDecoration(
-          color: theme.colorScheme.surfaceContainerHighest,
+          color: theme.colorScheme.surfaceContainer,
           borderRadius: .circular(16),
         ),
         // In front, as a decoration's border leaves a gap around the video

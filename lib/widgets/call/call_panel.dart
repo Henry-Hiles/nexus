@@ -5,6 +5,7 @@ import "package:flutter_hooks/flutter_hooks.dart";
 import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:livekit_client/livekit_client.dart";
 import "package:material_ui/material_ui.dart";
+import "package:material_adaptive_sheets/material_adaptive_sheets.dart";
 import "package:collection/collection.dart";
 import "package:nexus/widgets/common/loading.dart";
 import "package:nexus/controllers/call_connection.dart";
@@ -101,7 +102,9 @@ class const CallPanel(final String roomId, {super.key})
     ];
 
     return Material(
-      color: theme.colorScheme.surfaceContainer,
+      color: context.isDesktop
+          ? Colors.transparent
+          : theme.colorScheme.surfaceContainer,
       child: Padding(
         padding: const .all(8),
         child: Column(

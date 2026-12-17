@@ -7,7 +7,6 @@ import "package:nexus/controllers/room_call.dart";
 import "package:nexus/controllers/rooms.dart";
 import "package:nexus/helpers/extensions/call_status.dart";
 import "package:nexus/helpers/extensions/focus_room.dart";
-import "package:nexus/widgets/call/call_controls.dart";
 
 /// The call the user is in, with its controls, for the sidebar.
 class const SidebarCallPanel({super.key}) extends HookConsumerWidget {
@@ -30,37 +29,35 @@ class const SidebarCallPanel({super.key}) extends HookConsumerWidget {
 
     return Material(
       color: theme.colorScheme.surfaceContainerHigh,
-      child: Padding(
-        padding: const .all(8),
-        child: Column(
-          mainAxisSize: .min,
-          spacing: 8,
-          children: [
-            ListTile(
-              shape: RoundedRectangleBorder(borderRadius: .circular(12)),
-              contentPadding: const .symmetric(horizontal: 12),
-              leading: Icon(Icons.call, color: theme.colorScheme.primary),
-              title: Text(livekit.callStatus ?? "In a call"),
-              subtitle: Text(roomName, maxLines: 1, overflow: .ellipsis),
-              trailing: Tooltip(
-                message: memberCount == 1 ? "1 person" : "$memberCount people",
-                child: Row(
-                  mainAxisSize: .min,
-                  spacing: 4,
-                  children: [
-                    const Icon(Icons.group, size: 18),
-                    Text("$memberCount"),
-                  ],
+      child: InkWell(
+        onTap: () => ProviderScope.containerOf(context).openRoom(roomId),
+        child: Padding(
+          padding: const .all(8),
+          child: Column(
+            mainAxisSize: .min,
+            spacing: 8,
+            children: [
+              ListTile(
+                contentPadding: const .symmetric(horizontal: 12),
+                leading: Icon(Icons.call, color: theme.colorScheme.primary),
+                title: Text(livekit.callStatus ?? "In a call"),
+                subtitle: Text(roomName, maxLines: 1, overflow: .ellipsis),
+                trailing: Tooltip(
+                  message: memberCount == 1
+                      ? "1 person"
+                      : "$memberCount people",
+                  child: Row(
+                    mainAxisSize: .min,
+                    spacing: 4,
+                    children: [
+                      const Icon(Icons.group, size: 18),
+                      Text("$memberCount"),
+                    ],
+                  ),
                 ),
               ),
-              onTap: () => ProviderScope.containerOf(context).openRoom(roomId),
-            ),
-            if (livekit?.localParticipant case final local?)
-              Padding(
-                padding: const .only(bottom: 4),
-                child: CallControls(local),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -26,11 +26,6 @@ final class const ThreadsDrawer(
     final server = ref.watch(serverProvider);
     final theme = Theme.of(context);
 
-    void open(String threadRoot) {
-      Navigator.of(context).pop();
-      onOpenThread(threadRoot);
-    }
-
     return Drawer(
       width: 400,
       child: Scaffold(
@@ -79,7 +74,7 @@ final class const ThreadsDrawer(
                   color: theme.colorScheme.surfaceContainerHigh,
                   clipBehavior: .antiAlias,
                   child: InkWell(
-                    onTap: () => open(root.eventId),
+                    onTap: () => onOpenThread(root.eventId),
                     child: Padding(
                       padding: .symmetric(vertical: 8, horizontal: 12),
                       child: Column(

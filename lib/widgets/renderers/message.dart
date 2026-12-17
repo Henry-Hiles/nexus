@@ -226,6 +226,7 @@ class const MessageRenderer(
                 ),
               Card(
                 margin: .zero,
+                shape: RoundedRectangleBorder(borderRadius: .circular(20)),
                 color: textOnly
                     ? Colors.transparent
                     : ref.watch(
