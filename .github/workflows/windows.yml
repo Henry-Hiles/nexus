@@ -28,6 +28,7 @@ jobs:
               uses: actions/setup-go@v6
               with:
                   go-version-file: gomuks/go.mod
+                  cache-dependency-path: gomuks/go.sum
 
             - name: Setup MSYS2
               uses: msys2/setup-msys2@v2
