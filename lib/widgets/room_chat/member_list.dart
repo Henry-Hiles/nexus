@@ -115,6 +115,8 @@ class const MemberList(final String roomId, {super.key})
                                         Consumer(
                                           builder: (context, ref, _) =>
                                               ListTile(
+                                                minTileHeight: 0,
+                                                minVerticalPadding: 10,
                                                 contentPadding: const .fromSTEB(
                                                   20,
                                                   4,
@@ -144,16 +146,13 @@ class const MemberList(final String roomId, {super.key})
                                                   members[index].stateKey!,
                                                   overflow: .ellipsis,
                                                 ),
-                                                leading: Transform.translate(
-                                                  offset: .new(0, 2),
-                                                  child: AvatarOrHash(
-                                                    avatarUrl,
-                                                    dimension: 40,
-                                                    displayName ??
-                                                        members[index]
-                                                            .stateKey!
-                                                            .localpart!,
-                                                  ),
+                                                leading: AvatarOrHash(
+                                                  avatarUrl,
+                                                  dimension: 40,
+                                                  displayName ??
+                                                      members[index]
+                                                          .stateKey!
+                                                          .localpart!,
                                                 ),
                                               ),
                                         ),
