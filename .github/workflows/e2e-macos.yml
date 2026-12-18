@@ -2,7 +2,8 @@ name: "End-to-end tests on macOS"
 
 on:
     push:
-        branches: ["main"]
+        # TODO: Remove quad/feat/boring-webrtc once it's merged
+        branches: ["main", "quad/feat/boring-webrtc"]
     workflow_dispatch:
 
 jobs:
