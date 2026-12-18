@@ -30,10 +30,10 @@ dependency_overrides:
             url: https://github.com/Henry-Hiles/client-sdk-flutter
             ref: quad/nexus
     dynamic_color: 2.1.0
-    code_assets: 2.2.0 # webcrypto requires ^1.0.0, but works with 2.x
+    code_assets: 2.2.0 # webcrypto requires 1.0.0, but works with 2.x
     webcrypto: 0.6.2
-    dbus: 0.8.1 # xdg_desktop_portal requires ^0.7.9, but 0.8 only broke the code generator
-    window_manager: 0.7.2 # unifiedpush_linux requires ^0.6.0, but works with 0.7, which has the Dart 3.14 nativeapi fix
+    dbus: 0.8.1 # xdg_desktop_portal requires 0.7.9, but 0.8 only broke the code generator
+    window_manager: 0.7.2 # unifiedpush_linux requires 0.6.0, but works with 0.7, which has the Dart 3.14 nativeapi fix
     m3e_design:
         git:
             url: https://github.com/Henry-Hiles/material_3_expressive
@@ -60,8 +60,8 @@ dependencies:
     flutter_riverpod: 3.5.0
     hooks_riverpod: 3.5.0
     intl: 0.20.3
-    fast_immutable_collections: 12.0.2
-    path_provider: 2.1.6
+    fast_immutable_collections: 12.1.0
+    path_provider: 2.1.7
     url_launcher: 6.3.3
     freezed_annotation: 3.1.0
     image_picker: 1.2.4
@@ -71,7 +71,7 @@ dependencies:
     crypto: 3.0.8
     window_manager: 0.7.2
     color_hash: 1.0.1
-    flutter_widget_from_html_core: 0.18.0-beta.1
+    flutter_widget_from_html_core: 0.18.0
     flutter_svg: 2.5.1
     json_annotation: 4.12.0
     shared_preferences: 2.5.6
@@ -81,9 +81,9 @@ dependencies:
     code_assets: 2.2.0
     ffigen: 23.0.0
     timeago: 3.7.1
-    http: 1.6.0
+    http: 1.7.0
     linkify: 5.0.0
-    html: 0.15.7
+    html: 0.15.8
     flutter_blurhash: 0.9.1
     pusk_list: 0.3.1
     measure_size: 5.0.2
@@ -99,11 +99,11 @@ dependencies:
     package_info_plus: 10.2.2
     app_links: 7.2.2
     file_selector: 1.1.0
-    material_ui: 1.12.0
+    material_ui: 1.14.0
     multi_state_switch: 1.1.0
     unifiedpush: 6.2.1
     unifiedpush_storage_shared_preferences: 1.0.1
-    flutter_local_notifications: 23.0.4
+    flutter_local_notifications: 23.2.0
     timezone: 0.11.2
     material_emoji_picker: 2.0.2
     material_adaptive_sheets: 1.0.0
@@ -112,7 +112,7 @@ dependencies:
             url: https://github.com/Henry-Hiles/xdg_desktop_portal.dart
             ref: quad/nexus
     pasteboard: 0.6.2
-    flutter_file_dialog: 3.3.6
+    flutter_file_dialog: 3.3.8
     mime: 2.1.0
     avif_native: 0.2.0
     flutter_map: 8.4.0
@@ -122,13 +122,13 @@ dependencies:
             url: https://github.com/Henry-Hiles/flutterlocation # Adds an option to leave out proprietary Google Play services, unreleased
             ref: feat/optional-play-services
             path: packages/location
-    better_player: 1.39.0
+    better_player: 1.39.1
     audioplayers: 6.8.1
     better_share_handler: 1.1.1
     livekit_client: 2.15.0
     flutter_webrtc: 1.7.0 # livekit_client pins it, used directly for HKDF key derivation
     desktop_drop: 0.8.4
-    m3e_menu: ^0.0.1
+    m3e_menu: 0.0.1
 dev_dependencies:
     flutter_test:
         sdk: flutter
@@ -137,7 +137,7 @@ dev_dependencies:
     app_links_platform_interface: 2.0.4
     url_launcher_platform_interface: 2.3.2
     shared_preferences_platform_interface: 2.4.2
-    build_runner: 2.17.1
+    build_runner: 2.17.2
     flutter_lints: 6.0.0
     freezed: 4.0.3
     riverpod_lint: 3.2.0
