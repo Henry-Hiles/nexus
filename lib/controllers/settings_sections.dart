@@ -93,23 +93,25 @@ class SettingsSectionsController
     final enabledPacks = ref.watch(
       AccountDataController.provider.select((data) => data.enabledImagePacks),
     );
-    final enabledPackInfo = ref.watch(
+    final packRooms = ref.watch(
       RoomsController.provider.select(
-        (rooms) => enabledPacks.rooms.entries.expand((entry) {
-          final room = rooms[entry.key];
-          final packs = room?.imagePacks(entry.key) ?? const .empty();
-
-          return entry.value.keys.map(
-            (stateKey) => (
-              roomId: entry.key,
-              stateKey: stateKey,
-              roomName: room?.metadata?.name ?? entry.key,
-              pack: packs[stateKey],
-            ),
-          );
-        }).toIList(),
+        (rooms) => enabledPacks.rooms.keys.map((id) => rooms[id]).toIList(),
       ),
     );
+    final enabledPackInfo = enabledPacks.rooms.entries.indexed.expand((entry) {
+      final (index, MapEntry(key: roomId, value: stateKeys)) = entry;
+      final room = packRooms[index];
+      final packs = room?.imagePacks(roomId) ?? const .empty();
+
+      return stateKeys.keys.map(
+        (stateKey) => (
+          roomId: roomId,
+          stateKey: stateKey,
+          roomName: room?.metadata?.name ?? roomId,
+          pack: packs[stateKey],
+        ),
+      );
+    }).toIList();
 
     Future<void> setEnabledPacks(ImagePackRooms packs) => ref
         .read(AccountDataController.provider.notifier)

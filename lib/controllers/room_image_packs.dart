@@ -23,11 +23,10 @@ class RoomImagePacksController(final String roomId)
           );
     }
 
-    return ref.watch(
-      RoomsController.provider.select(
-        (rooms) => rooms[roomId]?.imagePacks(roomId) ?? const .empty(),
-      ),
+    final room = ref.watch(
+      RoomsController.provider.select((rooms) => rooms[roomId]),
     );
+    return room?.imagePacks(roomId) ?? const .empty();
   }
 
   static final provider = AsyncNotifierProvider.autoDispose

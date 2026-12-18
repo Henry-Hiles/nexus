@@ -13,19 +13,20 @@ class ImagePacksController(final String roomId)
       ImagePackSourcesController.provider(roomId).future,
     );
 
-    final packs = ref.watch(
+    final rooms = ref.watch(
       RoomsController.provider.select(
-        (rooms) => sources.expand((source) {
-          final packs =
-              rooms[source.roomId]?.imagePacks(source.roomId) ?? const .empty();
-
-          return switch (source.stateKey) {
-            final stateKey? => [?packs[stateKey]],
-            null => packs.values,
-          };
-        }).toIList(),
+        (rooms) => sources.map((source) => rooms[source.roomId]).toIList(),
       ),
     );
+    final packs = sources.indexed.expand((entry) {
+      final (index, source) = entry;
+      final packs = rooms[index]?.imagePacks(source.roomId) ?? const .empty();
+
+      return switch (source.stateKey) {
+        final stateKey? => [?packs[stateKey]],
+        null => packs.values,
+      };
+    });
 
     return .new(
       packs
