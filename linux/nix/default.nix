@@ -19,6 +19,7 @@
       packages =
         let
           unpatched = pkgs.callPackage ./pkg {
+            inherit (inputs) boring_webrtc;
             src = self;
             commit = self.shortRev or self.dirtyShortRev;
           };
@@ -104,11 +105,14 @@
           };
         };
 
-      devShells.default = pkgs.callPackage ./devshell.nix { };
+      devShells.default = pkgs.callPackage ./devshell.nix { inherit (inputs) boring_webrtc; };
 
       apps =
         let
-          buildEnv = import ./build_env.nix { inherit pkgs lib; };
+          buildEnv = import ./build_env.nix {
+            inherit pkgs lib;
+            inherit (inputs) boring_webrtc;
+          };
           testEnv = buildEnv.env // {
             DBUS_SESSION_CONFIG = "${pkgs.dbus}/share/dbus-1/session.conf";
           };

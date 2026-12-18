@@ -1,7 +1,8 @@
+import "package:boring_livekit/boring_livekit.dart";
 import "package:flutter/services.dart";
-import "package:flutter_hooks/flutter_hooks.dart";
-import "package:livekit_client/livekit_client.dart";
+import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:material_ui/material_ui.dart";
+import "package:nexus/controllers/call_events.dart";
 import "package:nexus/helpers/hooks/window_full_screen.dart";
 
 /// One of [participant]'s feeds, filling the screen: their camera, or with
@@ -10,18 +11,16 @@ class const FeedView(
   final Participant participant, {
   required final bool screenShare,
   super.key,
-}) extends HookWidget {
+}) extends HookConsumerWidget {
   @override
-  Widget build(BuildContext context) {
-    useListenable(participant);
+  Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(CallEventsController.provider);
     useWindowFullScreen();
 
-    final track = switch (participant.getTrackPublicationBySource(
-      screenShare ? .screenShareVideo : .camera,
-    )) {
-      TrackPublication(:final VideoTrack track, muted: false) => track,
-      _ => null,
-    };
+    final publication = participant.publication(
+      screenShare ? .screenShare : .camera,
+    );
+    final track = publication?.muted ?? true ? null : publication?.track;
 
     return Focus(
       autofocus: true,
@@ -38,7 +37,7 @@ class const FeedView(
           fit: .expand,
           children: [
             if (track != null)
-              VideoTrackRenderer(track, fit: .contain)
+              VideoView(track)
             else
               Center(
                 child: Text(

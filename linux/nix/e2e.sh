@@ -130,7 +130,7 @@ peer="$work/peer"
 (cd integration_test/peer && go build -tags sqlite_fts5 -o "$peer" .)
 
 # Audio and screen capture for calls: PipeWire with a virtual microphone, and
-# the wlroots portal sharing cage's output without asking. Only headless, as
+# the wlroots portal sharing sway's output without asking. Only headless, as
 # on a desktop these would meet its own.
 # shellcheck disable=SC2329
 start_media() {
@@ -191,7 +191,11 @@ run_flutter_test() {
         start_media "$NEXUS_E2E_CONFIG" || return 1
     fi
     local status=0
-    flutter test "$@" -d linux || status=$?
+    if [[ "$(uname)" == Darwin ]]; then
+        flutter test "$@" -d macos || status=$?
+    else
+        flutter test "$@" -d linux || status=$?
+    fi
     if (( status )) && [[ -n "${NEXUS_E2E_HEADLESS:-}" ]]; then
         for log in "$NEXUS_E2E_CONFIG"/*.log; do
             echo "::group::$(basename "$log")"
@@ -203,6 +207,12 @@ run_flutter_test() {
 }
 export -f run_flutter_test
 
+# Its own session bus on Linux, which macOS has no need of
+session=()
+if [[ "$(uname)" != Darwin ]]; then
+    session=(dbus-run-session --config-file="$DBUS_SESSION_CONFIG" --)
+fi
+
 status=0
 for file in "${files[@]}"; do
     name="$(basename "$file" .dart)"
@@ -211,8 +221,7 @@ for file in "${files[@]}"; do
     # gomuks logs to the state directory, where it would rotate the user's own logs
     XDG_DATA_HOME="$work/$name/data" XDG_CACHE_HOME="$work/$name/cache" XDG_STATE_HOME="$work/$name/state" \
         NEXUS_E2E_CONFIG="$work/$name/config" \
-        dbus-run-session --config-file="$DBUS_SESSION_CONFIG" -- \
-        bash -c 'run_flutter_test "$@"' -- "$file" \
+        "${session[@]}" bash -c 'run_flutter_test "$@"' -- "$file" \
         --dart-define="NEXUS_E2E_HOMESERVER=$homeserver" \
         --dart-define="NEXUS_E2E_REMOTE_HOMESERVER=$remote_homeserver" \
         --dart-define="NEXUS_E2E_LIVEKIT=$livekit" \

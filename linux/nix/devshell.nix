@@ -1,4 +1,8 @@
-{ pkgs, lib }:
+{
+  pkgs,
+  lib,
+  boring_webrtc,
+}:
 let
   ndkVersion = "28.2.13676358";
   android = pkgs.androidenv.composeAndroidPackages {
@@ -22,7 +26,7 @@ let
     includeNDK = true;
     ndkVersions = [ ndkVersion ];
   };
-  buildEnv = import ./build_env.nix { inherit pkgs lib; };
+  buildEnv = import ./build_env.nix { inherit pkgs lib boring_webrtc; };
 in
 pkgs.mkShell {
   packages =

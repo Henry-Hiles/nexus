@@ -28,7 +28,7 @@ android {
     defaultConfig {
         applicationId = "nexus.federated.nexus"
 
-		minSdk = 29
+		minSdk = 31
         targetSdk = flutter.targetSdkVersion
 
         versionCode = flutter.versionCode

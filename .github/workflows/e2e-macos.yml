@@ -1,0 +1,50 @@
+name: "End-to-end tests on macOS"
+
+on:
+    push:
+        branches: ["main"]
+    workflow_dispatch:
+
+jobs:
+    e2e:
+        runs-on: macos-latest
+        timeout-minutes: 120
+
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v6
+              with:
+                  submodules: recursive
+
+            - name: Set up Flutter
+              uses: subosito/flutter-action@v2
+              with:
+                  flutter-version-file: pubspec.yaml
+
+            - name: Set up Go
+              uses: actions/setup-go@v6
+              with:
+                  go-version-file: gomuks/go.mod
+
+            - name: Lix GHA Installer Action
+              uses: samueldr/lix-gha-installer-action@v2026-02-22
+              with:
+                  extra_nix_config: experimental-features = nix-command flakes flake-self-attrs
+
+            - name: Build the servers
+              run: |
+                  nix build --inputs-from . --no-link --print-out-paths \
+                      continuwuity#default nixpkgs#livekit nixpkgs#livekit-cli nixpkgs#openssl nixpkgs#bash \
+                      | sed 's|$|/bin|' >> "$GITHUB_PATH"
+
+            - name: Generate code
+              run: |
+                  flutter pub get
+                  dart scripts/generate.dart
+                  flutter pub run build_runner build
+
+            - name: Turn off the app sandbox
+              run: /usr/libexec/PlistBuddy -c "Set :com.apple.security.app-sandbox false" macos/Runner/DebugProfile.entitlements
+
+            - name: Run end-to-end tests
+              run: bash linux/nix/e2e.sh integration_test/call_test.dart

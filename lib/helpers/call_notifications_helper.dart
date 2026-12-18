@@ -4,6 +4,7 @@ import "dart:math";
 import "dart:typed_data";
 import "dart:ui";
 
+import "package:boring_livekit/boring_livekit.dart" show OngoingCall;
 import "package:flutter_local_notifications/flutter_local_notifications.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
@@ -13,7 +14,6 @@ import "package:nexus/controllers/client.dart";
 import "package:nexus/controllers/incoming_calls.dart";
 import "package:nexus/controllers/notification.dart";
 import "package:nexus/controllers/portal.dart";
-import "package:nexus/helpers/android_calls.dart";
 import "package:nexus/helpers/isolate_port.dart";
 import "package:nexus/helpers/extensions/focus_room.dart";
 import "package:nexus/main.dart";
@@ -256,7 +256,9 @@ class CallNotificationsHelper(final Ref ref) {
   Future<bool> isRinging(String roomId) async =>
       Platform.isAndroid &&
       (await (await _plugin).getActiveNotifications()).any(
-        (notification) => notification.id == _androidId(roomId),
+        (notification) =>
+            notification.id == _androidId(roomId) &&
+            notification.channelId == "incoming_calls",
       );
 
   /// Stops ringing for the call in [roomId], and on Android its missed call.
@@ -273,22 +275,32 @@ class CallNotificationsHelper(final Ref ref) {
     }
   }
 
-  /// Shows the call the user is in, to hang up. On Android it's
-  /// `CallService`'s, which needs to know what's captured.
+  /// What's done with the ongoing call on Android.
+  StreamSubscription<void>? ongoingActions;
+
+  /// Shows the call the user is in, to hang up. On Android this keeps it
+  /// going in the background.
   Future<void> showOngoing({
     required String roomId,
     required String roomName,
-    required bool camera,
-    required bool screen,
   }) async {
     if (Platform.isAndroid) {
-      await AndroidCalls.startService(
-        roomName: roomName,
-        camera: camera,
-        screen: screen,
-        onHangUp: ref.read(CallConnectionController.provider.notifier).leave,
-        onOpen: () => ref.openRoom(roomId),
-      );
+      // Cancelling only completes once the stream ends, as starting another
+      // ends it
+      final previous = ongoingActions;
+      ongoingActions =
+          OngoingCall.start(
+            "In a call",
+            roomName,
+            "ic_launcher_monochrome",
+          ).listen(
+            (action) => switch (action) {
+              .hangUp =>
+                ref.read(CallConnectionController.provider.notifier).leave(),
+              .open => ref.openRoom(roomId),
+            },
+          );
+      await previous?.cancel();
     } else if (Platform.isLinux) {
       await (await _portal).addNotification(
         _ongoingId,
@@ -318,7 +330,10 @@ class CallNotificationsHelper(final Ref ref) {
 
   Future<void> removeOngoing() async {
     if (Platform.isAndroid) {
-      await AndroidCalls.stopService();
+      // Ending first, which ends the stream, so cancelling it completes
+      await OngoingCall.end();
+      await ongoingActions?.cancel();
+      ongoingActions = null;
     } else if (Platform.isLinux) {
       await (await _portal).removeNotification(_ongoingId);
     }

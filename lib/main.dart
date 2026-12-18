@@ -1,6 +1,7 @@
 import "dart:async";
 import "dart:io";
 
+import "package:boring_livekit/boring_livekit.dart";
 import "package:dynamic_color/dynamic_color.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
@@ -50,14 +51,6 @@ New Value: ${newValue is AsyncData ? newValue.value : newValue}
 }
 
 void showError(Object error, [StackTrace? stackTrace]) {
-  // Harmless Flutter race in animated images (the assert in debug, a null check in release)
-  if (error.toString().contains("'_nextFrame != null': is not true.") ||
-      stackTrace.toString().contains(
-        "MultiFrameImageStreamCompleter._handleAppFrame",
-      )) {
-    return;
-  }
-
   debugPrintStack(stackTrace: stackTrace, label: error.toString());
   if (navigatorKey.currentContext != null) {
     Future.delayed(
@@ -117,6 +110,7 @@ void main(List<String> args) async {
     }
   } else {
     await IsolatePort.background.send();
+    await BoringWebrtc.init();
 
     if (isDesktopPlatform) {
       WindowManager.instance.getCurrent()

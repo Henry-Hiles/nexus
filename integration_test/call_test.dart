@@ -5,7 +5,7 @@ import "package:collection/collection.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:integration_test/integration_test.dart";
-import "package:livekit_client/livekit_client.dart" as lk;
+import "package:boring_livekit/boring_livekit.dart" as lk;
 import "package:nexus/controllers/call_connection.dart";
 import "package:nexus/controllers/call_keys.dart";
 import "package:nexus/controllers/call_subscriptions.dart";
@@ -96,11 +96,18 @@ void main() {
   /// The sources of the remote tracks [room] decrypts, from now on.
   Set<lk.TrackSource> decrypted(lk.Room room) {
     final sources = <lk.TrackSource>{};
-    room.events.on<lk.TrackE2EEStateEvent>((event) {
-      if (event.state == .kOk && event.participant is lk.RemoteParticipant) {
-        sources.add(event.publication.source);
+    final events = room.events().listen((event) {
+      if (event
+          case lk.RoomEvent_EncryptionStateChanged(
+            state: .ok,
+            :final participant,
+            :final publication,
+          )
+          when !participant.isLocal) {
+        sources.add(publication.source);
       }
     });
+    addTearDown(events.cancel);
     return sources;
   }
 
@@ -109,32 +116,27 @@ void main() {
     Peer peer,
     Map<String, dynamic> joined,
   ) async {
-    final keyProvider = await CallConnectionController.createKeyProvider();
-    final room = lk.Room(
-      roomOptions: lk.RoomOptions(
-        encryption: lk.E2EEOptions(keyProvider: keyProvider),
-      ),
+    await lk.BoringWebrtc.init();
+    final keys = lk.KeyProvider(CallConnectionController.keyOptions);
+    // Not adaptive, as it shows no video, so the SFU sends it all of each
+    final room = await lk.Room.connectEncrypted(
+      joined["url"],
+      joined["token"],
+      const .new(adaptiveStream: false),
+      keys,
     );
-    addTearDown(room.dispose);
+    addTearDown(room.disconnect);
     final sources = decrypted(room);
 
-    await room.connect(joined["url"], joined["token"]);
     unawaited(
       peer.keys.asyncMap((key) async {
-        await keyProvider.setRawKey(
-          base64.decode(key["key"]),
-          participantId: key["identity"],
-          keyIndex: key["index"],
-        );
+        keys.setKey(key["identity"], key["index"], base64.decode(key["key"]));
         if (key["use"] == true) {
-          await room.e2eeManager?.setKeyIndex(
-            key["index"],
-            participantIdentity: key["identity"],
-          );
+          await room.setKeyIndex(key["identity"], key["index"]);
         }
       }).drain<void>(),
     );
-    await room.localParticipant?.setMicrophoneEnabled(true);
+    await room.setMicrophoneEnabled(true);
     return (room: room, decrypted: sources);
   }
 
@@ -235,10 +237,7 @@ void main() {
     );
     await tester.pumpUntil(bobTile);
     await tester.pumpUntil(
-      find.descendant(
-        of: bobTile,
-        matching: find.byType(lk.VideoTrackRenderer),
-      ),
+      find.descendant(of: bobTile, matching: find.byType(lk.VideoView)),
     );
 
     // Leaving says so, unlike the scheduled leave, and disconnects
@@ -302,10 +301,7 @@ void main() {
     );
     await tester.pumpUntil(frankTile);
     await tester.pumpUntil(
-      find.descendant(
-        of: frankTile,
-        matching: find.byType(lk.VideoTrackRenderer),
-      ),
+      find.descendant(of: frankTile, matching: find.byType(lk.VideoView)),
     );
     expect(find.textContaining("isn't in the call"), findsNothing);
 
@@ -576,28 +572,25 @@ void main() {
       ({num? fps, num? height})? sent;
       await tester.pumpUntilTrue(
         "Erin's screen share being sent",
-        () => erinLivekit.localParticipant?.isScreenShareEnabled() ?? false,
+        () => erinLivekit.localParticipant.isEnabled(.screenShare),
       );
-      erinLivekit.localParticipant
-          ?.getTrackPublicationBySource(lk.TrackSource.screenShareVideo)
-          ?.track
-          ?.events
-          .on<lk.VideoSenderStatsEvent>(
-            (event) => sent = event.stats.values
-                .map(
-                  (layer) =>
-                      (fps: layer.framesPerSecond, height: layer.frameHeight),
-                )
-                .sortedBy<num>((layer) => -(layer.height ?? 0))
-                .firstOrNull,
-          );
+      final screen = erinLivekit.localParticipant.publication(.screenShare)!;
       await tester.pumpUntilTrue(
         "Bob decrypting Erin's screen",
-        () => bobDecrypted.contains(lk.TrackSource.screenShareVideo),
+        () => bobDecrypted.contains(lk.TrackSource.screenShare),
       );
       await tester.pumpUntilTrue(
         "Erin's screen share at 20 fps or more, at most 1080p",
-        () => (sent?.fps ?? 0) >= 20 && (sent?.height ?? 2000) <= 1080,
+        () {
+          // Its biggest layer
+          screen.sentVideo().then(
+            (layers) => sent = layers
+                .sortedBy<num>((layer) => -layer.height)
+                .map((layer) => (fps: layer.framerate, height: layer.height))
+                .firstOrNull,
+          );
+          return (sent?.fps ?? 0) >= 20 && (sent?.height ?? 2000) <= 1080;
+        },
       );
 
       await bobRoom.disconnect();

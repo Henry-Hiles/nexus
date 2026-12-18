@@ -1,18 +1,13 @@
+import "package:boring_livekit/boring_livekit.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
-import "package:livekit_client/livekit_client.dart";
 
-/// Whether the device has an input of [kind], like `videoinput`.
-class HasDeviceController(final String kind) extends StreamNotifier<bool> {
+/// Whether the device has a [kind] of device, like a camera.
+class HasDeviceController(final DeviceKind kind) extends StreamNotifier<bool> {
   @override
-  Stream<bool> build() async* {
-    yield (await Hardware.instance.enumerateDevices(type: kind)).isNotEmpty;
-    yield* Hardware.instance.onDeviceChange.stream.map(
-      (devices) => devices.any((device) => device.kind == kind),
-    );
-  }
+  Stream<bool> build() => Devices.presence(kind);
 
   static final provider =
-      StreamNotifierProvider.family<HasDeviceController, bool, String>(
+      StreamNotifierProvider.family<HasDeviceController, bool, DeviceKind>(
         HasDeviceController.new,
       );
 }

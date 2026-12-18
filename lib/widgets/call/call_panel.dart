@@ -1,14 +1,14 @@
 import "dart:math";
 
+import "package:boring_livekit/boring_livekit.dart";
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
-import "package:flutter_hooks/flutter_hooks.dart";
 import "package:hooks_riverpod/hooks_riverpod.dart";
-import "package:livekit_client/livekit_client.dart";
 import "package:material_ui/material_ui.dart";
 import "package:material_adaptive_sheets/material_adaptive_sheets.dart";
 import "package:collection/collection.dart";
 import "package:nexus/widgets/common/loading.dart";
 import "package:nexus/controllers/call_connection.dart";
+import "package:nexus/controllers/call_events.dart";
 import "package:nexus/controllers/call_subscriptions.dart";
 import "package:nexus/controllers/room_call.dart";
 import "package:nexus/helpers/extensions/call_status.dart";
@@ -16,27 +16,24 @@ import "package:nexus/widgets/call/call_controls.dart";
 import "package:nexus/widgets/call/participant_tile.dart";
 
 /// The call the user is in, shown above the room it's in, [roomId].
-class const CallPanel(final String roomId, {super.key})
-    extends HookConsumerWidget {
+class const CallPanel(final String roomId, {super.key}) extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    ref.watch(CallEventsController.provider);
     final livekit = ref.watch(CallConnectionController.provider).value;
     final subscriptions = ref.watch(CallSubscriptionsController.provider);
     final rooms = [?livekit, ...subscriptions.values];
-    useListenable(
-      useMemoized(() => Listenable.merge(rooms), [livekit, subscriptions]),
-    );
     // Each member from the SFU they publish on (MSC4195)
     final participants = IList<Participant>([
       ?livekit?.localParticipant,
       ...rooms
-          .expand((room) => room.remoteParticipants.values)
+          .expand((room) => room.remoteParticipants)
           .groupListsBy((participant) => participant.identity)
           .values
           .map(
             (connections) =>
                 connections.firstWhereOrNull(
-                  (participant) => participant.trackPublications.isNotEmpty,
+                  (participant) => participant.publications.isNotEmpty,
                 ) ??
                 connections.first,
           ),
@@ -57,9 +54,10 @@ class const CallPanel(final String roomId, {super.key})
 
     // Anyone on the SFU without a member event, who may be eavesdropping
     final unknown = participants
-        .whereType<RemoteParticipant>()
         .where(
-          (participant) => !memberIdentities.contains(participant.identity),
+          (participant) =>
+              !participant.isLocal &&
+              !memberIdentities.contains(participant.identity),
         )
         .length;
 
@@ -67,7 +65,7 @@ class const CallPanel(final String roomId, {super.key})
     final tiles = participants
         .expand(
           (participant) =>
-              [false, if (participant.isScreenShareEnabled()) true].map(
+              [false, if (participant.isEnabled(.screenShare)) true].map(
                 (screenShare) =>
                     (participant: participant, screenShare: screenShare),
               ),
@@ -75,7 +73,7 @@ class const CallPanel(final String roomId, {super.key})
         .map(
           (tile) => ParticipantTile(
             tile.participant,
-            key: ValueKey(tile),
+            key: ValueKey((tile.participant.identity, tile.screenShare)),
             roomId: roomId,
             screenShare: tile.screenShare,
           ),
@@ -172,8 +170,7 @@ class const CallPanel(final String roomId, {super.key})
                       },
                     ),
             ),
-            if (livekit?.localParticipant case final local?)
-              CallControls(local),
+            if (livekit != null) CallControls(livekit),
           ],
         ),
       ),

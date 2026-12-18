@@ -21,14 +21,10 @@ environment:
     flutter: 3.50.3
 
 dependency_overrides:
-    flutter_webrtc: # The system picker for screen sharing, until it's released
+    boring_webrtc: # boring_livekit's, until it's published
         git:
-            url: https://github.com/Henry-Hiles/flutter-webrtc
-            ref: quad/nexus
-    livekit_client: # Reports E2EE state that changes as soon as a track is encrypted, until it's released
-        git:
-            url: https://github.com/Henry-Hiles/client-sdk-flutter
-            ref: quad/nexus
+            url: https://git.federated.nexus/Henry-Hiles/boring_webrtc
+            path: packages/boring_webrtc
     dynamic_color: 2.1.0
     code_assets: 2.2.0 # webcrypto requires 1.0.0, but works with 2.x
     webcrypto: 0.6.2
@@ -125,8 +121,12 @@ dependencies:
     better_player: 1.39.1
     audioplayers: 6.8.1
     better_share_handler: 1.1.1
-    livekit_client: 2.15.0
-    flutter_webrtc: 1.7.0 # livekit_client pins it, used directly for HKDF key derivation
+    flutter_windowmanager_plus: 1.1.1
+    async: 2.13.1
+    boring_livekit: # Until it's published
+        git:
+            url: https://git.federated.nexus/Henry-Hiles/boring_webrtc
+            path: packages/boring_livekit
     desktop_drop: 0.8.4
     m3e_menu: 0.0.1
 dev_dependencies:

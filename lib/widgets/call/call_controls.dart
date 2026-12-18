@@ -1,60 +1,39 @@
 import "dart:io";
 
-import "package:flutter_hooks/flutter_hooks.dart";
-import "package:flutter_webrtc/flutter_webrtc.dart";
+import "package:boring_livekit/boring_livekit.dart";
 import "package:hooks_riverpod/hooks_riverpod.dart";
-import "package:livekit_client/livekit_client.dart";
 import "package:material_ui/material_ui.dart";
 import "package:nexus/controllers/call_connection.dart";
+import "package:nexus/controllers/call_events.dart";
 import "package:nexus/controllers/has_device.dart";
-import "package:nexus/helpers/desktop_platform.dart";
 import "package:nexus/main.dart";
-import "package:nexus/widgets/call/screen_share_picker.dart";
 
 /// Microphone, camera, screen sharing and leaving, for the call the user is in.
-class const CallControls(final LocalParticipant participant, {super.key})
-    extends HookConsumerWidget {
+class const CallControls(final Room room, {super.key}) extends ConsumerWidget {
   /// iOS needs a broadcast extension for this, which we don't have yet.
   static bool get canShareScreen => !Platform.isIOS;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    useListenable(participant);
+    ref.watch(CallEventsController.provider);
     final theme = Theme.of(context);
 
-    final micOn = participant.isMicrophoneEnabled();
-    final cameraOn = participant.isCameraEnabled();
+    final participant = room.localParticipant;
+    final micOn = participant.isEnabled(.microphone);
+    final cameraOn = participant.isEnabled(.camera);
     final hasMicrophone =
-        ref.watch(HasDeviceController.provider("audioinput")).value ?? true;
+        ref.watch(HasDeviceController.provider(.microphone)).value ?? true;
     final hasCamera =
-        ref.watch(HasDeviceController.provider("videoinput")).value ?? true;
-    final sharing = participant.isScreenShareEnabled();
+        ref.watch(HasDeviceController.provider(.camera)).value ?? true;
+    final sharing = participant.isEnabled(.screenShare);
 
-    void run(Future<Object?> action) =>
-        action.then<void>((_) {}, onError: showError);
-
-    Future<void> shareScreen() async {
-      if (sharing) return run(participant.setScreenShareEnabled(false));
-      final connection = ref.read(CallConnectionController.provider.notifier);
-      // Android and some desktops ask which screen themselves
-      if (!isDesktopPlatform || await desktopCapturer.systemPicksSource()) {
-        return run(connection.shareScreen());
-      }
-
-      if (!context.mounted) return;
-      final sourceId = await showDialog<String>(
-        context: context,
-        builder: (_) => const ScreenSharePicker(),
-      );
-      if (sourceId == null) return;
-      run(
-        connection.shareScreen(
-          CallConnectionController.screenShareCapture.copyWith(
-            sourceId: sourceId,
-          ),
-        ),
-      );
-    }
+    void run(Future<Object?> action) => action.then<void>(
+      (_) {},
+      onError: (Object error) {
+        // Not an error, as the user cancelled
+        if (error is! WebrtcError_PermissionDenied) showError(error);
+      },
+    );
 
     return Wrap(
       alignment: .center,
@@ -71,7 +50,7 @@ class const CallControls(final LocalParticipant participant, {super.key})
           icon: const Icon(Icons.mic),
           selectedIcon: const Icon(Icons.mic_off),
           onPressed: micOn || hasMicrophone
-              ? () => run(participant.setMicrophoneEnabled(!micOn))
+              ? () => run(room.setMicrophoneEnabled(!micOn))
               : null,
         ),
         IconButton.filledTonal(
@@ -84,7 +63,7 @@ class const CallControls(final LocalParticipant participant, {super.key})
           icon: const Icon(Icons.videocam),
           selectedIcon: const Icon(Icons.videocam_off),
           onPressed: cameraOn || hasCamera
-              ? () => run(participant.setCameraEnabled(!cameraOn))
+              ? () => run(room.setCameraEnabled(!cameraOn, const .new()))
               : null,
         ),
         if (canShareScreen)
@@ -93,7 +72,11 @@ class const CallControls(final LocalParticipant participant, {super.key})
             tooltip: sharing ? "Stop sharing your screen" : "Share your screen",
             icon: const Icon(Icons.screen_share),
             selectedIcon: const Icon(Icons.stop_screen_share),
-            onPressed: shareScreen,
+            onPressed: () => run(
+              ref
+                  .read(CallConnectionController.provider.notifier)
+                  .shareScreen(enabled: !sharing),
+            ),
           ),
         IconButton.filled(
           tooltip: "Leave call",

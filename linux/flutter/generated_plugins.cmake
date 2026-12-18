@@ -9,8 +9,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   desktop_drop
   dynamic_color
   file_selector_linux
-  flutter_webrtc
-  livekit_client
+  irondash_engine_context
   location
   pasteboard
   url_launcher_linux

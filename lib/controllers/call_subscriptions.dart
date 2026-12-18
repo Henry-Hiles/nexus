@@ -1,8 +1,8 @@
 import "package:collection/collection.dart";
+import "package:boring_livekit/boring_livekit.dart";
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
-import "package:livekit_client/livekit_client.dart";
 import "package:nexus/controllers/call.dart";
 import "package:nexus/controllers/call_connection.dart";
 import "package:nexus/controllers/client.dart";
@@ -15,10 +15,9 @@ class CallSubscriptionsController extends Notifier<IMap<String, Room>> {
   /// SFU URLs, which members may write with a trailing slash or without.
   static String _normalize(String url) => url.replaceFirst(RegExp(r"/+$"), "");
 
-  static void _leave(Room room) => Future(() async {
-    await room.disconnect();
-    await room.dispose();
-  }).catchError((Object error) => debugPrint("Couldn't leave an SFU: $error"));
+  static void _leave(Room room) => room.disconnect().catchError(
+    (Object error) => debugPrint("Couldn't leave an SFU: $error"),
+  );
 
   @override
   IMap<String, Room> build() {
@@ -26,33 +25,38 @@ class CallSubscriptionsController extends Notifier<IMap<String, Room>> {
     final own = ref.watch(CallConnectionController.provider).value;
     if (roomId == null || own == null) return const .empty();
     final client = ref.read(ClientController.provider.notifier);
+    // Shared with the main connection, which is given the keys
+    final keys = ref.read(CallConnectionController.provider.notifier).keys;
 
-    // Including those still connecting, as the identity is the same on all
     final rooms = <String, Room>{};
+    // Those still connecting, as the identity is the same on all
+    final connecting = <String>{};
+    IMap<String, CallTransport> wanted = const IMapConst({});
     ref.onDispose(() => rooms.values.forEach(_leave));
 
     Future<void> connect(String url, CallTransport transport) async {
-      final room = Room(
-        roomOptions: .new(
-          adaptiveStream: true,
-          dynacast: true,
-          // Sharing the keys the main connection is given
-          encryption: own.roomOptions.encryption,
-        ),
-      );
-      rooms[url] = room;
+      connecting.add(url);
+      final Room room;
       try {
-        await room.connect(
-          transport.url,
-          await client.subscribeToCall(roomId, transport),
-        );
+        final token = await client.subscribeToCall(roomId, transport);
+        room = keys == null
+            ? await Room.connect(transport.url, token, const .new())
+            : await Room.connectEncrypted(
+                transport.url,
+                token,
+                const .new(),
+                keys,
+              );
       } catch (error) {
         debugPrint("Couldn't connect to ${transport.url}: $error");
-        if (rooms[url] == room) rooms.remove(url);
-        _leave(room);
         return;
+      } finally {
+        connecting.remove(url);
       }
-      if (!ref.mounted || rooms[url] != room) return _leave(room);
+      if (!ref.mounted || !wanted.containsKey(url) || rooms.containsKey(url)) {
+        return _leave(room);
+      }
+      rooms[url] = room;
       state = rooms.lock;
     }
 
@@ -61,7 +65,7 @@ class CallSubscriptionsController extends Notifier<IMap<String, Room>> {
         // Only once the user's own is known, so it's never connected to twice
         final ownUrl = call.members
             .firstWhereOrNull(
-              (member) => member.identity == own.localParticipant?.identity,
+              (member) => member.identity == own.localParticipant.identity,
             )
             ?.transport
             ?.url;
@@ -77,6 +81,7 @@ class CallSubscriptionsController extends Notifier<IMap<String, Room>> {
         );
       }),
       (_, transports) {
+        wanted = transports;
         final gone = rooms.keys.where((url) => !transports.containsKey(url));
         if (gone.isNotEmpty) {
           for (final url in gone.toList()) {
@@ -85,7 +90,9 @@ class CallSubscriptionsController extends Notifier<IMap<String, Room>> {
           state = rooms.lock;
         }
         for (final MapEntry(key: url, value: transport) in transports.entries) {
-          if (!rooms.containsKey(url)) connect(url, transport);
+          if (!rooms.containsKey(url) && !connecting.contains(url)) {
+            connect(url, transport);
+          }
         }
       },
       fireImmediately: true,

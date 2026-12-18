@@ -1,15 +1,13 @@
+import "dart:async";
 import "dart:convert";
-import "dart:io";
 
+import "package:boring_livekit/boring_livekit.dart";
 import "package:collection/collection.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
-import "package:flutter_webrtc/flutter_webrtc.dart";
-import "package:livekit_client/livekit_client.dart";
 import "package:material_ui/material_ui.dart";
 import "package:nexus/controllers/call.dart";
 import "package:nexus/controllers/call_keys.dart";
 import "package:nexus/controllers/client.dart";
-import "package:nexus/helpers/android_calls.dart";
 import "package:nexus/helpers/call_notifications_helper.dart";
 import "package:nexus/main.dart";
 import "package:nexus/controllers/room_call.dart";
@@ -19,17 +17,36 @@ import "package:nexus/models/room_call.dart";
 
 /// The LiveKit room of the call the user is in, which gomuks joins.
 class CallConnectionController extends AsyncNotifier<Room?> {
-  /// 60 fps rather than LiveKit's 15.
-  static const screenShareCapture = ScreenShareCaptureOptions(maxFrameRate: 60);
+  /// MSC4195's per-participant keys, which are derived with HKDF.
+  static final keyOptions = KeyProviderOptions(
+    ratchetWindowSize: 0,
+    keyRingSize: 256,
+    keyDerivation: .hkdf,
+    uncryptedMagicBytes: utf8.encode("LK-ROCKS"),
+  );
+
+  static const screenShareOptions = PublishOptions(
+    videoEncoding: .new(maxBitrate: 8000 * 1000, maxFramerate: 60),
+    // Cheaper than LiveKit's, which starves the full layer at first
+    simulcastLayers: [
+      .new(
+        width: 960,
+        height: 540,
+        encoding: .new(maxBitrate: 600 * 1000, maxFramerate: 15),
+      ),
+    ],
+    degradationPreference: .balanced,
+  );
+
+  /// The call's keys, which the connections to other members' SFUs share.
+  KeyProvider? keys;
 
   @override
   Future<Room?> build() async {
+    keys = null;
     final roomId = ref.watch(CallController.provider);
     if (roomId == null) return null;
     final client = ref.read(ClientController.provider.notifier);
-
-    // Android only routes calls to Bluetooth headsets it can connect to
-    if (Platform.isAndroid) await AndroidCalls.requestBluetooth();
 
     final joined = await client.joinCall(roomId);
     if (!ref.mounted) {
@@ -43,103 +60,96 @@ class CallConnectionController extends AsyncNotifier<Room?> {
       ),
     );
 
-    final keyProvider = joined.encrypted ? await createKeyProvider() : null;
-    if (!ref.mounted) return null;
-
-    final room = Room(
-      roomOptions: .new(
-        adaptiveStream: true,
-        dynacast: true,
-        encryption: keyProvider == null ? null : .new(keyProvider: keyProvider),
-        defaultScreenShareCaptureOptions: screenShareCapture,
-        defaultVideoPublishOptions: const .new(
-          degradationPreference: .balanced,
-          screenShareEncoding: .new(maxBitrate: 8000 * 1000, maxFramerate: 60),
-          // Cheaper than LiveKit's, which starves the full layer at first
-          screenShareSimulcastLayers: [
-            .new(
-              dimensions: VideoDimensionsPresets.h540_169,
-              encoding: .new(maxBitrate: 600 * 1000, maxFramerate: 15),
-            ),
-          ],
-        ),
-      ),
-    );
-    // Disposed first, as disconnecting unpublishes the tracks
-    final events = room.createListener()
-      ..on<RoomDisconnectedEvent>((event) {
-        if (event.reason != .clientInitiated) leave();
-      });
-    ref.onDispose(() async {
-      await events.dispose();
-      await room.disconnect();
-      await room.dispose();
-    });
-
-    if (keyProvider case final keyProvider?) {
-      ref.listen(CallKeysController.provider, (previous, keys) async {
-        for (final key in keys.skip(previous?.length ?? 0)) {
-          await keyProvider.setRawKey(
-            key.key,
-            participantId: key.identity,
-            keyIndex: key.index,
-          );
-          if (key.use) {
-            await room.e2eeManager?.setKeyIndex(
-              key.index,
-              participantIdentity: key.identity,
-            );
-          }
+    final provider = joined.encrypted ? KeyProvider(keyOptions) : null;
+    keys = provider;
+    if (provider != null) {
+      ref.listen(CallKeysController.provider, (previous, callKeys) {
+        for (final key in callKeys.skip(previous?.length ?? 0)) {
+          provider.setKey(key.identity, key.index, key.key);
         }
       }, fireImmediately: true);
     }
 
-    await room.connect(joined.url, joined.token);
+    final room = provider == null
+        ? await Room.connect(joined.url, joined.token, const .new())
+        : await Room.connectEncrypted(
+            joined.url,
+            joined.token,
+            const .new(),
+            provider,
+          );
+    // Disconnecting first, which stops what it captures
+    ref.onDispose(
+      () => room.disconnect().catchError(
+        (Object error) => debugPrint("Couldn't leave the call: $error"),
+      ),
+    );
     if (!ref.mounted) return null;
 
-    if (ref.read(CallKeysController.provider).lastWhereOrNull((key) => key.use)
-        case CallKey(:final index, :final identity)) {
-      await room.e2eeManager?.setKeyIndex(index, participantIdentity: identity);
+    Future<void> useKey(CallKey? key) async {
+      if (key != null) await room.setKeyIndex(key.identity, key.index);
     }
-    if (!ref.mounted) return null;
+
+    await useKey(
+      ref.read(CallKeysController.provider).lastWhereOrNull((key) => key.use),
+    );
+    ref.listen(CallKeysController.provider, (previous, callKeys) {
+      for (final key in callKeys.skip(previous?.length ?? 0)) {
+        if (key.use) useKey(key);
+      }
+    });
 
     try {
-      await room.localParticipant?.setMicrophoneEnabled(true);
+      await room.setMicrophoneEnabled(true);
     } catch (error) {
       debugPrint("Couldn't turn on your microphone: $error");
     }
     if (!ref.mounted) return null;
 
     final notifications = ref.read(CallNotificationsHelper.provider);
-    Future<void> tracksChanged([_]) async {
-      await _showCall(roomId, room).catchError(
-        (Object error) => debugPrint("Couldn't show the call: $error"),
-      );
-      await client
-          .setCallVideo(
-            joined.memberId,
-            video: room.localParticipant?.isCameraEnabled() ?? false,
-          )
-          .catchError(
-            (Object error) => debugPrint("Couldn't update the call: $error"),
-          );
-    }
-
-    await tracksChanged();
-    events
-      ..on<LocalTrackPublishedEvent>(tracksChanged)
-      ..on<LocalTrackUnpublishedEvent>(tracksChanged)
-      ..on<TrackMutedEvent>(tracksChanged)
-      ..on<TrackUnmutedEvent>(tracksChanged);
+    await notifications
+        .showOngoing(
+          roomId: roomId,
+          roomName:
+              ref.read(RoomsController.provider)[roomId]?.metadata?.name ??
+              "Unnamed Room",
+        )
+        .catchError(
+          (Object error) => debugPrint("Couldn't show the call: $error"),
+        );
     ref.onDispose(() {
       Future(notifications.removeOngoing).catchError(
         (Object error) => debugPrint("Couldn't remove the call: $error"),
       );
     });
 
+    Future<void> updateVideo() => client
+        .setCallVideo(
+          joined.memberId,
+          video: room.localParticipant.isEnabled(.camera),
+        )
+        .catchError(
+          (Object error) => debugPrint("Couldn't update the call: $error"),
+        );
+    await updateVideo();
+    final events = room.events().listen(
+      (event) => switch (event) {
+        RoomEvent_Disconnected(:final reason) when reason != .clientInitiated =>
+          leave(),
+        RoomEvent_TrackPublished(:final participant) ||
+        RoomEvent_TrackUnpublished(:final participant) ||
+        RoomEvent_TrackMuted(:final participant) ||
+        RoomEvent_TrackUnmuted(
+          :final participant,
+        ) when participant.isLocal => updateVideo(),
+        _ => null,
+      },
+    );
+    ref.onDispose(events.cancel);
+
     // Removed by a moderator redacting the membership, or the slot closing
     bool isSelf(CallMember member) =>
-        member.identity == room.localParticipant?.identity;
+        member.identity == room.localParticipant.identity;
     bool isMember(RoomCall? roomCall) => roomCall?.members.any(isSelf) ?? false;
     ref.listen(RoomCallController.provider(roomId), (previous, roomCall) {
       if (isMember(previous) && !isMember(roomCall)) return leave();
@@ -159,50 +169,14 @@ class CallConnectionController extends AsyncNotifier<Room?> {
     return room;
   }
 
-  /// Shows the call in notifications, which on Android keeps it going.
-  Future<void> _showCall(String roomId, Room room, {bool screen = false}) => ref
-      .read(CallNotificationsHelper.provider)
-      .showOngoing(
-        roomId: roomId,
-        roomName:
-            ref.read(RoomsController.provider)[roomId]?.metadata?.name ??
-            "Unnamed Room",
-        camera: room.localParticipant?.isCameraEnabled() ?? false,
-        screen:
-            screen || (room.localParticipant?.isScreenShareEnabled() ?? false),
+  /// Shares what the user picks in the system's picker, or with [enabled]
+  /// false, stops sharing.
+  Future<void> shareScreen({bool enabled = true}) async =>
+      state.value?.setScreenShareEnabled(
+        enabled,
+        const .new(framerate: 60),
+        screenShareOptions,
       );
-
-  /// Shares the screen, or with [options], a chosen screen or window.
-  Future<void> shareScreen([ScreenShareCaptureOptions? options]) async {
-    final (roomId, room) = (ref.read(CallController.provider), state.value);
-    if (roomId == null || room == null) return;
-    if (Platform.isAndroid) {
-      if (!await Helper.requestCapturePermission()) return;
-      await _showCall(roomId, room, screen: true);
-    }
-    await room.localParticipant?.setScreenShareEnabled(
-      true,
-      screenShareCaptureOptions: options,
-    );
-  }
-
-  /// For MSC4195's HKDF-derived keys, which livekit_client can't make itself.
-  static Future<BaseKeyProvider> createKeyProvider() async {
-    final options = KeyProviderOptions(
-      sharedKey: false,
-      ratchetSalt: .fromList(utf8.encode(defaultRatchetSalt)),
-      ratchetWindowSize: 0,
-      uncryptedMagicBytes: .fromList(utf8.encode(defaultMagicBytes)),
-      failureTolerance: -1,
-      keyRingSize: 256,
-      discardFrameWhenCryptorNotReady: false,
-      keyDerivationAlgorithm: .kHKDF,
-    );
-    return .new(
-      await frameCryptorFactory.createDefaultKeyProvider(options),
-      options,
-    );
-  }
 
   /// Joins the call in [roomId], completing once connected.
   Future<void> join(String roomId) async {

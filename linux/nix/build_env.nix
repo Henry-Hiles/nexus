@@ -1,14 +1,8 @@
-{ pkgs, lib }:
-# What building Nexus needs, shared by the dev shell and the e2e tests
-let
-  # libwebrtc, for calls, loads PulseAudio or ALSA at runtime, aborting without
-  # either, and PipeWire for screen sharing on Wayland, crashing without it
-  webrtcLibraries = with pkgs; [
-    libpulseaudio
-    alsa-lib
-    pipewire
-  ];
-in
+{
+  pkgs,
+  lib,
+  boring_webrtc,
+}:
 {
   packages =
     with pkgs;
@@ -19,6 +13,7 @@ in
       go
       git
       ffmpeg-headless
+      boring_webrtc.packages.${pkgs.stdenv.hostPlatform.system}.rustup
 
       libGL
       (flutter.override {
@@ -26,8 +21,6 @@ in
           # audioplayers plays audio through GStreamer
           gst_all_1.gstreamer
           gst_all_1.gst-plugins-base
-          # flutter_webrtc captures system audio when sharing screens
-          libpulseaudio
         ];
       })
     ]
@@ -56,20 +49,15 @@ in
           pkgs.zlib
           pkgs.mpv-unwrapped
         ]
-        ++ webrtcLibraries
+        ++ (boring_webrtc.lib.runtimeLibraries pkgs)
       )
     }";
-    # The libwebrtc flutter_webrtc builds against, rather than its release
-    FLUTTER_WEBRTC_LIBWEBRTC_DIR = pkgs.callPackage ./pkg/libwebrtc { };
     # audioplayers links GStreamer by name only, without its library directory
-    LIBRARY_PATH = lib.makeLibraryPath (
-      [
-        pkgs.gst_all_1.gstreamer
-        pkgs.gst_all_1.gst-plugins-base
-        pkgs.glib
-      ]
-      ++ webrtcLibraries
-    );
+    LIBRARY_PATH = lib.makeLibraryPath ([
+      pkgs.gst_all_1.gstreamer
+      pkgs.gst_all_1.gst-plugins-base
+      pkgs.glib
+    ]);
     GST_PLUGIN_SYSTEM_PATH_1_0 = lib.makeSearchPathOutput "lib" "lib/gstreamer-1.0" (
       with pkgs.gst_all_1;
       [
