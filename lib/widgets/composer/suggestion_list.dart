@@ -74,13 +74,14 @@ class const SuggestionList(
 
     final latest = useRef(handleKey)..value = handleKey;
     useEffect(() {
+      if (options.isEmpty) return null;
       KeyEventResult handler(KeyEvent event) => latest.value(event);
       keyHandler.value = handler;
       // Another list, e.g. for a new trigger character, may have replaced it
       return () {
         if (keyHandler.value == handler) keyHandler.value = null;
       };
-    }, [keyHandler]);
+    }, [keyHandler, options.isEmpty]);
 
     if (options.isEmpty && header.isEmpty && footer.isEmpty) {
       return SizedBox(width: .infinity);
