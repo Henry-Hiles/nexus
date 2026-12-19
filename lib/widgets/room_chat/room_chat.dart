@@ -187,7 +187,7 @@ final class const RoomChat({
         }
       }
 
-      check();
+      WidgetsBinding.instance.addPostFrameCallback((_) => check());
 
       return null;
     }, [jumpRowId]);
