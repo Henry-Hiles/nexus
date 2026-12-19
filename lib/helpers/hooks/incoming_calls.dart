@@ -2,7 +2,6 @@ import "dart:io";
 
 import "package:audioplayers/audioplayers.dart";
 import "package:flutter_hooks/flutter_hooks.dart";
-import "package:flutter_windowmanager_plus/flutter_windowmanager_plus.dart";
 import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:nexus/controllers/active_account.dart";
@@ -24,22 +23,7 @@ void useIncomingCalls(WidgetRef ref) {
   final shown = useMemoized(() => <String>{});
   // By room, like their notifications
   final ringingCalls = useMemoized(() => <String, CallInvite>{});
-  final ringingDialogs = useRef(0);
   void logRingError(Object error) => debugPrint("Couldn't ring: $error");
-  // Turning the screen on, for when the call's notification opens Nexus
-  void showWhenLocked(bool show) {
-    if (!Platform.isAndroid) return;
-    const flags =
-        FlutterWindowManagerPlus.FLAG_SHOW_WHEN_LOCKED |
-        FlutterWindowManagerPlus.FLAG_TURN_SCREEN_ON;
-    (show
-            ? FlutterWindowManagerPlus.addFlags(flags)
-            : FlutterWindowManagerPlus.clearFlags(flags))
-        .catchError((Object error) {
-          debugPrint("Couldn't show over the lock screen: $error");
-          return false;
-        });
-  }
 
   Future<MembershipContent?> callerOf(CallInvite call) => ref
       .read(
@@ -104,19 +88,14 @@ void useIncomingCalls(WidgetRef ref) {
     () => ref.listenManual(IncomingCallsController.provider, (_, calls) {
       for (final call in calls.where((call) => shown.add(call.eventId))) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          // Over the lock screen on Android, only while a call rings
-          if (ringingDialogs.value++ == 0) {
-            showWhenLocked(true);
-          }
           showDialog<void>(
             context: context,
             builder: (_) => IncomingCallDialog(call),
-          ).then((_) {
-            ref.read(IncomingCallsController.provider.notifier).dismiss(call);
-            if (--ringingDialogs.value == 0) {
-              showWhenLocked(false);
-            }
-          });
+          ).then(
+            (_) => ref
+                .read(IncomingCallsController.provider.notifier)
+                .dismiss(call),
+          );
         });
       }
 

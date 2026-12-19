@@ -121,7 +121,6 @@ dependencies:
     better_player: 1.39.1
     audioplayers: 6.8.1
     better_share_handler: 1.1.1
-    flutter_windowmanager_plus: 1.1.1
     async: 2.13.1
     boring_livekit: # Until it's published
         git:

@@ -789,14 +789,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.18.0"
-  flutter_windowmanager_plus:
-    dependency: "direct main"
-    description:
-      name: flutter_windowmanager_plus
-      sha256: f913cf116eb35926fc1a3d9552952bed67a119febe546b06f2358da2e057e58e
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.1.1"
   freezed:
     dependency: "direct dev"
     description:
