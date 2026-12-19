@@ -8,7 +8,7 @@ on:
 
 jobs:
     build-app:
-        runs-on: macos-latest
+        runs-on: ["large-mem", "macos-26-aarch64"]
 
         steps:
             - name: Checkout repository
