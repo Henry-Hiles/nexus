@@ -17,6 +17,13 @@ jobs:
               with:
                   submodules: recursive
 
+            - name: Install yq
+              run: |
+                  mkdir -p "$HOME/.local/bin"
+                  curl -fsSL -o "$HOME/.local/bin/yq" https://github.com/mikefarah/yq/releases/latest/download/yq_darwin_arm64
+                  chmod +x "$HOME/.local/bin/yq"
+                  echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
             - name: Set up Flutter
               uses: subosito/flutter-action@v2
               with:
