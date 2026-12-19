@@ -1765,7 +1765,7 @@ packages:
     description:
       path: unifiedpush_android
       ref: "quad/fix/android-background-engine"
-      resolved-ref: c4d0c2a8462208d859c52d925c83c0d4af47f20b
+      resolved-ref: "8e965e0c3a7807963171c2eb82c14ec436b07d95"
       url: "https://codeberg.org/Henry-Hiles/flutter-connector"
     source: git
     version: "3.5.1"

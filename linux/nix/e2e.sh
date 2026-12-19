@@ -46,6 +46,10 @@ openssl x509 -req -in "$work/tls.csr" -CA "$work/ca.pem" -CAkey "$work/ca.key" \
     -extfile <(printf 'subjectAltName=DNS:localhost,IP:127.0.0.1\nextendedKeyUsage=serverAuth') \
     2> /dev/null
 
+# macOS checks certificates against its keychain, ignoring SSL_CERT_FILE
+trust_any=false
+[[ $(uname) == Darwin ]] && trust_any=true
+
 # start_server NAME SERVER_NAME URL LIVEKIT_URL USERS...
 start_server() {
     local name="$1" server_name="$2" url="$3" sfu="$4"
@@ -69,6 +73,7 @@ port = $port
 # For federating with the other on localhost
 ip_range_denylist = []
 allow_announcements_check = false
+allow_invalid_tls_certificates_yes_i_know_what_the_fuck_i_am_doing_with_this_and_i_know_this_is_insecure = $trust_any
 
 [global.tls]
 certs = "$work/tls.pem"

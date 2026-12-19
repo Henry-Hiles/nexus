@@ -1,4 +1,5 @@
 import "package:app_links_platform_interface/app_links_platform_interface.dart";
+import "package:boring_livekit/boring_livekit.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";
@@ -82,6 +83,7 @@ class TestApp(final String username, final String password) {
   /// Starts Nexus, logged in and verified, logging in and setting up
   /// encryption through the UI first if it isn't.
   Future<void> open(WidgetTester tester) async {
+    await BoringWebrtc.init();
     await tester.pumpWidget(
       AccountScope(
         initialAccountId: await ActiveAccountController.stored(),

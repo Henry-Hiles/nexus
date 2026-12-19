@@ -7,6 +7,7 @@ import "package:flutter/foundation.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_emoji_picker/material_emoji_picker.dart";
 import "package:nexus/helpers/call_notifications_helper.dart";
+import "package:nexus/models/call_target.dart";
 import "package:nexus/helpers/isolate_port.dart";
 import "package:nexus/helpers/desktop_platform.dart";
 import "package:nexus/controllers/active_account.dart";
@@ -84,10 +85,23 @@ void main(List<String> args) async {
     final container = ProviderContainer(
       overrides: ActiveAccountController.background(accountId),
     );
+    final actions = <Future<void>>[];
     // Nexus may have opened in this process meanwhile, like by answering a call
     final released = Completer<void>();
-    IsolatePort.background.register((_) {
-      if (released.isCompleted) return;
+    late final VoidCallback unregister;
+    unregister = IsolatePort.background.register((message) {
+      if (CallTarget.decode(message ?? "") case final action?) {
+        actions.add(
+          container
+              .read(CallNotificationsHelper.provider)
+              .handle(action)
+              .catchError(
+                (Object error) => debugPrint("Couldn't handle $action: $error"),
+              ),
+        );
+        return;
+      }
+      unregister();
       container.dispose();
       released.complete();
     });
@@ -106,7 +120,11 @@ void main(List<String> args) async {
         .delayed(.new(seconds: 10)).then((_) => notifications?.ringingOut),
         released.future,
       ]);
-      if (!released.isCompleted) exit(0);
+      if (!released.isCompleted) {
+        unregister();
+        await Future.wait(actions);
+        exit(0);
+      }
     }
   } else {
     await IsolatePort.background.send();

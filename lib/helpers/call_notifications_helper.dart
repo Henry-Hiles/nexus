@@ -70,8 +70,10 @@ class CallNotificationsHelper(final Ref ref) {
         await remove(roomId);
         await ref.clientFor(accountId).declineCall(roomId, eventId);
       case .open || .answer:
-        // With the missed call Android has scheduled for when it stops ringing
-        await remove(roomId);
+        // Opening leaves a call ringing, as its full-screen intent opens
+        // Nexus too, but clears a missed one. Answering clears both, with the
+        // missed call Android has scheduled for when it stops ringing
+        if (action == .answer || !await isRinging(roomId)) await remove(roomId);
         // Another account's calls are handled once switched to
         if (accountId != ref.read(ActiveAccountController.provider)) {
           return ref
@@ -174,6 +176,8 @@ class CallNotificationsHelper(final Ref ref) {
       return;
     }
     if (!Platform.isAndroid) return;
+    // Again, as a second push for it can, would restart its alert
+    if (await isRinging(roomId, eventId: eventId)) return;
 
     final plugin = await _plugin;
     await plugin.show(
@@ -252,13 +256,17 @@ class CallNotificationsHelper(final Ref ref) {
     }
   }
 
-  /// Whether the call in [roomId] is ringing here, which only Android can tell.
-  Future<bool> isRinging(String roomId) async =>
+  /// Whether the call in [roomId], or only its invite [eventId], is ringing
+  /// here, which only Android can tell.
+  Future<bool> isRinging(String roomId, {String? eventId}) async =>
       Platform.isAndroid &&
       (await (await _plugin).getActiveNotifications()).any(
         (notification) =>
             notification.id == _androidId(roomId) &&
-            notification.channelId == "incoming_calls",
+            notification.channelId == "incoming_calls" &&
+            (eventId == null ||
+                CallTarget.decode(notification.payload ?? "")?.eventId ==
+                    eventId),
       );
 
   /// Stops ringing for the call in [roomId], and on Android its missed call.
@@ -353,9 +361,10 @@ Future<void> respondInBackground(NotificationResponse response) async {
   final action = target.copyWith(
     action: .values.byName(response.actionId ?? CallAction.open.name),
   );
-  if (await IsolatePort.app.send(action.encoded)) return;
-  // Like the push's, which rang
-  await IsolatePort.background.send();
+  // To a running Nexus, or else the push run that rang, which has gomuks open
+  for (final isolate in [IsolatePort.app, IsolatePort.background]) {
+    if (await isolate.send(action.encoded)) return;
+  }
 
   WidgetsFlutterBinding.ensureInitialized();
   DartPluginRegistrant.ensureInitialized();
