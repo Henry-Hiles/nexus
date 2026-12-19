@@ -1,5 +1,6 @@
 name: "End-to-end tests on macOS"
 
+# TEMPORARY: inspects the macOS runner image, in place of the e2e tests
 on:
     push:
         # TODO: Remove quad/feat/boring-webrtc once it's merged
@@ -9,7 +10,6 @@ on:
 jobs:
     e2e:
         runs-on: ["medium-mem", "macos-26-aarch64"]
-        timeout-minutes: 120
 
         steps:
             - name: Checkout repository
@@ -17,43 +17,58 @@ jobs:
               with:
                   submodules: recursive
 
-            - name: Install yq
+            - name: System
               run: |
-                  mkdir -p "$HOME/.local/bin"
-                  curl -fsSL -o "$HOME/.local/bin/yq" https://github.com/mikefarah/yq/releases/latest/download/yq_darwin_arm64
-                  chmod +x "$HOME/.local/bin/yq"
-                  echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+                  set +e
+                  sw_vers
+                  uname -m
+                  echo "user: $(whoami), home: $HOME, shell: $SHELL"
+                  echo "PATH: $PATH"
+                  sudo -n true && echo "passwordless sudo: yes" || echo "passwordless sudo: no"
 
-            - name: Set up Flutter
-              uses: subosito/flutter-action@v2
-              with:
-                  flutter-version-file: pubspec.yaml
-
-            - name: Set up Go
-              uses: actions/setup-go@v6
-              with:
-                  go-version-file: gomuks/go.mod
-                  cache-dependency-path: gomuks/go.sum
-
-            - name: Lix GHA Installer Action
-              uses: samueldr/lix-gha-installer-action@v2026-02-22
-              with:
-                  extra_nix_config: experimental-features = nix-command flakes flake-self-attrs
-
-            - name: Build the servers
+            - name: Homebrew
               run: |
-                  nix build --inputs-from . --no-link --print-out-paths \
-                      continuwuity#default nixpkgs#livekit nixpkgs#livekit-cli nixpkgs#openssl nixpkgs#bash \
-                      | sed 's|$|/bin|' >> "$GITHUB_PATH"
+                  set +e
+                  echo "on PATH: $(command -v brew || echo no)"
+                  for brew in /opt/homebrew/bin/brew /usr/local/bin/brew /home/linuxbrew/.linuxbrew/bin/brew; do
+                      [[ -e "$brew" ]] && echo "found: $brew" && "$brew" --version
+                  done
+                  ls -d /opt/homebrew /usr/local/Homebrew 2>&1
+                  echo "login shell's PATH: $(bash -lc 'echo $PATH')"
+                  echo "zsh login PATH: $(zsh -lc 'echo $PATH' 2>&1)"
 
-            - name: Generate code
+            - name: Xcode
               run: |
-                  flutter pub get
-                  dart scripts/generate.dart
-                  flutter pub run build_runner build
+                  set +e
+                  echo "xcode-select: $(xcode-select -p 2>&1)"
+                  xcrun xcodebuild -version
+                  echo "--- /Applications:"
+                  ls /Applications
+                  echo "--- Spotlight:"
+                  mdfind "kMDItemCFBundleIdentifier == 'com.apple.dt.Xcode'"
+                  echo "--- Command Line Tools:"
+                  pkgutil --pkg-info=com.apple.pkg.CLTools_Executables
+                  echo "--- other tools:"
+                  for tool in git curl clang pod ruby gem python3 nix; do
+                      echo "$tool: $(command -v "$tool" || echo no)"
+                  done
 
-            - name: Turn off the app sandbox
-              run: /usr/libexec/PlistBuddy -c "Set :com.apple.security.app-sandbox false" macos/Runner/DebugProfile.entitlements
-
-            - name: Run end-to-end tests
-              run: bash linux/nix/e2e.sh integration_test/call_test.dart
+            - name: Checkout contents
+              run: |
+                  set +e
+                  echo "pwd: $(pwd)"
+                  echo "GITHUB_WORKSPACE: $GITHUB_WORKSPACE"
+                  ls -la
+                  echo "--- ios/:"
+                  ls -la ios
+                  echo "--- macos/:"
+                  ls -la macos
+                  echo "--- git:"
+                  git rev-parse HEAD
+                  git status --short | head -20
+                  echo "sparse checkout: $(git config core.sparseCheckout || echo off)"
+                  git sparse-checkout list 2>&1
+                  echo "tracked ios files: $(git ls-files ios | wc -l)"
+                  git ls-files ios | head
+                  echo "--- deleted tracked files:"
+                  git ls-files --deleted | head -20
