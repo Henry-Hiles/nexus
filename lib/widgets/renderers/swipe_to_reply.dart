@@ -40,7 +40,7 @@ class const SwipeToReply(
       onHorizontalDragCancel: () =>
           controller.animateBack(0, curve: Curves.easeOut),
       child: Stack(
-        alignment: direction == .left ? .centerRight : .centerLeft,
+        alignment: .centerLeft,
         children: [
           Positioned(
             left: direction == .left ? null : 16,
