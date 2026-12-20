@@ -225,7 +225,7 @@ for file in "${files[@]}"; do
 
     # gomuks logs to the state directory, where it would rotate the user's own logs
     XDG_DATA_HOME="$work/$name/data" XDG_CACHE_HOME="$work/$name/cache" XDG_STATE_HOME="$work/$name/state" \
-        NEXUS_E2E_CONFIG="$work/$name/config" \
+        NEXUS_E2E_CONFIG="$work/$name/config" NEXUS_E2E_PEER="$peer" NEXUS_E2E_PEER_DATA="$work/$name/peer" \
         "${session[@]}" bash -c 'run_flutter_test "$@"' -- "$file" \
         --dart-define="NEXUS_E2E_HOMESERVER=$homeserver" \
         --dart-define="NEXUS_E2E_REMOTE_HOMESERVER=$remote_homeserver" \
@@ -233,8 +233,6 @@ for file in "${files[@]}"; do
         --dart-define="NEXUS_E2E_REMOTE_LIVEKIT=$remote_livekit" \
         --dart-define="NEXUS_E2E_LIVEKIT_KEY=$livekit_key" \
         --dart-define="NEXUS_E2E_LIVEKIT_SECRET=$livekit_secret" \
-        --dart-define="NEXUS_E2E_PEER=$peer" \
-        --dart-define="NEXUS_E2E_PEER_DATA=$work/$name/peer" \
         --dart-define="NEXUS_E2E_MEDIA=${NEXUS_E2E_HEADLESS:-}" \
         "${flutter_args[@]}" ||
         status=$?

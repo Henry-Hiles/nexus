@@ -16,10 +16,10 @@ class Peer(final Process process, final Stream<Map<String, dynamic>> reported) {
     String password, {
     String server = homeserver,
   }) async {
-    const peerData = String.fromEnvironment("NEXUS_E2E_PEER_DATA");
+    final peerData = Platform.environment["NEXUS_E2E_PEER_DATA"]!;
     final data = await Directory(peerData).createTemp(username);
     final process = await Process.start(
-      const .fromEnvironment("NEXUS_E2E_PEER"),
+      Platform.environment["NEXUS_E2E_PEER"]!,
       [
         "-homeserver",
         server,
