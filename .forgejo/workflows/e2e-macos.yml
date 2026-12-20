@@ -1,6 +1,5 @@
 name: "End-to-end tests on macOS"
 
-# TEMPORARY: checks the macOS runner's Xcode setup, in place of the e2e tests
 on:
     push:
         # TODO: Remove quad/feat/boring-webrtc once it's merged
@@ -10,22 +9,45 @@ on:
 jobs:
     e2e:
         runs-on: ["medium-mem", "macos-26-aarch64"]
+        timeout-minutes: 120
 
         steps:
-            - name: Xcode
+            - name: Checkout repository
+              uses: actions/checkout@v6
+              with:
+                  submodules: recursive
+
+            - name: Install yq
               run: |
-                  set +e
-                  echo "xcode-select: $(xcode-select -p)"
-                  xcodebuild -version
-                  echo "--- licence (exit 0 = accepted):"
-                  xcodebuild -license check; echo "exit: $?"
-                  defaults read /Library/Preferences/com.apple.dt.Xcode IDEXcodeVersionForAgreedToGMLicense 2>&1
-                  echo "--- first launch (exit 0 = done):"
-                  xcodebuild -checkFirstLaunchStatus; echo "exit: $?"
-                  echo "--- toolchain:"
-                  xcrun clang --version; echo "exit: $?"
-                  xcrun swift --version; echo "exit: $?"
-                  echo "--- SDKs:"
-                  xcodebuild -showsdks
-                  echo "macosx: $(xcrun --sdk macosx --show-sdk-path 2>&1)"
-                  echo "iphoneos: $(xcrun --sdk iphoneos --show-sdk-path 2>&1)"
+                  mkdir -p "$HOME/.local/bin"
+                  curl -fsSL -o "$HOME/.local/bin/yq" https://github.com/mikefarah/yq/releases/latest/download/yq_darwin_arm64
+                  chmod +x "$HOME/.local/bin/yq"
+                  echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+            - name: Set up Flutter
+              uses: subosito/flutter-action@v2
+              with:
+                  flutter-version-file: pubspec.yaml
+
+            - name: Lix GHA Installer Action
+              uses: samueldr/lix-gha-installer-action@v2026-02-22
+              with:
+                  extra_nix_config: experimental-features = nix-command flakes flake-self-attrs
+
+            - name: Build the servers and Go
+              run: |
+                  nix build --inputs-from . --no-link --print-out-paths \
+                      continuwuity#default nixpkgs#go nixpkgs#livekit nixpkgs#livekit-cli nixpkgs#openssl nixpkgs#bash \
+                      | sed 's|$|/bin|' >> "$GITHUB_PATH"
+
+            - name: Generate code
+              run: |
+                  flutter pub get
+                  dart scripts/generate.dart
+                  flutter pub run build_runner build
+
+            - name: Turn off the app sandbox
+              run: /usr/libexec/PlistBuddy -c "Set :com.apple.security.app-sandbox false" macos/Runner/DebugProfile.entitlements
+
+            - name: Run end-to-end tests
+              run: bash linux/nix/e2e.sh integration_test/call_test.dart
