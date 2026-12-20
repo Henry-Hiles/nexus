@@ -43,6 +43,13 @@ jobs:
             - name: Turn off the app sandbox
               run: /usr/libexec/PlistBuddy -c "Set :com.apple.security.app-sandbox false" macos/Runner/DebugProfile.entitlements
 
+            - name: Let Nexus use the microphone
+              run: |
+                  db="$HOME/Library/Application Support/com.apple.TCC/TCC.db"
+                  sqlite3 "$db" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, flags) VALUES ('kTCCServiceMicrophone', 'nexus.federated.nexus', 0, 2, 3, 1, 0)"
+                  sqlite3 "$db" "SELECT service, client, auth_value FROM access WHERE client = 'nexus.federated.nexus'"
+                  killall tccd || true
+
             # TODO: Remove these, and the sampling below, once joining calls
             # doesn't hang here
             - name: List audio devices
