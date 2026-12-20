@@ -43,5 +43,42 @@ jobs:
             - name: Turn off the app sandbox
               run: /usr/libexec/PlistBuddy -c "Set :com.apple.security.app-sandbox false" macos/Runner/DebugProfile.entitlements
 
+            # TODO: Remove these, and the sampling below, once joining calls
+            # doesn't hang here
+            - name: List audio devices
+              run: system_profiler SPAudioDataType
+
             - name: Run end-to-end tests
-              run: nix run .#e2e -- integration_test/call_test.dart
+              run: |
+                  # Nexus's threads every 2 minutes, to show where a join waits
+                  mkdir -p samples
+                  (
+                      for n in $(seq -w 1 40); do
+                          sleep 120
+                          pid=$(pgrep -x nexus | head -n 1) || continue
+                          sample "$pid" 3 -mayDie -file "samples/$n.txt" > /dev/null 2>&1
+                      done
+                  ) &
+                  sampler=$!
+                  status=0
+                  nix run .#e2e -- integration_test/call_test.dart || status=$?
+                  kill "$sampler" 2> /dev/null
+                  exit "$status"
+
+            - name: Show where Nexus's threads were
+              if: failure()
+              run: |
+                  for file in samples/*.txt; do
+                      [[ -e $file ]] || continue
+                      echo "::group::$file"
+                      # The calls into audio, WebRTC or LiveKit, rather than every frame
+                      grep -E "Thread_|CoreAudio|AudioDevice|AudioUnit|HAL|TCC|AVCapture|webrtc|livekit|boring|tokio" "$file" | head -n 300
+                      echo "::endgroup::"
+                  done
+
+            - name: Upload the samples
+              if: failure()
+              uses: actions/upload-artifact@v6
+              with:
+                  name: samples
+                  path: samples/
