@@ -246,7 +246,7 @@ packages:
     description:
       path: "packages/boring_livekit"
       ref: HEAD
-      resolved-ref: "2a8be417459f02b1c94e124bdd4647681ef8b0f8"
+      resolved-ref: b4e8c0d7944672bd144348b4592e828430e28856
       url: "https://git.federated.nexus/boring-webrtc/boring_webrtc"
     source: git
     version: "0.1.0"
@@ -255,7 +255,7 @@ packages:
     description:
       path: "packages/boring_webrtc"
       ref: HEAD
-      resolved-ref: "2a8be417459f02b1c94e124bdd4647681ef8b0f8"
+      resolved-ref: b4e8c0d7944672bd144348b4592e828430e28856
       url: "https://git.federated.nexus/boring-webrtc/boring_webrtc"
     source: git
     version: "0.1.0"
