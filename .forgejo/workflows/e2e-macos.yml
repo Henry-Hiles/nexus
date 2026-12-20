@@ -34,10 +34,10 @@ jobs:
               with:
                   extra_nix_config: experimental-features = nix-command flakes flake-self-attrs
 
-            - name: Build the servers and Go
+            - name: Build the servers, Go and CMake
               run: |
                   nix build --inputs-from . --no-link --print-out-paths \
-                      continuwuity#default nixpkgs#go nixpkgs#livekit nixpkgs#livekit-cli nixpkgs#openssl nixpkgs#bash \
+                      continuwuity#default nixpkgs#go nixpkgs#cmake nixpkgs#livekit nixpkgs#livekit-cli nixpkgs#openssl nixpkgs#bash \
                       | sed 's|$|/bin|' >> "$GITHUB_PATH"
 
             - name: Generate code
