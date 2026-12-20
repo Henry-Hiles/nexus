@@ -34,12 +34,6 @@ jobs:
               with:
                   extra_nix_config: experimental-features = nix-command flakes flake-self-attrs
 
-            - name: Build the servers, Go and CMake
-              run: |
-                  nix build --inputs-from . --no-link --print-out-paths \
-                      continuwuity#default nixpkgs#go nixpkgs#cmake nixpkgs#livekit nixpkgs#livekit-cli nixpkgs#openssl nixpkgs#bash \
-                      | sed 's|$|/bin|' >> "$GITHUB_PATH"
-
             - name: Generate code
               run: |
                   flutter pub get
@@ -50,4 +44,4 @@ jobs:
               run: /usr/libexec/PlistBuddy -c "Set :com.apple.security.app-sandbox false" macos/Runner/DebugProfile.entitlements
 
             - name: Run end-to-end tests
-              run: bash linux/nix/e2e.sh integration_test/call_test.dart
+              run: nix run .#e2e -- integration_test/call_test.dart

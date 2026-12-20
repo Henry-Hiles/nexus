@@ -118,30 +118,47 @@
           };
           e2e = pkgs.writeShellApplication {
             name = "nexus-e2e";
-            runtimeInputs =
+            runtimeInputs = [
+              inputs.continuwuity.packages.${system}.default
+            ]
+            ++ (with pkgs; [
+              livekit
+              livekit-cli
+              curl
+              openssl
+              go
+            ])
+            ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux (
               buildEnv.packages
-              ++ [ inputs.continuwuity.packages.${system}.default ]
               ++ (with pkgs; [
-                livekit
-                livekit-cli
-                curl
-                openssl
                 dbus
-                go
                 # Audio and screen capture for calls, in headless runs
                 pipewire
                 wireplumber
                 pulseaudio
                 wlr-randr
-              ]);
-            runtimeEnv = testEnv // {
-              NEXUS_E2E_PORTAL = "${pkgs.xdg-desktop-portal}/libexec/xdg-desktop-portal";
-              NEXUS_E2E_PORTAL_WLR = "${pkgs.xdg-desktop-portal-wlr}/libexec/xdg-desktop-portal-wlr";
-              NEXUS_E2E_PORTAL_DATA = lib.makeSearchPath "share" [
-                pkgs.xdg-desktop-portal
-                pkgs.xdg-desktop-portal-wlr
-              ];
-            };
+              ])
+            )
+            ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin (
+              with pkgs;
+              [
+                # webcrypto's build hook
+                cmake
+                # boring_webrtc's build hook, through native_toolchain_rust
+                rustup
+              ]
+            );
+            runtimeEnv = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (
+              testEnv
+              // {
+                NEXUS_E2E_PORTAL = "${pkgs.xdg-desktop-portal}/libexec/xdg-desktop-portal";
+                NEXUS_E2E_PORTAL_WLR = "${pkgs.xdg-desktop-portal-wlr}/libexec/xdg-desktop-portal-wlr";
+                NEXUS_E2E_PORTAL_DATA = lib.makeSearchPath "share" [
+                  pkgs.xdg-desktop-portal
+                  pkgs.xdg-desktop-portal-wlr
+                ];
+              }
+            );
             text = builtins.readFile ./e2e.sh;
           };
           screenshots = pkgs.writeShellApplication {
