@@ -10,7 +10,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     boring_webrtc = {
-      url = "git+https://git.federated.nexus/Henry-Hiles/boring_webrtc";
+      url = "git+https://git.federated.nexus/boring-webrtc/boring_webrtc";
       inputs.nixpkgs.follows = "nixpkgs";
     };
     # For the end-to-end tests, with the built-in LiveKit token service from
