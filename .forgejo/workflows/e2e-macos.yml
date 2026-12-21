@@ -46,8 +46,16 @@ jobs:
             - name: Let Nexus use the microphone
               run: |
                   db="$HOME/Library/Application Support/com.apple.TCC/TCC.db"
-                  sqlite3 "$db" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, flags) VALUES ('kTCCServiceMicrophone', 'nexus.federated.nexus', 0, 2, 3, 1, 0)"
-                  sqlite3 "$db" "SELECT service, client, auth_value FROM access WHERE client = 'nexus.federated.nexus'"
+                  grant() {
+                      sqlite3 "$db" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, flags) VALUES ('kTCCServiceMicrophone', '$1', $2, 2, 3, 1, 0)"
+                  }
+                  grant nexus.federated.nexus 0
+                  pid=$$
+                  while [[ $pid -gt 1 ]]; do
+                      grant "$(ps -o comm= -p "$pid")" 1
+                      pid=$(ps -o ppid= -p "$pid" | tr -d " ")
+                  done
+                  sqlite3 "$db" "SELECT client, client_type, auth_value FROM access WHERE service = 'kTCCServiceMicrophone'"
                   killall tccd || true
 
             - name: Give calls working audio devices
@@ -99,6 +107,13 @@ jobs:
                       grep -E "Thread_|CoreAudio|AudioDevice|AudioUnit|HAL|TCC|AVCapture|webrtc|livekit|boring|tokio" "$file" | head -n 300
                       echo "::endgroup::"
                   done
+
+            - name: Show what TCC decided about the microphone
+              if: failure()
+              run: |
+                  log show --last 2h --style compact \
+                      --predicate 'subsystem == "com.apple.TCC" AND eventMessage CONTAINS[c] "microphone"' \
+                      | tail -n 200
 
             - name: Upload the samples
               if: failure()
