@@ -50,7 +50,7 @@ class const ParticipantTile(
     final name = member?.displayName ?? userId ?? "Unknown participant";
 
     final publication = participant.publication(
-      screenShare ? .screenShare : .camera,
+      screenShare ? .screenshare : .camera,
     );
     final track = publication?.muted ?? true ? null : publication?.track;
 

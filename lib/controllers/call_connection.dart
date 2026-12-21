@@ -26,6 +26,8 @@ class CallConnectionController extends AsyncNotifier<Room?> {
   );
 
   static const screenShareOptions = PublishOptions(
+    // Which most devices can encode in hardware
+    videoCodec: .h264,
     videoEncoding: .new(maxBitrate: 8000 * 1000, maxFramerate: 60),
     // Cheaper than LiveKit's, which starves the full layer at first
     simulcastLayers: [

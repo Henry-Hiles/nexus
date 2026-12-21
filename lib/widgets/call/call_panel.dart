@@ -65,7 +65,7 @@ class const CallPanel(final String roomId, {super.key}) extends ConsumerWidget {
     final tiles = participants
         .expand(
           (participant) =>
-              [false, if (participant.isEnabled(.screenShare)) true].map(
+              [false, if (participant.isEnabled(.screenshare)) true].map(
                 (screenShare) =>
                     (participant: participant, screenShare: screenShare),
               ),

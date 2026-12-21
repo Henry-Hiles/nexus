@@ -18,7 +18,7 @@ class const FeedView(
     useWindowFullScreen();
 
     final publication = participant.publication(
-      screenShare ? .screenShare : .camera,
+      screenShare ? .screenshare : .camera,
     );
     final track = publication?.muted ?? true ? null : publication?.track;
 

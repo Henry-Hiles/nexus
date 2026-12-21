@@ -572,12 +572,12 @@ void main() {
       ({num? fps, num? height})? sent;
       await tester.pumpUntilTrue(
         "Erin's screen share being sent",
-        () => erinLivekit.localParticipant.isEnabled(.screenShare),
+        () => erinLivekit.localParticipant.isEnabled(.screenshare),
       );
-      final screen = erinLivekit.localParticipant.publication(.screenShare)!;
+      final screen = erinLivekit.localParticipant.publication(.screenshare)!;
       await tester.pumpUntilTrue(
         "Bob decrypting Erin's screen",
-        () => bobDecrypted.contains(lk.TrackSource.screenShare),
+        () => bobDecrypted.contains(lk.TrackSource.screenshare),
       );
       await tester.pumpUntilTrue(
         "Erin's screen share at 20 fps or more, at most 1080p",

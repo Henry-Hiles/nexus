@@ -50,6 +50,23 @@ jobs:
                   sqlite3 "$db" "SELECT service, client, auth_value FROM access WHERE client = 'nexus.federated.nexus'"
                   killall tccd || true
 
+            - name: Give calls working audio devices
+              run: |
+                  blackhole=$(nix build --no-link --print-out-paths --impure --expr \
+                      '((builtins.getFlake (toString ./.)).inputs.nixpkgs.legacyPackages.aarch64-darwin.blackhole.override { channel = "2ch"; })')
+                  sudo cp -R "$blackhole/Library/Audio/Plug-Ins/HAL/BlackHole2ch.driver" /Library/Audio/Plug-Ins/HAL/
+                  sudo chown -R root:wheel /Library/Audio/Plug-Ins/HAL/BlackHole2ch.driver
+                  sudo chmod -R u+w /Library/Audio/Plug-Ins/HAL/BlackHole2ch.driver
+                  sudo codesign --force --deep --sign - /Library/Audio/Plug-Ins/HAL/BlackHole2ch.driver
+                  sudo killall -9 coreaudiod || true
+                  for _ in $(seq 30); do
+                      system_profiler SPAudioDataType | grep -q "BlackHole 2ch" && break
+                      sleep 1
+                  done
+                  for type in input output system; do
+                      nix run nixpkgs#switchaudio-osx -- -t "$type" -s "BlackHole 2ch"
+                  done
+
             # TODO: Remove these, and the sampling below, once joining calls
             # doesn't hang here
             - name: List audio devices

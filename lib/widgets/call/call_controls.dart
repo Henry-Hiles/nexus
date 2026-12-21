@@ -25,7 +25,7 @@ class const CallControls(final Room room, {super.key}) extends ConsumerWidget {
         ref.watch(HasDeviceController.provider(.microphone)).value ?? true;
     final hasCamera =
         ref.watch(HasDeviceController.provider(.camera)).value ?? true;
-    final sharing = participant.isEnabled(.screenShare);
+    final sharing = participant.isEnabled(.screenshare);
 
     void run(Future<Object?> action) => action.then<void>(
       (_) {},
