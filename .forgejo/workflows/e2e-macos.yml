@@ -45,79 +45,15 @@ jobs:
 
             - name: Let Nexus use the microphone
               run: |
+                  # TCC asks about whichever process is responsible for Nexus,
+                  # which flutter test launches from under the runner
                   db="$HOME/Library/Application Support/com.apple.TCC/TCC.db"
-                  grant() {
-                      sqlite3 "$db" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, flags) VALUES ('kTCCServiceMicrophone', '$1', $2, 2, 3, 1, 0)"
-                  }
-                  grant nexus.federated.nexus 0
                   pid=$$
                   while [[ $pid -gt 1 ]]; do
-                      grant "$(ps -o comm= -p "$pid")" 1
+                      sqlite3 "$db" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, flags) VALUES ('kTCCServiceMicrophone', '$(ps -o comm= -p "$pid")', 1, 2, 3, 1, 0)"
                       pid=$(ps -o ppid= -p "$pid" | tr -d " ")
                   done
-                  sqlite3 "$db" "SELECT client, client_type, auth_value FROM access WHERE service = 'kTCCServiceMicrophone'"
                   killall tccd || true
 
-            - name: Give calls working audio devices
-              run: |
-                  blackhole=$(nix build --no-link --print-out-paths --impure --expr \
-                      '((builtins.getFlake (toString ./.)).inputs.nixpkgs.legacyPackages.aarch64-darwin.blackhole.override { channel = "2ch"; })')
-                  sudo cp -R "$blackhole/Library/Audio/Plug-Ins/HAL/BlackHole2ch.driver" /Library/Audio/Plug-Ins/HAL/
-                  sudo chown -R root:wheel /Library/Audio/Plug-Ins/HAL/BlackHole2ch.driver
-                  sudo chmod -R u+w /Library/Audio/Plug-Ins/HAL/BlackHole2ch.driver
-                  sudo codesign --force --deep --sign - /Library/Audio/Plug-Ins/HAL/BlackHole2ch.driver
-                  sudo killall -9 coreaudiod || true
-                  for _ in $(seq 30); do
-                      system_profiler SPAudioDataType | grep -q "BlackHole 2ch" && break
-                      sleep 1
-                  done
-                  for type in input output system; do
-                      nix run nixpkgs#switchaudio-osx -- -t "$type" -s "BlackHole 2ch"
-                  done
-
-            # TODO: Remove these, and the sampling below, once joining calls
-            # doesn't hang here
-            - name: List audio devices
-              run: system_profiler SPAudioDataType
-
             - name: Run end-to-end tests
-              run: |
-                  # Nexus's threads every 2 minutes, to show where a join waits
-                  mkdir -p samples
-                  (
-                      for n in $(seq -w 1 40); do
-                          sleep 120
-                          pid=$(pgrep -x nexus | head -n 1) || continue
-                          sample "$pid" 3 -mayDie -file "samples/$n.txt" > /dev/null 2>&1
-                      done
-                  ) &
-                  sampler=$!
-                  status=0
-                  nix run .#e2e -- integration_test/call_test.dart || status=$?
-                  kill "$sampler" 2> /dev/null
-                  exit "$status"
-
-            - name: Show where Nexus's threads were
-              if: failure()
-              run: |
-                  for file in samples/*.txt; do
-                      [[ -e $file ]] || continue
-                      echo "::group::$file"
-                      # The calls into audio, WebRTC or LiveKit, rather than every frame
-                      grep -E "Thread_|CoreAudio|AudioDevice|AudioUnit|HAL|TCC|AVCapture|webrtc|livekit|boring|tokio" "$file" | head -n 300
-                      echo "::endgroup::"
-                  done
-
-            - name: Show what TCC decided about the microphone
-              if: failure()
-              run: |
-                  log show --last 2h --style compact \
-                      --predicate 'subsystem == "com.apple.TCC" AND eventMessage CONTAINS[c] "microphone"' \
-                      | tail -n 200
-
-            - name: Upload the samples
-              if: failure()
-              uses: actions/upload-artifact@v6
-              with:
-                  name: samples
-                  path: samples/
+              run: nix run .#e2e -- integration_test/call_test.dart
