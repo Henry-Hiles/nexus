@@ -1,5 +1,5 @@
 import "package:app_links_platform_interface/app_links_platform_interface.dart";
-import "package:boring_livekit/boring_livekit.dart";
+import "package:boring_webrtc/boring_webrtc.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:material_ui/material_ui.dart";

@@ -6,10 +6,10 @@ list(APPEND FLUTTER_PLUGIN_LIST
   app_links
   audioplayers_windows
   better_player_windows
+  boring_webrtc
   desktop_drop
   dynamic_color
   file_selector_windows
-  irondash_engine_context
   location
   pasteboard
   url_launcher_windows

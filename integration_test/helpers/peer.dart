@@ -8,7 +8,11 @@ import "matrix_user.dart";
 
 const hasMedia = String.fromEnvironment("NEXUS_E2E_MEDIA") != "";
 
-class Peer(final Process process, final Stream<Map<String, dynamic>> reported) {
+/// The port e2e.sh serves the Go peer on, starting one for each connection,
+/// as the tests run where they can't start other programs, like on iOS.
+const peerPort = int.fromEnvironment("NEXUS_E2E_PEER_PORT");
+
+class Peer(final Socket socket, final Stream<Map<String, dynamic>> reported) {
   final events = <Map<String, dynamic>>[];
 
   static Future<Peer> start(
@@ -16,30 +20,13 @@ class Peer(final Process process, final Stream<Map<String, dynamic>> reported) {
     String password, {
     String server = homeserver,
   }) async {
-    final peerData = Platform.environment["NEXUS_E2E_PEER_DATA"]!;
-    final data = await Directory(peerData).createTemp(username);
-    final process = await Process.start(
-      Platform.environment["NEXUS_E2E_PEER"]!,
-      [
-        "-homeserver",
-        server,
-        "-user",
-        username,
-        "-password",
-        password,
-        "-data",
-        data.path,
-        "-recovery",
-        "$peerData/$username.recovery",
-      ],
-    );
-    // Its logs, which it blocks on once the pipe is full
-    unawaited(process.stderr.drain<void>());
+    final socket = await Socket.connect(InternetAddress.loopbackIPv4, peerPort);
+    socket.writeln("$server $username $password");
 
     final peer = Peer(
-      process,
-      process.stdout
-          .transform(utf8.decoder)
+      socket,
+      utf8.decoder
+          .bind(socket)
           .transform(const LineSplitter())
           .map((line) => jsonDecode(line) as Map<String, dynamic>)
           .asBroadcastStream(),
@@ -84,14 +71,12 @@ class Peer(final Process process, final Stream<Map<String, dynamic>> reported) {
   /// Joins the call in [roomId], returning the member ID, LiveKit identity,
   /// URL and token.
   Future<Map<String, dynamic>> join(String roomId) {
-    process.stdin.writeln(jsonEncode({"command": "join", "room_id": roomId}));
+    socket.writeln(jsonEncode({"command": "join", "room_id": roomId}));
     return waitFor((event) => event["event"] == "joined");
   }
 
   Future<void> leave(String memberId) async {
-    process.stdin.writeln(
-      jsonEncode({"command": "leave", "member_id": memberId}),
-    );
+    socket.writeln(jsonEncode({"command": "leave", "member_id": memberId}));
     await waitFor((event) => event["event"] == "left");
   }
 }

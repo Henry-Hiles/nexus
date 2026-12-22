@@ -1,5 +1,5 @@
 import "package:collection/collection.dart";
-import "package:boring_livekit/boring_livekit.dart";
+import "package:boring_webrtc/boring_webrtc.dart";
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:flutter/foundation.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";

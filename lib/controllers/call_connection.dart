@@ -1,7 +1,7 @@
 import "dart:async";
 import "dart:convert";
 
-import "package:boring_livekit/boring_livekit.dart";
+import "package:boring_webrtc/boring_webrtc.dart";
 import "package:collection/collection.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
@@ -12,6 +12,7 @@ import "package:nexus/helpers/call_notifications_helper.dart";
 import "package:nexus/main.dart";
 import "package:nexus/controllers/room_call.dart";
 import "package:nexus/controllers/rooms.dart";
+import "package:nexus/controllers/selected_device.dart";
 import "package:nexus/models/call_key.dart";
 import "package:nexus/models/room_call.dart";
 
@@ -101,6 +102,9 @@ class CallConnectionController extends AsyncNotifier<Room?> {
       }
     });
 
+    // Which switches to the microphone and speaker the user picked
+    await ref.read(SelectedDeviceController.provider(.microphone).future);
+    await ref.read(SelectedDeviceController.provider(.speaker).future);
     try {
       await room.setMicrophoneEnabled(true);
     } catch (error) {

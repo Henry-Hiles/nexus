@@ -1,4 +1,4 @@
-import "package:boring_livekit/boring_livekit.dart";
+import "package:boring_webrtc/boring_webrtc.dart";
 import "package:flutter/services.dart";
 import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:material_ui/material_ui.dart";

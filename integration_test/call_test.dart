@@ -5,7 +5,7 @@ import "package:collection/collection.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_test/flutter_test.dart";
 import "package:integration_test/integration_test.dart";
-import "package:boring_livekit/boring_livekit.dart" as lk;
+import "package:boring_webrtc/boring_webrtc.dart" as lk;
 import "package:nexus/controllers/call_connection.dart";
 import "package:nexus/controllers/call_keys.dart";
 import "package:nexus/controllers/call_subscriptions.dart";
@@ -223,7 +223,7 @@ void main() {
     // Bob connects to the SFU, which shows as a warning until his member
     // event comes
     final bobLivekit = await Livekit.join(bobToken);
-    addTearDown(() => bobLivekit.kill(.sigkill));
+    addTearDown(bobLivekit.disconnect);
     final warning = find.textContaining("isn't in the call");
     await tester.pumpUntil(warning);
 
@@ -291,7 +291,7 @@ void main() {
       frankToken,
     );
     final frankLivekit = await Livekit.join(frankToken, url: remoteLivekitUrl);
-    addTearDown(() => frankLivekit.kill(.sigkill));
+    addTearDown(frankLivekit.disconnect);
     await joins(frank, roomId, frankMemberId, url: remoteLivekitUrl);
 
     // Which Nexus subscribes to, with a token its homeserver gets from his
@@ -497,7 +497,7 @@ void main() {
     final roomName = "Key exchange $run";
     final roomId = await erinRoom(roomName, encrypted: true);
     final peer = await Peer.start("bob", "bobpass");
-    addTearDown(peer.process.kill);
+    addTearDown(peer.socket.destroy);
 
     await app.openRoom(tester, roomName);
     await startCall(tester);
@@ -536,7 +536,7 @@ void main() {
       final roomName = "Encrypted media $run";
       final roomId = await erinRoom(roomName, encrypted: true);
       final peer = await Peer.start("bob", "bobpass");
-      addTearDown(peer.process.kill);
+      addTearDown(peer.socket.destroy);
 
       await app.openRoom(tester, roomName);
       await startCall(tester);
@@ -613,7 +613,7 @@ void main() {
         "frankpass",
         server: remoteHomeserver,
       );
-      addTearDown(peer.process.kill);
+      addTearDown(peer.socket.destroy);
 
       await app.openRoom(tester, roomName);
       await startCall(tester);

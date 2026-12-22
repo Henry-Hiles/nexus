@@ -241,21 +241,12 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.2"
-  boring_livekit:
+  boring_webrtc:
     dependency: "direct main"
     description:
-      path: "packages/boring_livekit"
+      path: "."
       ref: HEAD
-      resolved-ref: "50a2f26654d633f37f198cf6cf678a86ecf024b5"
-      url: "https://git.federated.nexus/boring-webrtc/boring_webrtc"
-    source: git
-    version: "0.1.0"
-  boring_webrtc:
-    dependency: "direct overridden"
-    description:
-      path: "packages/boring_webrtc"
-      ref: HEAD
-      resolved-ref: "465b3e5be5b7766b08234adbaa21e54e47c853cf"
+      resolved-ref: "5a795d0f34f72332f166b6f0e1418c99a4102709"
       url: "https://git.federated.nexus/boring-webrtc/boring_webrtc"
     source: git
     version: "0.1.0"
@@ -975,14 +966,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.1.0"
-  irondash_engine_context:
-    dependency: transitive
-    description:
-      name: irondash_engine_context
-      sha256: eccd423b2e6b821338fc3c0bf4d12192cff7a4a3f5c66c6abc704f25aa3886b1
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.6.0-dev.0"
   jni:
     dependency: transitive
     description:
@@ -1259,12 +1242,13 @@ packages:
     source: hosted
     version: "0.3.4"
   native_toolchain_rust:
-    dependency: transitive
+    dependency: "direct overridden"
     description:
-      name: native_toolchain_rust
-      sha256: "4ebc247bc86c687e7f1a3eaff359cba9d9f9e6fcb9305da04c0c51dd2c751064"
-      url: "https://pub.dev"
-    source: hosted
+      path: native_toolchain_rust
+      ref: dae8983671773f361a647d12ddaa08b78f81f826
+      resolved-ref: dae8983671773f361a647d12ddaa08b78f81f826
+      url: "https://github.com/Henry-Hiles/native_toolchain_rust"
+    source: git
     version: "1.1.2"
   nativeapi:
     dependency: transitive

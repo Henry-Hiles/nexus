@@ -13,7 +13,7 @@
       go
       git
       ffmpeg-headless
-      boring_webrtc.packages.${pkgs.stdenv.hostPlatform.system}.rustup
+      boring_webrtc.packages.${pkgs.stdenv.hostPlatform.system}.rust
 
       libGL
       (flutter.override {
@@ -26,10 +26,17 @@
     ]
     ++ lib.optionals pkgs.stdenv.isLinux [
       wayland
-      (callPackage ./pkg/hook_pkg_config.nix { })
+      (callPackage ./pkg/hook_pkg_config.nix {
+        extraPackages = boring_webrtc.lib.pkgConfigPackages pkgs;
+      })
     ];
 
   env = lib.optionalAttrs pkgs.stdenv.isLinux {
+    # For ffigen, in scripts/generate.dart, and bindgen, in boring_webrtc's hook
+    LIBCLANG_PATH = lib.makeLibraryPath [ pkgs.libclang ];
+    "NIX_LDFLAGS_${pkgs.stdenv.cc.suffixSalt}" = lib.concatMapStringsSep " " (
+      pkg: "-L${lib.getLib pkg}/lib"
+    ) (boring_webrtc.lib.buildInputs pkgs);
     # nativeapi includes XInput2.h and GTK's Wayland headers, which need these, but xi.pc and gdk-3.0.pc
     # only list them privately, so its hook's pkg-config doesn't return them. Hooks only get NIX_ variables.
     "NIX_CFLAGS_COMPILE_${pkgs.stdenv.cc.suffixSalt}" =

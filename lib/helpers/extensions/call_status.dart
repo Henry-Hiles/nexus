@@ -1,4 +1,4 @@
-import "package:boring_livekit/boring_livekit.dart";
+import "package:boring_webrtc/boring_webrtc.dart";
 
 extension CallStatus on Room? {
   /// What's happening with the connection to the call, unless it's connected.

@@ -1,6 +1,8 @@
 import "dart:convert";
 import "dart:io";
 
+import "package:boring_webrtc/boring_webrtc.dart";
+import "package:crypto/crypto.dart";
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
 
 const livekitUrl = String.fromEnvironment("NEXUS_E2E_LIVEKIT");
@@ -8,19 +10,25 @@ const livekitUrl = String.fromEnvironment("NEXUS_E2E_LIVEKIT");
 /// The SFU of the other homeserver.
 const remoteLivekitUrl = String.fromEnvironment("NEXUS_E2E_REMOTE_LIVEKIT");
 
-/// The e2e tests' LiveKit SFUs, through its CLI.
+/// The e2e tests' LiveKit SFUs, through their server API, over HTTP, as the
+/// tests run where they can't start other programs, like on iOS.
 abstract final class Livekit {
-  static const _key = String.fromEnvironment("NEXUS_E2E_LIVEKIT_KEY");
-  static const _secret = String.fromEnvironment("NEXUS_E2E_LIVEKIT_SECRET");
+  static const key = String.fromEnvironment("NEXUS_E2E_LIVEKIT_KEY");
+  static const secret = String.fromEnvironment("NEXUS_E2E_LIVEKIT_SECRET");
 
-  static List<String> _credentials(String url) => [
-    "--url",
-    url,
-    "--api-key",
-    _key,
-    "--api-secret",
-    _secret,
-  ];
+  /// A token for the server API, with [claims], signed with the SFUs' key.
+  static String token(Map<String, dynamic> claims) {
+    String encode(Object json) =>
+        base64Url.encode(utf8.encode(jsonEncode(json))).replaceAll("=", "");
+    final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
+    final unsigned =
+        "${encode({"alg": "HS256", "typ": "JWT"})}.${encode({"iss": key, "nbf": now, "exp": now + 600, ...claims})}";
+    final signature = Hmac(
+      sha256,
+      utf8.encode(secret),
+    ).convert(utf8.encode(unsigned));
+    return "$unsigned.${base64Url.encode(signature.bytes).replaceAll("=", "")}";
+  }
 
   /// The identities of the participants connected to [room], on the SFU at
   /// [url].
@@ -28,20 +36,34 @@ abstract final class Livekit {
     String room, {
     String url = livekitUrl,
   }) async {
-    final result = await Process.run(
-      "lk",
-      [..._credentials(url), "room", "participants", "list", room],
-      environment: {"LK_NO_SKILLS_PROMPT": "1"},
-    );
-    if (result.exitCode != 0) {
-      throw StateError("Listing participants failed: ${result.stderr}");
+    final client = HttpClient();
+    try {
+      final request = await client.postUrl(
+        Uri.parse(
+          "${url.replaceFirst("ws", "http")}/twirp/livekit.RoomService/ListParticipants",
+        ),
+      );
+      request.headers
+        ..contentType = .json
+        ..set(
+          HttpHeaders.authorizationHeader,
+          "Bearer ${token({
+            "video": {"roomAdmin": true, "room": room},
+          })}",
+        );
+      request.write(jsonEncode({"room": room}));
+      final response = await request.close();
+      final body = await response.transform(utf8.decoder).join();
+      if (response.statusCode != HttpStatus.ok) {
+        throw StateError("Listing participants failed: $body");
+      }
+      return .new([
+        for (final participant in jsonDecode(body)["participants"] ?? [])
+          participant["identity"] as String,
+      ]);
+    } finally {
+      client.close();
     }
-    // A line per participant, its identity then its state
-    return .new(
-      LineSplitter.split(result.stdout)
-          .where((line) => line.contains(" ("))
-          .map((line) => line.split(" ")[0]),
-    );
   }
 
   /// The LiveKit room and participant identity a homeserver's [jwt] is for.
@@ -69,24 +91,20 @@ abstract final class Livekit {
     throw StateError("LiveKit room $room never matched, had: $last");
   }
 
-  /// Joins the room [jwt] is for as its participant, publishing a looping
-  /// demo video, until the returned process is killed.
-  ///
-  /// `lk` makes its own token, for the homeserver's room and identity.
-  static Future<Process> join(String jwt, {String url = livekitUrl}) async {
-    final (:room, :identity) = claims(jwt);
-    final process = await Process.start("lk", [
-      ..._credentials(url),
-      "room",
-      "join",
-      "--identity",
-      identity,
-      "--publish-demo",
-      room,
-    ]);
-    // Drained, so a full pipe doesn't stall it
-    process.stdout.drain<void>();
-    process.stderr.drain<void>();
-    return process;
+  /// Joins the room a homeserver's [jwt] is for, as its participant,
+  /// publishing a test pattern as its camera, until disconnected.
+  static Future<Room> join(String jwt, {String url = livekitUrl}) async {
+    await BoringWebrtc.init();
+    // Not adaptive, as it shows no video
+    final room = await Room.connect(
+      url,
+      jwt,
+      const .new(adaptiveStream: false),
+    );
+    await room.publish(
+      await MediaTrack.testPattern(320, 180),
+      const .new(source: .camera),
+    );
+    return room;
   }
 }

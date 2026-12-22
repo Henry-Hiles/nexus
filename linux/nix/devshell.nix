@@ -43,8 +43,6 @@ pkgs.mkShell {
 
   env =
     rec {
-      LIBCLANG_PATH = lib.makeLibraryPath [ pkgs.libclang ];
-
       ANDROID_HOME = "${android.androidsdk}/libexec/android-sdk";
       ANDROID_SDK_ROOT = ANDROID_HOME;
       ANDROID_NDK_HOME = "${ANDROID_HOME}/ndk/${ndkVersion}";

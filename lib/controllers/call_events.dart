@@ -1,5 +1,5 @@
 import "package:async/async.dart";
-import "package:boring_livekit/boring_livekit.dart";
+import "package:boring_webrtc/boring_webrtc.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:nexus/controllers/call_connection.dart";
 import "package:nexus/controllers/call_subscriptions.dart";

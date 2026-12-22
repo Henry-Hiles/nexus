@@ -123,10 +123,11 @@
             ]
             ++ (with pkgs; [
               livekit
-              livekit-cli
               curl
               openssl
               go
+              # Serving the call peer to the tests
+              socat
             ])
             ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux (
               buildEnv.packages
@@ -160,6 +161,14 @@
               }
             );
             text = builtins.readFile ./e2e.sh;
+          };
+          e2e-ios = pkgs.writeShellApplication {
+            name = "nexus-e2e-ios";
+            runtimeInputs = [
+              e2e
+              pkgs.jq
+            ];
+            text = builtins.readFile ./e2e_ios.sh;
           };
           screenshots = pkgs.writeShellApplication {
             name = "nexus-screenshots";
@@ -223,6 +232,11 @@
                 text = builtins.readFile ./bump_libmpv.sh;
               }
             );
+          };
+
+          e2e-ios = {
+            type = "app";
+            program = lib.getExe e2e-ios;
           };
 
           e2e-headless = {

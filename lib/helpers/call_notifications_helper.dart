@@ -4,7 +4,7 @@ import "dart:math";
 import "dart:typed_data";
 import "dart:ui";
 
-import "package:boring_livekit/boring_livekit.dart" show OngoingCall;
+import "package:boring_webrtc/boring_webrtc.dart" show OngoingCall;
 import "package:flutter_local_notifications/flutter_local_notifications.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";

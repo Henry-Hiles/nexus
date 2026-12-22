@@ -133,6 +133,13 @@ export GOCACHE
 echo "Building the call peer..."
 peer="$work/peer"
 (cd integration_test/peer && go build -tags sqlite_fts5 -o "$peer" .)
+peer_port=8450
+cat > "$work/peer-session" <<'SESSION'
+read -r server user password
+data="$(mktemp -d "$NEXUS_E2E_PEER_DATA/$user.XXXXXX")"
+exec "$NEXUS_E2E_PEER" -homeserver "$server" -user "$user" -password "$password" \
+    -data "$data" -recovery "$NEXUS_E2E_PEER_DATA/$user.recovery"
+SESSION
 
 # Audio and screen capture for calls: PipeWire with a virtual microphone, and
 # the wlroots portal sharing sway's output without asking. Only headless, as
@@ -195,12 +202,10 @@ run_flutter_test() {
         trap 'kill $(jobs -p) 2>/dev/null' EXIT
         start_media "$NEXUS_E2E_CONFIG" || return 1
     fi
-    local status=0
-    if [[ "$(uname)" == Darwin ]]; then
-        flutter test "$@" -d macos || status=$?
-    else
-        flutter test "$@" -d linux || status=$?
-    fi
+    local status=0 device=linux
+    [[ "$(uname)" == Darwin ]] && device=macos
+    # Or another, like an iOS simulator
+    flutter test "$@" -d "${NEXUS_E2E_DEVICE:-$device}" || status=$?
     if (( status )) && [[ -n "${NEXUS_E2E_HEADLESS:-}" ]]; then
         for log in "$NEXUS_E2E_CONFIG"/*.log; do
             echo "::group::$(basename "$log")"
@@ -223,9 +228,15 @@ for file in "${files[@]}"; do
     name="$(basename "$file" .dart)"
     mkdir -p "$work/$name/data" "$work/$name/cache" "$work/$name/state" "$work/$name/config" "$work/$name/peer"
 
+    NEXUS_E2E_PEER="$peer" NEXUS_E2E_PEER_DATA="$work/$name/peer" \
+        socat "TCP-LISTEN:$peer_port,bind=127.0.0.1,reuseaddr,fork" "EXEC:$BASH $work/peer-session" \
+        2> "$work/$name/peer.log" &
+    listener=$!
+    pids+=("$listener")
+
     # gomuks logs to the state directory, where it would rotate the user's own logs
     XDG_DATA_HOME="$work/$name/data" XDG_CACHE_HOME="$work/$name/cache" XDG_STATE_HOME="$work/$name/state" \
-        NEXUS_E2E_CONFIG="$work/$name/config" NEXUS_E2E_PEER="$peer" NEXUS_E2E_PEER_DATA="$work/$name/peer" \
+        NEXUS_E2E_CONFIG="$work/$name/config" \
         "${session[@]}" bash -c 'run_flutter_test "$@"' -- "$file" \
         --dart-define="NEXUS_E2E_HOMESERVER=$homeserver" \
         --dart-define="NEXUS_E2E_REMOTE_HOMESERVER=$remote_homeserver" \
@@ -234,7 +245,10 @@ for file in "${files[@]}"; do
         --dart-define="NEXUS_E2E_LIVEKIT_KEY=$livekit_key" \
         --dart-define="NEXUS_E2E_LIVEKIT_SECRET=$livekit_secret" \
         --dart-define="NEXUS_E2E_MEDIA=${NEXUS_E2E_HEADLESS:-}" \
+        --dart-define="NEXUS_E2E_PEER_PORT=$peer_port" \
         "${flutter_args[@]}" ||
         status=$?
+    kill "$listener" 2>/dev/null
+    wait "$listener" 2>/dev/null || true
 done
 exit "$status"

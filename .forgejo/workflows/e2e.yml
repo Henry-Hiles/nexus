@@ -1,13 +1,14 @@
 name: "End-to-end tests"
 
 on:
-    schedule:
-        - cron: "0 6 * * 1"
+    push:
+        # TODO: Remove quad/feat/boring-webrtc once it's merged
+        branches: ["main", "quad/feat/boring-webrtc"]
     pull_request:
     workflow_dispatch:
 
 jobs:
-    e2e:
+    linux:
         runs-on: ["large-mem", "debian-13-x86_64"]
 
         steps:
@@ -26,3 +27,90 @@ jobs:
 
             - name: Run end-to-end tests
               run: nix run .#e2e-headless
+
+    macos:
+        runs-on: ["medium-mem", "macos-26-aarch64"]
+        timeout-minutes: 120
+
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v6
+              with:
+                  submodules: recursive
+
+            - name: Install yq
+              run: |
+                  mkdir -p "$HOME/.local/bin"
+                  curl -fsSL -o "$HOME/.local/bin/yq" https://github.com/mikefarah/yq/releases/latest/download/yq_darwin_arm64
+                  chmod +x "$HOME/.local/bin/yq"
+                  echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+            - name: Set up Flutter
+              uses: subosito/flutter-action@v2
+              with:
+                  flutter-version-file: pubspec.yaml
+
+            - name: Lix GHA Installer Action
+              uses: samueldr/lix-gha-installer-action@v2026-02-22
+              with:
+                  extra_nix_config: experimental-features = nix-command flakes flake-self-attrs
+
+            - name: Generate code
+              run: |
+                  flutter pub get
+                  dart scripts/generate.dart
+                  flutter pub run build_runner build
+
+            - name: Turn off the app sandbox
+              run: /usr/libexec/PlistBuddy -c "Set :com.apple.security.app-sandbox false" macos/Runner/DebugProfile.entitlements
+
+            - name: Let Nexus use the microphone
+              run: |
+                  # TCC asks about whichever process is responsible for Nexus,
+                  # which flutter test launches from under the runner
+                  db="$HOME/Library/Application Support/com.apple.TCC/TCC.db"
+                  pid=$$
+                  while [[ $pid -gt 1 ]]; do
+                      sqlite3 "$db" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, flags) VALUES ('kTCCServiceMicrophone', '$(ps -o comm= -p "$pid")', 1, 2, 3, 1, 0)"
+                      pid=$(ps -o ppid= -p "$pid" | tr -d " ")
+                  done
+                  killall tccd || true
+
+            - name: Run end-to-end tests
+              run: nix run .#e2e -- integration_test/call_test.dart
+
+    ios:
+        runs-on: ["medium-mem", "macos-26-aarch64"]
+        timeout-minutes: 120
+
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v6
+              with:
+                  submodules: recursive
+
+            - name: Install yq
+              run: |
+                  mkdir -p "$HOME/.local/bin"
+                  curl -fsSL -o "$HOME/.local/bin/yq" https://github.com/mikefarah/yq/releases/latest/download/yq_darwin_arm64
+                  chmod +x "$HOME/.local/bin/yq"
+                  echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+            - name: Set up Flutter
+              uses: subosito/flutter-action@v2
+              with:
+                  flutter-version-file: pubspec.yaml
+
+            - name: Lix GHA Installer Action
+              uses: samueldr/lix-gha-installer-action@v2026-02-22
+              with:
+                  extra_nix_config: experimental-features = nix-command flakes flake-self-attrs
+
+            - name: Generate code
+              run: |
+                  flutter pub get
+                  dart scripts/generate.dart
+                  flutter pub run build_runner build
+
+            - name: Run end-to-end tests
+              run: nix run .#e2e-ios -- integration_test/call_test.dart
