@@ -18,16 +18,18 @@ abstract final class Livekit {
 
   /// A token for the server API, with [claims], signed with the SFUs' key.
   static String token(Map<String, dynamic> claims) {
-    String encode(Object json) =>
-        base64Url.encode(utf8.encode(jsonEncode(json))).replaceAll("=", "");
+    String unpadded(List<int> bytes) =>
+        base64Url.encode(bytes).replaceAll("=", "");
     final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-    final unsigned =
-        "${encode({"alg": "HS256", "typ": "JWT"})}.${encode({"iss": key, "nbf": now, "exp": now + 600, ...claims})}";
+    final unsigned = [
+      {"alg": "HS256", "typ": "JWT"},
+      {"iss": key, "nbf": now, "exp": now + 600, ...claims},
+    ].map((json) => unpadded(utf8.encode(jsonEncode(json)))).join(".");
     final signature = Hmac(
       sha256,
       utf8.encode(secret),
     ).convert(utf8.encode(unsigned));
-    return "$unsigned.${base64Url.encode(signature.bytes).replaceAll("=", "")}";
+    return "$unsigned.${unpadded(signature.bytes)}";
   }
 
   /// The identities of the participants connected to [room], on the SFU at

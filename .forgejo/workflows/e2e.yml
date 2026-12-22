@@ -2,8 +2,7 @@ name: "End-to-end tests"
 
 on:
     push:
-        # TODO: Remove quad/feat/boring-webrtc once it's merged
-        branches: ["main", "quad/feat/boring-webrtc"]
+        branches: ["main"]
     pull_request:
     workflow_dispatch:
 

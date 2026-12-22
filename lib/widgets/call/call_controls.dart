@@ -35,6 +35,9 @@ class const CallControls(final Room room, {super.key}) extends ConsumerWidget {
       },
     );
 
+    Future<void> select(Kind kind, String id) =>
+        ref.read(SelectedDeviceController.provider(kind).notifier).set(id);
+
     String nameOf(Device device) =>
         device.name ??
         switch (device.facing) {
@@ -134,11 +137,7 @@ class const CallControls(final Room room, {super.key}) extends ConsumerWidget {
             ),
             pickTooltip: "Choose microphone",
             onPressed: (_) => run(room.setMicrophoneEnabled(!micOn)),
-            onPicked: (id) => run(
-              ref
-                  .read(SelectedDeviceController.provider(.microphone).notifier)
-                  .set(id),
-            ),
+            onPicked: (id) => run(select(.microphone, id)),
           ),
           toggle(
             .camera,
@@ -154,9 +153,7 @@ class const CallControls(final Room room, {super.key}) extends ConsumerWidget {
             onPressed: (used) =>
                 run(room.setCameraEnabled(!cameraOn, used, const .new())),
             onPicked: (id) => run(() async {
-              await ref
-                  .read(SelectedDeviceController.provider(.camera).notifier)
-                  .set(id);
+              await select(.camera, id);
               if (cameraOn) await room.setCameraEnabled(true, id, const .new());
             }()),
           ),
@@ -176,16 +173,7 @@ class const CallControls(final Room room, {super.key}) extends ConsumerWidget {
                         value: device.id,
                         groupValue: speakers.used,
                         onChanged: (id) {
-                          if (id != null) {
-                            run(
-                              ref
-                                  .read(
-                                    SelectedDeviceController.provider(.speaker)
-                                        .notifier,
-                                  )
-                                  .set(id),
-                            );
-                          }
+                          if (id != null) run(select(.speaker, id));
                         },
                         child: Text(nameOf(device)),
                       ),

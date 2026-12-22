@@ -49,10 +49,12 @@ class const ParticipantTile(
     };
     final name = member?.displayName ?? userId ?? "Unknown participant";
 
-    final publication = participant.publication(
+    final track = switch (participant.publication(
       screenShare ? .screenshare : .camera,
-    );
-    final track = publication?.muted ?? true ? null : publication?.track;
+    )) {
+      TrackPublication(muted: false, :final track) => track,
+      _ => null,
+    };
 
     return Semantics(
       label: screenShare ? "$name's screen" : name,

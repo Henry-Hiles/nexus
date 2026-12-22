@@ -60,11 +60,11 @@
       )
     }";
     # audioplayers links GStreamer by name only, without its library directory
-    LIBRARY_PATH = lib.makeLibraryPath ([
+    LIBRARY_PATH = lib.makeLibraryPath [
       pkgs.gst_all_1.gstreamer
       pkgs.gst_all_1.gst-plugins-base
       pkgs.glib
-    ]);
+    ];
     GST_PLUGIN_SYSTEM_PATH_1_0 = lib.makeSearchPathOutput "lib" "lib/gstreamer-1.0" (
       with pkgs.gst_all_1;
       [

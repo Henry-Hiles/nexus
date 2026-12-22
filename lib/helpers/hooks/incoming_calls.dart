@@ -23,7 +23,6 @@ void useIncomingCalls(WidgetRef ref) {
   final shown = useMemoized(() => <String>{});
   // By room, like their notifications
   final ringingCalls = useMemoized(() => <String, CallInvite>{});
-  void logRingError(Object error) => debugPrint("Couldn't ring: $error");
 
   Future<MembershipContent?> callerOf(CallInvite call) => ref
       .read(
@@ -145,7 +144,7 @@ void useIncomingCalls(WidgetRef ref) {
       );
       await player.setReleaseMode(.loop);
       await player.play(AssetSource("sounds/ringtone.mp3"));
-    }).catchError(logRingError);
+    }).catchError((Object error) => debugPrint("Couldn't ring: $error"));
     return player.stop;
   }, [ringing, paused, desktopRings]);
 }

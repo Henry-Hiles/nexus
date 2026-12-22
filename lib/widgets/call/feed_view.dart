@@ -17,10 +17,12 @@ class const FeedView(
     ref.watch(CallEventsController.provider);
     useWindowFullScreen();
 
-    final publication = participant.publication(
+    final track = switch (participant.publication(
       screenShare ? .screenshare : .camera,
-    );
-    final track = publication?.muted ?? true ? null : publication?.track;
+    )) {
+      TrackPublication(muted: false, :final track) => track,
+      _ => null,
+    };
 
     return Focus(
       autofocus: true,
