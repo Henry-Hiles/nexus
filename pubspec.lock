@@ -246,7 +246,7 @@ packages:
     description:
       path: "."
       ref: HEAD
-      resolved-ref: "5684fe0cc9ac943a505737c44989822a642241b8"
+      resolved-ref: dc74d35fba722bc11bf11143f0ae87d73f688725
       url: "https://git.federated.nexus/boring-webrtc/boring_webrtc"
     source: git
     version: "0.1.0"
