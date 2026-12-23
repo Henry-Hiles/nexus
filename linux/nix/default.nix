@@ -130,15 +130,7 @@
               socat
             ])
             ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux (
-              buildEnv.packages
-              ++ (with pkgs; [
-                dbus
-                # Audio and screen capture for calls, in headless runs
-                pipewire
-                wireplumber
-                pulseaudio
-                wlr-randr
-              ])
+              buildEnv.packages ++ [ pkgs.dbus ]
             )
             ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin (
               with pkgs;
@@ -149,17 +141,7 @@
                 rustup
               ]
             );
-            runtimeEnv = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux (
-              testEnv
-              // {
-                NEXUS_E2E_PORTAL = "${pkgs.xdg-desktop-portal}/libexec/xdg-desktop-portal";
-                NEXUS_E2E_PORTAL_WLR = "${pkgs.xdg-desktop-portal-wlr}/libexec/xdg-desktop-portal-wlr";
-                NEXUS_E2E_PORTAL_DATA = lib.makeSearchPath "share" [
-                  pkgs.xdg-desktop-portal
-                  pkgs.xdg-desktop-portal-wlr
-                ];
-              }
-            );
+            runtimeEnv = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux testEnv;
             text = builtins.readFile ./e2e.sh;
           };
           e2e-ios = pkgs.writeShellApplication {
@@ -194,30 +176,15 @@
             text = builtins.readFile ./screenshots.sh;
           };
 
+          # In testbeds' headless sway, with its PipeWire and screen-sharing portal
           headless =
-            program:
+            env: program:
             lib.getExe (
               pkgs.writeShellApplication {
                 name = "${lib.getName program}-headless";
-                # Not cage, as without a GPU wlroots has no dmabufs, which the wlroots
-                # portal needs for screencopy, and cage lacks ext-image-copy-capture
-                runtimeInputs = [ pkgs.sway-unwrapped ];
-                runtimeEnv = {
-                  WLR_BACKENDS = "headless";
-                  __EGL_VENDOR_LIBRARY_FILENAMES = "${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json";
-                };
-                text = ''
-                  unset DISPLAY WAYLAND_DISPLAY
-                  # A fresh one, which CI may not have, and so the PipeWire and
-                  # portals the tests start don't meet the desktop's
-                  XDG_RUNTIME_DIR="$(mktemp -d)"
-                  export XDG_RUNTIME_DIR XDG_SESSION_TYPE=wayland NEXUS_E2E_HEADLESS=1
-
-                  sway --config /dev/null &
-                  trap 'kill $!' EXIT
-                  until [[ -S "$XDG_RUNTIME_DIR/wayland-1" ]]; do sleep 0.1; done
-                  WAYLAND_DISPLAY=wayland-1 ${lib.getExe program} "$@"
-                '';
+                runtimeInputs = [ inputs.testbeds.packages.${system}.headless-wayland ];
+                runtimeEnv = env;
+                text = ''headless-wayland ${lib.getExe program} "$@"'';
               }
             );
         in
@@ -252,12 +219,16 @@
 
           e2e-headless = {
             type = "app";
-            program = headless e2e;
+            program = headless {
+              # Bigger than 1080p, like many desktops, so screen shares get scaled down
+              HEADLESS_RESOLUTION = "2560x1440";
+              NEXUS_E2E_HEADLESS = "1";
+            } e2e;
           };
 
           screenshots = {
             type = "app";
-            program = headless screenshots;
+            program = headless { } screenshots;
           };
         }
         // lib.optionalAttrs pkgs.stdenv.hostPlatform.isx86_64 {

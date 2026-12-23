@@ -141,92 +141,27 @@ exec "$NEXUS_E2E_PEER" -homeserver "$server" -user "$user" -password "$password"
     -data "$data" -recovery "$NEXUS_E2E_PEER_DATA/$user.recovery"
 SESSION
 
-# Audio and screen capture for calls: PipeWire with a virtual microphone, and
-# the wlroots portal sharing sway's output without asking. Only headless, as
-# on a desktop these would meet its own.
-# shellcheck disable=SC2329
-start_media() {
-    local config="$1"
-    mkdir -p "$config/xdg-desktop-portal" "$config/xdg-desktop-portal-wlr"
-    printf '[preferred]\ndefault=wlr\n' > "$config/xdg-desktop-portal/portals.conf"
-    printf '[screencast]\nchooser_type=none\noutput_name=HEADLESS-1\nmax_fps=60\n' \
-        > "$config/xdg-desktop-portal-wlr/config"
-    # Without the real sound cards, or the tests' sounds, like ringing, play
-    # out loud
-    mkdir -p "$config/wireplumber/wireplumber.conf.d"
-    printf 'wireplumber.profiles = { main = { monitor.alsa = disabled, monitor.bluez = disabled } }\n' \
-        > "$config/wireplumber/wireplumber.conf.d/e2e.conf"
-    export XDG_CONFIG_HOME="$config"
-    # Bigger than 1080p, like many desktops, so screen shares get scaled down
-    wlr-randr --output HEADLESS-1 --custom-mode 2560x1440 > /dev/null 2>&1 ||
-        echo "Couldn't resize the headless output" >&2
-
-    pipewire > "$config/pipewire.log" 2>&1 &
-    local attempts=40
-    until [[ -S "$XDG_RUNTIME_DIR/pipewire-0" ]]; do
-        (( --attempts )) || { echo "PipeWire didn't start" >&2; cat "$config"/*.log >&2; return 1; }
-        sleep 0.25
-    done
-    wireplumber > "$config/wireplumber.log" 2>&1 &
-    pipewire-pulse > "$config/pipewire-pulse.log" 2>&1 &
-    attempts=40
-    until pactl info > /dev/null 2>&1; do
-        (( --attempts )) || { echo "PipeWire didn't start" >&2; cat "$config"/*.log >&2; return 1; }
-        sleep 0.25
-    done
-    pactl load-module module-null-sink media.class=Audio/Source/Virtual \
-        sink_name=e2e-microphone > /dev/null
-    pactl set-default-source e2e-microphone
-    pactl load-module module-null-sink sink_name=e2e-speaker > /dev/null
-    pactl set-default-sink e2e-speaker
-
-    XDG_DATA_DIRS="$NEXUS_E2E_PORTAL_DATA:${XDG_DATA_DIRS:-}" XDG_CURRENT_DESKTOP=wlroots \
-        "$NEXUS_E2E_PORTAL_WLR" > "$config/portal-wlr.log" 2>&1 &
-    XDG_DATA_DIRS="$NEXUS_E2E_PORTAL_DATA:${XDG_DATA_DIRS:-}" XDG_CURRENT_DESKTOP=wlroots \
-        "$NEXUS_E2E_PORTAL" > "$config/portal.log" 2>&1 &
-    attempts=40
-    until dbus-send --session --print-reply --dest=org.freedesktop.portal.Desktop \
-        /org/freedesktop/portal/desktop org.freedesktop.DBus.Properties.Get \
-        string:org.freedesktop.portal.ScreenCast string:version > /dev/null 2>&1; do
-        (( --attempts )) || { echo "The portal didn't start" >&2; cat "$config"/portal*.log >&2; return 1; }
-        sleep 0.25
-    done
-}
-export -f start_media
-
 # shellcheck disable=SC2329
 run_flutter_test() {
     export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS%%;*}"
-    # On a desktop, calls use its own audio, as WebRTC aborts without any
-    if [[ -n "${NEXUS_E2E_HEADLESS:-}" ]]; then
-        trap 'kill $(jobs -p) 2>/dev/null' EXIT
-        start_media "$NEXUS_E2E_CONFIG" || return 1
-    fi
-    local status=0 device=linux
+    local device=linux
     [[ "$(uname)" == Darwin ]] && device=macos
     # Or another, like an iOS simulator
-    flutter test "$@" -d "${NEXUS_E2E_DEVICE:-$device}" || status=$?
-    if (( status )) && [[ -n "${NEXUS_E2E_HEADLESS:-}" ]]; then
-        for log in "$NEXUS_E2E_CONFIG"/*.log; do
-            echo "::group::$(basename "$log")"
-            tail -n 200 "$log"
-            echo "::endgroup::"
-        done
-    fi
-    return "$status"
+    flutter test "$@" -d "${NEXUS_E2E_DEVICE:-$device}"
 }
 export -f run_flutter_test
 
-# Its own session bus on Linux, which macOS has no need of
+# Its own session bus on Linux, which macOS has no need of, unless headless,
+# where calls need the screen-sharing portal on headless-wayland's
 session=()
-if [[ "$(uname)" != Darwin ]]; then
+if [[ "$(uname)" != Darwin && -z "${NEXUS_E2E_HEADLESS:-}" ]]; then
     session=(dbus-run-session --config-file="$DBUS_SESSION_CONFIG" --)
 fi
 
 status=0
 for file in "${files[@]}"; do
     name="$(basename "$file" .dart)"
-    mkdir -p "$work/$name/data" "$work/$name/cache" "$work/$name/state" "$work/$name/config" "$work/$name/peer"
+    mkdir -p "$work/$name/data" "$work/$name/cache" "$work/$name/state" "$work/$name/peer"
 
     NEXUS_E2E_PEER="$peer" NEXUS_E2E_PEER_DATA="$work/$name/peer" \
         socat "TCP-LISTEN:$peer_port,bind=127.0.0.1,reuseaddr,fork" "EXEC:$BASH $work/peer-session" \
@@ -236,7 +171,6 @@ for file in "${files[@]}"; do
 
     # gomuks logs to the state directory, where it would rotate the user's own logs
     XDG_DATA_HOME="$work/$name/data" XDG_CACHE_HOME="$work/$name/cache" XDG_STATE_HOME="$work/$name/state" \
-        NEXUS_E2E_CONFIG="$work/$name/config" \
         "${session[@]}" bash -c 'run_flutter_test "$@"' -- "$file" \
         --dart-define="NEXUS_E2E_HOMESERVER=$homeserver" \
         --dart-define="NEXUS_E2E_REMOTE_HOMESERVER=$remote_homeserver" \

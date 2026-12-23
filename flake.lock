@@ -21,14 +21,17 @@
         "fenix": "fenix",
         "nixpkgs": [
           "nixpkgs"
+        ],
+        "testbeds": [
+          "testbeds"
         ]
       },
       "locked": {
-        "lastModified": 1797972802,
-        "narHash": "sha256-l8DmKRqqI4rS+ZaIEY6IQ/8FjZ4aoOTp2EU9kJgqgdw=",
+        "lastModified": 1798050744,
+        "narHash": "sha256-tvF3bW+3zzqkayedA7SdNZA/a+VTj+5lJW7Yb+N2//E=",
         "ref": "refs/heads/main",
-        "rev": "2a0a16a19e2306e64d469ce0f6267bbeacdfed7d",
-        "revCount": 2,
+        "rev": "5978c645be7123105bfa275f569c0eb9f81f84d1",
+        "revCount": 9,
         "type": "git",
         "url": "https://git.federated.nexus/boring-webrtc/boring_webrtc"
       },
@@ -311,11 +314,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798043646,
-        "narHash": "sha256-4DUinccHthRe72QaoXLYipY2NAYDM1dzKnSz0+2pAr4=",
+        "lastModified": 1798051440,
+        "narHash": "sha256-EIAGJVKJE7HDXU3o3LfEs8BpfPB33gxVCFzYXKsW+XE=",
         "ref": "refs/heads/main",
-        "rev": "312faff8576173e9dcb24209100861977ff28deb",
-        "revCount": 1,
+        "rev": "94150cf03ea9c9f85eee350fb10c8fa86b6b51ec",
+        "revCount": 2,
         "type": "git",
         "url": "https://git.federated.nexus/Henry-Hiles/testbeds"
       },
