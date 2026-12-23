@@ -23,11 +23,6 @@ environment:
 dependency_overrides:
     dynamic_color: 2.1.0
     code_assets: 2.2.0 # webcrypto requires 1.0.0, but works with 2.x
-    native_toolchain_rust: # Until it's released: builds with the cargo on PATH where there's no rustup
-        git:
-            url: https://github.com/Henry-Hiles/native_toolchain_rust
-            path: native_toolchain_rust
-            ref: dae8983671773f361a647d12ddaa08b78f81f826
     webcrypto: 0.6.2
     dbus: 0.8.1 # xdg_desktop_portal requires 0.7.9, but 0.8 only broke the code generator
     window_manager: 0.7.2 # unifiedpush_linux requires 0.6.0, but works with 0.7, which has the Dart 3.14 nativeapi fix
