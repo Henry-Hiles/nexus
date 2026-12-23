@@ -21,9 +21,10 @@ import "package:nexus/widgets/common/pane.dart";
 import "package:nexus/widgets/room_chat/member_list.dart";
 
 class const ChatPage({super.key}) extends HookConsumerWidget {
+  static final scaffoldKey = GlobalKey<ScaffoldState>();
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final scaffoldKey = useMemoized(GlobalKey<ScaffoldState>.new);
     final endDrawer = useState<Widget?>(null);
     final initComplete = ref.watch(InitCompleteController.provider);
     final notificationRequest = ref.watch(

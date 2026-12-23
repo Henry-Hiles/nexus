@@ -12,6 +12,11 @@
     boring_webrtc = {
       url = "git+https://git.federated.nexus/boring-webrtc/boring_webrtc";
       inputs.nixpkgs.follows = "nixpkgs";
+      inputs.testbeds.follows = "testbeds";
+    };
+    testbeds = {
+      url = "git+https://git.federated.nexus/Henry-Hiles/testbeds";
+      inputs.nixpkgs.follows = "nixpkgs";
     };
     # For the end-to-end tests, with the built-in LiveKit token service from
     # https://forgejo.ellis.link/continuwuation/continuwuity/pulls/2671

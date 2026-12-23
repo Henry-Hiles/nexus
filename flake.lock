@@ -251,7 +251,8 @@
         "continuwuity": "continuwuity",
         "flake-parts": "flake-parts",
         "nix2flatpak": "nix2flatpak",
-        "nixpkgs": "nixpkgs_2"
+        "nixpkgs": "nixpkgs_2",
+        "testbeds": "testbeds"
       }
     },
     "rust-analyzer-src": {
@@ -301,6 +302,26 @@
         "owner": "nix-systems",
         "repo": "default",
         "type": "github"
+      }
+    },
+    "testbeds": {
+      "inputs": {
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1798043646,
+        "narHash": "sha256-4DUinccHthRe72QaoXLYipY2NAYDM1dzKnSz0+2pAr4=",
+        "ref": "refs/heads/main",
+        "rev": "312faff8576173e9dcb24209100861977ff28deb",
+        "revCount": 1,
+        "type": "git",
+        "url": "https://git.federated.nexus/Henry-Hiles/testbeds"
+      },
+      "original": {
+        "type": "git",
+        "url": "https://git.federated.nexus/Henry-Hiles/testbeds"
       }
     },
     "treefmt-nix": {

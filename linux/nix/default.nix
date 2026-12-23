@@ -166,9 +166,20 @@
             name = "nexus-e2e-ios";
             runtimeInputs = [
               e2e
-              pkgs.jq
+              inputs.testbeds.packages.${system}.with-ios-simulator
             ];
             text = builtins.readFile ./e2e_ios.sh;
+          };
+          e2e-android = pkgs.writeShellApplication {
+            name = "nexus-e2e-android";
+            runtimeInputs = [
+              e2e
+              inputs.testbeds.packages.${system}.with-android-emulator
+              pkgs.iproute2
+            ]
+            ++ buildEnv.android.packages;
+            runtimeEnv = buildEnv.android.env;
+            text = builtins.readFile ./e2e_android.sh;
           };
           screenshots = pkgs.writeShellApplication {
             name = "nexus-screenshots";
@@ -247,6 +258,12 @@
           screenshots = {
             type = "app";
             program = headless screenshots;
+          };
+        }
+        // lib.optionalAttrs pkgs.stdenv.hostPlatform.isx86_64 {
+          e2e-android = {
+            type = "app";
+            program = lib.getExe e2e-android;
           };
         };
     };

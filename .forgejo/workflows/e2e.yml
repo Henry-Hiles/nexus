@@ -7,29 +7,26 @@ on:
     workflow_dispatch:
 
 jobs:
-    linux:
-        runs-on: ["large-mem", "debian-13-x86_64"]
-
-        steps:
-            - name: Checkout repository
-              uses: actions/checkout@v6
-              with:
-                  submodules: recursive
-
-            - name: Lix GHA Installer Action
-              uses: samueldr/lix-gha-installer-action@v2026-02-22
-              with:
-                  extra_nix_config: experimental-features = nix-command flakes flake-self-attrs
-
-            - name: Generate code
-              run: nix develop --command bash -c "flutter pub get && dart scripts/generate.dart && flutter pub run build_runner build"
-
-            - name: Run end-to-end tests
-              run: nix run .#e2e-headless
-
-    macos:
-        runs-on: ["medium-mem", "macos-26-aarch64"]
+    e2e:
+        runs-on: ${{ matrix.runner }}
         timeout-minutes: 120
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - app: e2e-headless
+                      runner: ["large-mem", "debian-13-x86_64"]
+                    - app: e2e-android
+                      runner: ["large-mem", "debian-13-x86_64"]
+                      tests: integration_test/call_test.dart
+                    - app: e2e
+                      runner: ["medium-mem", "macos-26-aarch64"]
+                      tests: integration_test/call_test.dart
+                      mac: true
+                    - app: e2e-ios
+                      runner: ["medium-mem", "macos-26-aarch64"]
+                      tests: integration_test/call_test.dart
+                      mac: true
 
         steps:
             - name: Checkout repository
@@ -37,14 +34,18 @@ jobs:
               with:
                   submodules: recursive
 
+            # For flutter-action to read the version from pubspec.yaml
             - name: Install yq
+              if: matrix.mac
               run: |
                   mkdir -p "$HOME/.local/bin"
                   curl -fsSL -o "$HOME/.local/bin/yq" https://github.com/mikefarah/yq/releases/latest/download/yq_darwin_arm64
                   chmod +x "$HOME/.local/bin/yq"
                   echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
+            # As nixpkgs' doesn't build for Apple's platforms
             - name: Set up Flutter
+              if: matrix.mac
               uses: subosito/flutter-action@v2
               with:
                   flutter-version-file: pubspec.yaml
@@ -55,61 +56,15 @@ jobs:
                   extra_nix_config: experimental-features = nix-command flakes flake-self-attrs
 
             - name: Generate code
-              run: |
-                  flutter pub get
-                  dart scripts/generate.dart
-                  flutter pub run build_runner build
+              run: ${{ matrix.mac && 'bash' || 'nix develop --command bash' }} -c "flutter pub get && dart scripts/generate.dart && flutter pub run build_runner build"
 
             - name: Turn off the app sandbox
+              if: matrix.app == 'e2e'
               run: /usr/libexec/PlistBuddy -c "Set :com.apple.security.app-sandbox false" macos/Runner/DebugProfile.entitlements
 
-            - name: Let Nexus use the microphone
-              run: |
-                  # TCC asks about whichever process is responsible for Nexus,
-                  # which flutter test launches from under the runner
-                  db="$HOME/Library/Application Support/com.apple.TCC/TCC.db"
-                  pid=$$
-                  while [[ $pid -gt 1 ]]; do
-                      sqlite3 "$db" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, flags) VALUES ('kTCCServiceMicrophone', '$(ps -o comm= -p "$pid")', 1, 2, 3, 1, 0)"
-                      pid=$(ps -o ppid= -p "$pid" | tr -d " ")
-                  done
-                  killall tccd || true
+            - name: Let the tests use the microphone
+              if: matrix.mac
+              run: nix run --inputs-from . testbeds#grant-macos-microphone
 
             - name: Run end-to-end tests
-              run: nix run .#e2e -- integration_test/call_test.dart
-
-    ios:
-        runs-on: ["medium-mem", "macos-26-aarch64"]
-        timeout-minutes: 120
-
-        steps:
-            - name: Checkout repository
-              uses: actions/checkout@v6
-              with:
-                  submodules: recursive
-
-            - name: Install yq
-              run: |
-                  mkdir -p "$HOME/.local/bin"
-                  curl -fsSL -o "$HOME/.local/bin/yq" https://github.com/mikefarah/yq/releases/latest/download/yq_darwin_arm64
-                  chmod +x "$HOME/.local/bin/yq"
-                  echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-
-            - name: Set up Flutter
-              uses: subosito/flutter-action@v2
-              with:
-                  flutter-version-file: pubspec.yaml
-
-            - name: Lix GHA Installer Action
-              uses: samueldr/lix-gha-installer-action@v2026-02-22
-              with:
-                  extra_nix_config: experimental-features = nix-command flakes flake-self-attrs
-
-            - name: Generate code
-              run: |
-                  flutter pub get
-                  dart scripts/generate.dart
-                  flutter pub run build_runner build
-
-            - name: Run end-to-end tests
-              run: nix run .#e2e-ios -- integration_test/call_test.dart
+              run: nix run .#${{ matrix.app }} -- ${{ matrix.tests }}

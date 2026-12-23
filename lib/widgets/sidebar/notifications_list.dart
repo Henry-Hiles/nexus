@@ -161,12 +161,7 @@ class const NotificationsList({super.key})
                               padding: .only(top: 8),
                               child: HighlightWrapper(
                                 InkWell(
-                                  onTap: () async {
-                                    final navigator = Navigator.of(context);
-                                    if (navigator.canPop()) navigator.pop();
-
-                                    await ref.focusRoom(roomId, rowId);
-                                  },
+                                  onTap: () => ref.focusRoom(roomId, rowId),
                                   child: Padding(
                                     padding: .symmetric(horizontal: 4),
                                     child: IgnorePointer(

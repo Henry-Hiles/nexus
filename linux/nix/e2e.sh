@@ -13,6 +13,7 @@ homeserver="http://localhost:8448"
 remote_homeserver="http://localhost:8449"
 livekit="ws://127.0.0.1:7880"
 remote_livekit="ws://127.0.0.1:7890"
+node_ip="${NEXUS_E2E_NODE_IP:-127.0.0.1}"
 livekit_key="nexus-e2e"
 livekit_secret="nexus-e2e-secret-long-enough-for-livekit"
 
@@ -34,8 +35,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# Federation needs TLS, from a CA only the homeservers trust. They take plain
-# HTTP too, for everything else.
+# Federation needs TLS
 openssl req -x509 -newkey ec -pkeyopt ec_paramgen_curve:P-256 -nodes -days 1 \
     -subj "/CN=Nexus e2e" -addext basicConstraints=critical,CA:TRUE \
     -keyout "$work/ca.key" -out "$work/ca.pem" 2> /dev/null
@@ -56,8 +56,8 @@ start_server() {
     shift 4
     local port="${url##*:}" sfu_port="${sfu##*:}"
 
-    printf 'port: %s\nbind_addresses: [127.0.0.1]\nrtc:\n  tcp_port: %s\n  udp_port: %s\n  node_ip: 127.0.0.1\n  use_external_ip: false\nkeys:\n  %s: %s\n' \
-        "$sfu_port" $((sfu_port + 1)) $((sfu_port + 2)) "$livekit_key" "$livekit_secret" \
+    printf 'port: %s\nbind_addresses: [127.0.0.1]\nrtc:\n  tcp_port: %s\n  udp_port: %s\n  node_ip: %s\n  use_external_ip: false\nkeys:\n  %s: %s\n' \
+        "$sfu_port" $((sfu_port + 1)) $((sfu_port + 2)) "$node_ip" "$livekit_key" "$livekit_secret" \
         > "$work/$name-livekit.yaml"
     echo "Starting LiveKit for $server_name (log: $work/$name-livekit.log)..."
     livekit-server --config "$work/$name-livekit.yaml" > "$work/$name-livekit.log" 2>&1 &
