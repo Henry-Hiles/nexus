@@ -5,11 +5,12 @@ import "package:nexus/widgets/common/error_dialog.dart";
 
 // Custom because `patrol_finder` gives me jQuery vibes, and that's Not GoodTM
 extension PumpUntil on WidgetTester {
-  /// Pumps until [finder] finds something, failing if it doesn't within 30
-  /// seconds, or if the app shows an error.
-  Future<void> pumpUntil(Finder finder) async {
-    const timeout = Duration(seconds: 30);
-
+  /// Pumps until [finder] finds something, failing if it doesn't within
+  /// [timeout], or if the app shows an error.
+  Future<void> pumpUntil(
+    Finder finder, {
+    Duration timeout = const .new(seconds: 30),
+  }) async {
     String textsIn(Finder finder) =>
         widgetList(
               find.descendant(

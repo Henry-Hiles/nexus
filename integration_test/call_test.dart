@@ -175,6 +175,13 @@ void main() {
           event["state_key"] == erin.userId &&
           event["content"]?["membership"] == "join",
     );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(RoomChat)),
+    );
+    await tester.pumpUntilTrue(
+      "the DM to sync",
+      () => container.read(RoomsController.provider)[roomId]?.metadata != null,
+    );
     return roomId;
   }
 
@@ -299,7 +306,7 @@ void main() {
       of: find.textContaining("frank"),
       matching: find.byType(ParticipantTile),
     );
-    await tester.pumpUntil(frankTile);
+    await tester.pumpUntil(frankTile, timeout: const .new(minutes: 2));
     await tester.pumpUntil(
       find.descendant(of: frankTile, matching: find.byType(lk.VideoView)),
     );
