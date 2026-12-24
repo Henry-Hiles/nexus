@@ -314,11 +314,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798082399,
-        "narHash": "sha256-ojRVPenk7NLKnOrO3XGICTkL4Gr1fb63C16Jw21USRY=",
+        "lastModified": 1798132605,
+        "narHash": "sha256-MRj67Mz0x5UjVI9Vyl5yFWsz5DI9Y/wO2Ln1xE7W5d8=",
         "ref": "refs/heads/main",
-        "rev": "0c136aa368b6e7672fd20c19a521ff39bac841b0",
-        "revCount": 3,
+        "rev": "000b3d0b854ed2b8852145f8632fed8a745bcd70",
+        "revCount": 4,
         "type": "git",
         "url": "https://git.federated.nexus/Henry-Hiles/testbeds"
       },
