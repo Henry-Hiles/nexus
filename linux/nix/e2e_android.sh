@@ -3,7 +3,7 @@
 # calls use.
 
 if [[ -z "${ANDROID_SERIAL:-}" ]]; then
-    exec with-android-emulator --app nexus.federated.nexus.debug \
+    exec with-android-emulator --app nexus.federated.nexus.profile \
         --grant RECORD_AUDIO --grant CAMERA --grant POST_NOTIFICATIONS -- "$0" "$@"
 fi
 

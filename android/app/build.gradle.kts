@@ -70,6 +70,10 @@ android {
         debug {
             applicationIdSuffix = ".debug"
         }
+
+        getByName("profile") {
+            applicationIdSuffix = ".profile"
+        }
     }
 }
 

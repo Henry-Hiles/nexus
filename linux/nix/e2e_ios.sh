@@ -5,4 +5,5 @@ if [[ -z "${SIMULATOR_UDID:-}" ]]; then
     exec with-ios-simulator --app nexus.federated.nexus --grant microphone -- "$0" "$@"
 fi
 
-NEXUS_E2E_DEVICE="$SIMULATOR_UDID" nexus-e2e "$@"
+# Simulators only run debug builds
+NEXUS_E2E_DEVICE="$SIMULATOR_UDID" NEXUS_E2E_MODE=debug nexus-e2e "$@"

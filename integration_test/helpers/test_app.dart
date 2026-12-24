@@ -30,6 +30,10 @@ class TestApp(final String username, final String password) {
 
     // A tap that misses would otherwise only warn
     WidgetController.hitTestWarningShouldBeFatal = true;
+
+    // Typed text reaches the app through flutter_test's keyboard, as the
+    // platform's drops it in profile builds
+    TestWidgetsFlutterBinding.instance.testTextInput.register();
   }
 
   Future<void> join(MatrixUser inviter, String roomId) async {

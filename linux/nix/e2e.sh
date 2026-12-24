@@ -146,8 +146,10 @@ run_flutter_test() {
     export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS%%;*}"
     local device=linux
     [[ "$(uname)" == Darwin ]] && device=macos
-    # Or another, like an iOS simulator
-    flutter test "$@" -d "${NEXUS_E2E_DEVICE:-$device}"
+    local file="$1"
+    shift
+    flutter drive "--${NEXUS_E2E_MODE:-profile}" --driver=integration_test/driver.dart \
+        --target="$file" "$@" -d "${NEXUS_E2E_DEVICE:-$device}"
 }
 export -f run_flutter_test
 
