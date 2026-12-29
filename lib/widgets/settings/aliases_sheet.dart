@@ -9,8 +9,8 @@ class const AliasesSheet({
   required final String? canonical,
   required final ISet<String> alternatives,
 
-  /// The canonical alias, and the other published ones.
-  required final void Function(String? canonical, ISet<String> alternatives)
+  /// The canonical alias, and the other published ones. Null shows them read-only.
+  required final void Function(String? canonical, ISet<String> alternatives)?
   onSave,
   super.key,
 }) extends HookWidget {
@@ -31,32 +31,46 @@ class const AliasesSheet({
     return SheetLayout(
       title: Text("Aliases"),
       actions: [
-        TextButton(onPressed: Navigator.of(context).pop, child: Text("Cancel")),
         TextButton(
-          onPressed: () {
-            Navigator.of(context).pop();
-            onSave(
-              chosenCanonical.value,
-              published.value.removeAll([?chosenCanonical.value]),
-            );
-          },
-          child: Text("Save"),
+          onPressed: Navigator.of(context).pop,
+          child: Text(onSave == null ? "Close" : "Cancel"),
         ),
+        if (onSave case final onSave?)
+          TextButton(
+            onPressed: () {
+              Navigator.of(context).pop();
+              onSave(
+                chosenCanonical.value,
+                published.value.removeAll([?chosenCanonical.value]),
+              );
+            },
+            child: Text("Save"),
+          ),
       ],
       children: [
-        Text(
-          "Star an item to set it as the room's canonical alias, the alias used to advertise and access the room",
-        ),
-        Text(
-          "Other checked items will be set as alternate aliases, which can still be used to join/access the room but are not as prominently advertised.",
-        ),
+        if (onSave == null)
+          Text("You don't have permission to change the room's aliases.")
+        else ...[
+          Text(
+            "Star an item to set it as the room's canonical alias, the alias used to advertise and access the room",
+          ),
+          Text(
+            "Other checked items will be set as alternate aliases, which can still be used to join/access the room but are not as prominently advertised.",
+          ),
+        ],
         if (aliases.isEmpty)
-          Text("No aliases, add a local alias first")
+          Text(
+            onSave == null
+                ? "No aliases"
+                : "No aliases, add a local alias first",
+          )
         else
           ...aliases.map(
             (alias) => CheckboxListTile(
               value: published.value.contains(alias),
-              onChanged: (checked) => setPublished(alias, checked ?? false),
+              onChanged: onSave == null
+                  ? null
+                  : (checked) => setPublished(alias, checked ?? false),
               title: Text(alias, overflow: .ellipsis),
               secondary: IconButton(
                 tooltip: chosenCanonical.value == alias
@@ -65,10 +79,12 @@ class const AliasesSheet({
                 isSelected: chosenCanonical.value == alias,
                 icon: Icon(Icons.star_border),
                 selectedIcon: Icon(Icons.star),
-                onPressed: () {
-                  chosenCanonical.value = alias;
-                  setPublished(alias, true);
-                },
+                onPressed: onSave == null
+                    ? null
+                    : () {
+                        chosenCanonical.value = alias;
+                        setPublished(alias, true);
+                      },
               ),
             ),
           ),

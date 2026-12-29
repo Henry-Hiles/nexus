@@ -724,7 +724,7 @@ class RoomSettingsSectionsController(final String roomId)
                   final saving = Saving.use();
 
                   return ListTile(
-                    enabled: canSetAliases && !saving.active,
+                    enabled: !saving.active,
                     leading: Icon(icon),
                     title: Text(title),
                     subtitle: Text(
@@ -748,12 +748,14 @@ class RoomSettingsSectionsController(final String roomId)
                         aliases: knownAliases,
                         canonical: canonicalAlias.alias,
                         alternatives: canonicalAlias.altAliases,
-                        onSave: (canonical, alternatives) => saving.run(
-                          () => setAliases(
-                            canonical,
-                            alternatives,
-                          ).onError(showError),
-                        ),
+                        onSave: canSetAliases
+                            ? (canonical, alternatives) => saving.run(
+                                () => setAliases(
+                                  canonical,
+                                  alternatives,
+                                ).onError(showError),
+                              )
+                            : null,
                       ),
                     ),
                   );
