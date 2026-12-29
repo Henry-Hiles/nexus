@@ -25,10 +25,6 @@ class const Html(
     buildAsync: false,
     textStyle: textStyle,
     customWidgetBuilder: (element) {
-      if (element.attributes.keys.contains("data-mx-profile-fallback")) {
-        return SizedBox.shrink();
-      }
-
       if (element.attributes.keys.contains("data-mx-spoiler")) {
         return InlineCustomWidget(
           child: Spoiler(
@@ -159,6 +155,8 @@ class const Html(
     },
     customStylesBuilder: (element) => {
       "width": "auto",
+      if (element.attributes.containsKey("data-mx-profile-fallback"))
+        "display": "none",
       ...Map.fromEntries(
         element.attributes
             .mapTo<MapEntry<String, String>?>(
