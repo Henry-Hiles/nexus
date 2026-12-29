@@ -75,7 +75,7 @@ This installs Nexus system-wide. With `enableNotifications`, it also installs KU
 #### Linux
 
 - On NixOS: Either use direnv and `direnv allow`, or `nix develop`
-- On other distros: Install Flutter, Go, Git, Libclang, MPV, GStreamer (with its base, good and libav plugins), and Glibc. Do not use any Snap packages, they cause various compilation issues.
+- On other distros: Install Flutter, Go, [rustup](https://rustup.rs), Git, Libclang, MPV, GStreamer (with its base, good and libav plugins), and Glibc. Do not use any Snap packages, they cause various compilation issues.
 
 #### Windows
 
@@ -84,7 +84,8 @@ You will need:
 - Flutter
 - Git
 - Go
-- Visual Studio 2022 (Desktop development with C++)
+- [rustup](https://rustup.rs) (for calls, which build with the Rust version in `rust-toolchain.toml`)
+- Visual Studio 2022 (Desktop development with C++, plus the "C++ ATL" component)
 - [MSYS2/MinGW-w64 GCC](https://www.msys2.org/) (for CGO)
 - [LLVM/Clang + libclang](https://clang.llvm.org/get_started.html) (for `ffigen`)
 - `libmpv-2.dll`, for playing videos, next to `nexus.exe` (CI uses a build from [mpv-winbuild-cmake](https://github.com/shinchiro/mpv-winbuild-cmake/releases))
@@ -94,6 +95,10 @@ On Windows, make sure these are available in your shell `PATH`:
 - `C:\msys64\ucrt64\bin` (or your MinGW bin path containing `x86_64-w64-mingw32-gcc.exe`)
 - `C:\Program Files\LLVM\bin` (contains `clang.exe` and `libclang.dll`)
 
+Some MinGW distributions, like WinLibs or MSYS2's `cmake` package, put their own `cmake.exe` and `ninja.exe` in that bin folder. Keep those off your `PATH`, or they get used instead of Visual Studio's and the build fails with "Ninja does not support platform specification". If that happened once, also delete `.dart_tool\hooks_runner`.
+
+WebRTC's headers are deeper than Windows' usual 260 character path limit, so [enable long paths](https://learn.microsoft.com/windows/win32/fileio/maximum-file-path-limitation#enable-long-paths-in-windows-10-version-1607-and-later).
+
 For `dart scripts/generate.dart`, you may also need:
 
 ```powershell
@@ -102,7 +107,7 @@ $env:CPATH = "C:\msys64\ucrt64\include"
 
 #### MacOS
 
-Similar prerequisites apply (Flutter, Git, Go, C toolchain, LLVM/libclang), but exact setup has not been fully documented yet.
+Similar prerequisites apply (Flutter, Git, Go, rustup, Xcode, LLVM/libclang, CMake), but exact setup has not been fully documented yet.
 
 ### Clone repo
 

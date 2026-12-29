@@ -27,11 +27,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1798050744,
-        "narHash": "sha256-tvF3bW+3zzqkayedA7SdNZA/a+VTj+5lJW7Yb+N2//E=",
+        "lastModified": 1798499627,
+        "narHash": "sha256-1wRqVBItwsPk6ZOjlnZB8YsHkwVIzCVMeBc9/xmqXNg=",
         "ref": "refs/heads/main",
-        "rev": "5978c645be7123105bfa275f569c0eb9f81f84d1",
-        "revCount": 9,
+        "rev": "69f6ee9eb18acda133c460124fdf3f46c3e656a5",
+        "revCount": 14,
         "type": "git",
         "url": "https://git.federated.nexus/boring-webrtc/boring_webrtc"
       },

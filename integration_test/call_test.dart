@@ -586,6 +586,11 @@ void main() {
         "Bob decrypting Erin's screen",
         () => bobDecrypted.contains(lk.TrackSource.screenshare),
       );
+      // And what other apps play along with it
+      await tester.pumpUntilTrue(
+        "Bob decrypting Erin's screen audio",
+        () => bobDecrypted.contains(lk.TrackSource.screenshareAudio),
+      );
       await tester.pumpUntilTrue(
         "Erin's screen share at 20 fps or more, at most 1080p",
         () {
