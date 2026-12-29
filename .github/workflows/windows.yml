@@ -37,6 +37,13 @@ jobs:
                   install: >-
                       mingw-w64-x86_64-gcc
 
+            - name: Use Visual Studio's clang-cl
+              shell: pwsh
+              run: |
+                  $vs = & "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe" -latest -requires Microsoft.VisualStudio.Component.VC.Llvm.Clang -property installationPath
+                  if (!$vs) { throw "Visual Studio's C++ Clang tools aren't installed" }
+                  "$vs\VC\Tools\Llvm\x64\bin" >> $env:GITHUB_PATH
+
             - name: Build with Flutter
               shell: bash
               run: scripts/build.sh windows

@@ -37,18 +37,18 @@ jobs:
               run: nix develop --command bash scripts/build.sh macos
 
             - name: Create DMG
-              id: create-dmg
-              uses: L-Super/create-dmg-actions@28511e988b13ca34096d439159a66d468b8e724f
-              with:
-                  dmg_name: nexus
-                  src_dir: build/macos/Build/Products/Release/Nexus.app
+              run: |
+                  mkdir dmg
+                  cp -R build/macos/Build/Products/Release/Nexus.app dmg/
+                  ln -s /Applications dmg/Applications
+                  hdiutil create -volname Nexus -srcfolder dmg -format UDZO nexus.dmg
 
             - name: Upload DMG
               uses: https://code.forgejo.org/forgejo/upload-artifact@v4
               with:
                   name: nexus.dmg
-                  path: ${{ steps.create-dmg.outputs.dmg_path }}
+                  path: nexus.dmg
 
             - name: Publish nightly DMG
               if: github.ref == 'refs/heads/main'
-              run: bash scripts/publish_nightly.sh "${{ steps.create-dmg.outputs.dmg_path }}" nexus.dmg
+              run: bash scripts/publish_nightly.sh nexus.dmg nexus.dmg
