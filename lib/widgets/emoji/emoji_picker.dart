@@ -33,6 +33,7 @@ class const EmojiPicker({
     return ref
         .watch(AllEmojiController.provider(roomId))
         .betterWhen(
+          skipLoadingOnReload: true,
           data: (categories) {
             final allEmoji = categories.expand((category) => category.emojis);
             final customCategories =

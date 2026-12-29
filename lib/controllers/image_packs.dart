@@ -3,6 +3,7 @@ import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:nexus/controllers/image_pack_sources.dart";
 import "package:nexus/controllers/rooms.dart";
 import "package:nexus/helpers/extensions/room_image_packs.dart";
+import "package:nexus/models/content/content.dart";
 import "package:nexus/models/image_pack.dart";
 
 class ImagePacksController(final String roomId)
@@ -13,14 +14,23 @@ class ImagePacksController(final String roomId)
       ImagePackSourcesController.provider(roomId).future,
     );
 
-    final rooms = ref.watch(
+    // Only what imagePacks reads, so other room updates don't rebuild packs
+    ref.watch(
       RoomsController.provider.select(
-        (rooms) => sources.map((source) => rooms[source.roomId]).toIList(),
+        (rooms) => sources.map((source) {
+          final room = rooms[source.roomId];
+          return (
+            room?.state[EventType.legacyImagePack.type],
+            room?.state[EventType.imagePack.type],
+            room?.metadata?.name,
+          );
+        }).toIList(),
       ),
     );
-    final packs = sources.indexed.expand((entry) {
-      final (index, source) = entry;
-      final packs = rooms[index]?.imagePacks(source.roomId) ?? const .empty();
+    final rooms = ref.read(RoomsController.provider);
+    final packs = sources.expand((source) {
+      final packs =
+          rooms[source.roomId]?.imagePacks(source.roomId) ?? const .empty();
 
       return switch (source.stateKey) {
         final stateKey? => [?packs[stateKey]],
