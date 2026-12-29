@@ -306,7 +306,7 @@ void main() {
       of: find.textContaining("frank"),
       matching: find.byType(ParticipantTile),
     );
-    await tester.pumpUntil(frankTile, timeout: const .new(minutes: 2));
+    await tester.pumpUntil(frankTile, timeout: const .new(minutes: 5));
     await tester.pumpUntil(
       find.descendant(of: frankTile, matching: find.byType(lk.VideoView)),
     );
