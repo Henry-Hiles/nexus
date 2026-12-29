@@ -88,6 +88,10 @@ client = "$url"
 url = "$sfu"
 api_key = "$livekit_key"
 api_secret = "$livekit_secret"
+
+# MSC4075's push rules for call invites, which Nexus adds its own beside
+[global.experiments]
+msc4075 = true
 TOML
 
     local create_users=()
