@@ -10,7 +10,7 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
     boring_webrtc = {
-      url = "git+https://git.federated.nexus/boring-webrtc/boring_webrtc?ref=refs/tags/v0.1.2";
+      url = "git+https://git.federated.nexus/boring-webrtc/boring_webrtc?ref=refs/tags/v0.1.3";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.testbeds.follows = "testbeds";
     };
