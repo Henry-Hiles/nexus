@@ -66,7 +66,7 @@ flutter.buildFlutterApplication {
     fab_m3e = "sha256-5V9m6yY0jimx2gh7lQHYg4HDKQ4Wrl0ATmBhw5DkQMI=";
     m3e_design = "sha256-5V9m6yY0jimx2gh7lQHYg4HDKQ4Wrl0ATmBhw5DkQMI=";
     navigation_rail_m3e = "sha256-5V9m6yY0jimx2gh7lQHYg4HDKQ4Wrl0ATmBhw5DkQMI=";
-    unifiedpush_android = "sha256-egh6GGhV8awEKRhtWvvT5zrtcbyZ11kr6Xb4s9MuO/w=";
+    unifiedpush_android = "sha256-IBklJEZRYStQzb2NnBYLa1PjZ+PuLKElnKI9bGROwEI=";
     xdg_desktop_portal = "sha256-8GgiXHGv+wy6hJgj/rZxbymMitNVmdDLAnedZm9STSc=";
   };
 
