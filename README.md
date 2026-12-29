@@ -107,7 +107,7 @@ $env:CPATH = "C:\msys64\ucrt64\include"
 
 #### MacOS
 
-Similar prerequisites apply (Flutter, Git, Go, rustup, Xcode, LLVM/libclang, CMake), but exact setup has not been fully documented yet.
+Install Flutter and Xcode, then get Go, CMake and Rust from `nix develop` (or direnv), or install them yourself, with rustup for Rust.
 
 ### Clone repo
 

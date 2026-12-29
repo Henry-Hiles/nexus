@@ -125,22 +125,11 @@
               livekit
               curl
               openssl
-              go
               # Serving the call peer to the tests
               socat
             ])
-            ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux (
-              buildEnv.packages ++ [ pkgs.dbus ]
-            )
-            ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin (
-              with pkgs;
-              [
-                # webcrypto's build hook
-                cmake
-                # boring_webrtc's build hook, through native_toolchain_rust
-                rustup
-              ]
-            );
+            ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux (buildEnv.packages ++ [ pkgs.dbus ])
+            ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin buildEnv.darwin.packages;
             runtimeEnv = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux testEnv;
             text = builtins.readFile ./e2e.sh;
           };

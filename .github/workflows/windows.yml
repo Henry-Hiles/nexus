@@ -43,11 +43,8 @@ jobs:
               run: New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name LongPathsEnabled -Value 1 -PropertyType DWORD -Force
 
             - name: Build with Flutter
-              run: |
-                  flutter pub get
-                  dart scripts/generate.dart
-                  flutter pub run build_runner build
-                  flutter build windows --dart-define=GIT_COMMIT=${{ github.sha }}
+              shell: bash
+              run: scripts/build.sh windows
 
             # better_player plays videos with libmpv, but doesn't bundle it
             - name: Download libmpv

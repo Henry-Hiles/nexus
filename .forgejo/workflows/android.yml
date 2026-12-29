@@ -50,11 +50,7 @@ jobs:
                   nix develop --command bash -c '
                       set -e
                       export ANDROID_HOME=/opt/android-sdk ANDROID_SDK_ROOT=/opt/android-sdk ANDROID_NDK_HOME=/opt/android-sdk/ndk/${ANDROID_NDK_HOME##*/}
-                      flutter pub get --enforce-lockfile
-                      bash scripts/build_avif_native.sh
-                      dart scripts/generate.dart
-                      flutter pub run build_runner build
-                      flutter build apk --target-platform android-arm64 --split-per-abi --dart-define=GIT_COMMIT=$GITHUB_SHA'
+                      bash scripts/build.sh apk --target-platform android-arm64 --split-per-abi'
               env:
                   KEYSTORE_PATH: ../../keystore.jks
                   KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}

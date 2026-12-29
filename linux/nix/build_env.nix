@@ -26,9 +26,7 @@
     ]
     ++ lib.optionals pkgs.stdenv.isLinux [
       wayland
-      (callPackage ./pkg/hook_pkg_config.nix {
-        extraPackages = boring_webrtc.lib.pkgConfigPackages pkgs;
-      })
+      (callPackage ./pkg/hook_pkg_config.nix { inherit boring_webrtc; })
     ];
 
   env = lib.optionalAttrs pkgs.stdenv.isLinux {
@@ -75,6 +73,14 @@
       ]
     );
   };
+
+  # What builds on Apple's platforms take besides Flutter, as nixpkgs' doesn't build for them
+  darwin.packages = with pkgs; [
+    go
+    # webcrypto's build hook
+    cmake
+    boring_webrtc.packages.${pkgs.stdenv.hostPlatform.system}.rust
+  ];
 
   # The Android SDK and NDK, for the dev shell and the tests on Android
   android =

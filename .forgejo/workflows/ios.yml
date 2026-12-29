@@ -16,41 +16,23 @@ jobs:
               with:
                   submodules: recursive
 
-            - name: Install yq
-              run: |
-                  mkdir -p "$HOME/.local/bin"
-                  curl -fsSL -o "$HOME/.local/bin/yq" https://github.com/mikefarah/yq/releases/latest/download/yq_darwin_arm64
-                  chmod +x "$HOME/.local/bin/yq"
-                  echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+            - name: Lix GHA Installer Action
+              uses: samueldr/lix-gha-installer-action@v2026-02-22
+              with:
+                  extra_nix_config: experimental-features = nix-command flakes flake-self-attrs
 
-            # For webcrypto's build hook
-            - name: Install CMake
-              run: |
-                  curl -fsSL https://github.com/Kitware/CMake/releases/download/v4.5.2/cmake-4.5.2-macos-universal.tar.gz | tar -xz -C "$HOME"
-                  echo "$HOME/cmake-4.5.2-macos-universal/CMake.app/Contents/bin" >> "$GITHUB_PATH"
+            # As nixpkgs' Flutter doesn't build for Apple's platforms, the same version from outside
+            - name: Get Flutter's version
+              id: flutter
+              run: echo "version=$(nix eval --raw --inputs-from . nixpkgs#flutter.version)" >> "$GITHUB_OUTPUT"
 
             - name: Set up Flutter
               uses: subosito/flutter-action@v2
               with:
-                  flutter-version-file: pubspec.yaml
-
-            - name: Set up Go
-              uses: actions/setup-go@v6
-              with:
-                  go-version-file: gomuks/go.mod
-                  cache-dependency-path: gomuks/go.sum
-
-            - name: Set up rustup
-              run: |
-                  curl --proto "=https" --tlsv1.2 -sSf https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain none
-                  echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
+                  flutter-version: ${{ steps.flutter.outputs.version }}
 
             - name: Build app
-              run: |
-                  flutter pub get
-                  dart scripts/generate.dart
-                  flutter pub run build_runner build
-                  flutter build ios --no-codesign --dart-define=GIT_COMMIT=${{ github.sha }}
+              run: nix develop --command bash scripts/build.sh ios --no-codesign
 
             # Unsigned IPA: SideStore/AltStore re-sign this on-device with the
             # user's own Apple ID at install time, so no certificate is needed here.

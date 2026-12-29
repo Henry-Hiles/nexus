@@ -30,7 +30,7 @@ flutter.buildFlutterApplication {
   inherit src;
 
   preBuild = ''
-    export PATH=${callPackage ./hook_pkg_config.nix { }}/bin:$PATH
+    export PATH=${callPackage ./hook_pkg_config.nix { inherit boring_webrtc; }}/bin:$PATH
     cp ${callPackage ./gomuks.nix { inherit src; }}/lib/* .
     packageRunCustom nexus generate source/scripts test
     packageRun build_runner build
@@ -58,6 +58,7 @@ flutter.buildFlutterApplication {
 
   customSourceBuilders = {
     avif_native = callPackage ./avif_native.nix { };
+    boring_webrtc = boring_webrtc.lib.sourceBuilder pkgs;
   };
 
   gitHashes = {

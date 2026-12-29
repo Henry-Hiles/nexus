@@ -34,29 +34,25 @@ jobs:
               with:
                   submodules: recursive
 
-            # For flutter-action to read the version from pubspec.yaml
-            - name: Install yq
-              if: matrix.mac
-              run: |
-                  mkdir -p "$HOME/.local/bin"
-                  curl -fsSL -o "$HOME/.local/bin/yq" https://github.com/mikefarah/yq/releases/latest/download/yq_darwin_arm64
-                  chmod +x "$HOME/.local/bin/yq"
-                  echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-
-            # As nixpkgs' doesn't build for Apple's platforms
-            - name: Set up Flutter
-              if: matrix.mac
-              uses: subosito/flutter-action@v2
-              with:
-                  flutter-version-file: pubspec.yaml
-
             - name: Lix GHA Installer Action
               uses: samueldr/lix-gha-installer-action@v2026-02-22
               with:
                   extra_nix_config: experimental-features = nix-command flakes flake-self-attrs
 
+            # As nixpkgs' Flutter doesn't build for Apple's platforms, the same version from outside
+            - name: Get Flutter's version
+              id: flutter
+              if: matrix.mac
+              run: echo "version=$(nix eval --raw --inputs-from . nixpkgs#flutter.version)" >> "$GITHUB_OUTPUT"
+
+            - name: Set up Flutter
+              if: matrix.mac
+              uses: subosito/flutter-action@v2
+              with:
+                  flutter-version: ${{ steps.flutter.outputs.version }}
+
             - name: Generate code
-              run: ${{ matrix.mac && 'bash' || 'nix develop --command bash' }} -c "flutter pub get && dart scripts/generate.dart && flutter pub run build_runner build"
+              run: nix develop --command bash scripts/build.sh
 
             - name: Turn off the app sandbox
               if: matrix.app == 'e2e'
