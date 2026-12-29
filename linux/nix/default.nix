@@ -119,7 +119,8 @@
           e2e = pkgs.writeShellApplication {
             name = "nexus-e2e";
             runtimeInputs = [
-              inputs.continuwuity.packages.${system}.default
+              # TODO: Swap for Continuwuity from nixpkgs next release
+              (inputs.continuwuity.packages.${system}.default.overrideAttrs { doCheck = false; })
             ]
             ++ (with pkgs; [
               livekit

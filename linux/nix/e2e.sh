@@ -28,9 +28,12 @@ work="$(mktemp -d)"
 pids=()
 # shellcheck disable=SC2329 # Run by the trap
 cleanup() {
-    for pid in "${pids[@]}"; do
-        kill "$pid" 2>/dev/null && wait "$pid" 2>/dev/null
+    kill "${pids[@]}" 2>/dev/null
+    for _ in {1..50}; do
+        kill -0 "${pids[@]}" 2>/dev/null || break
+        sleep 0.2
     done
+    kill -9 "${pids[@]}" 2>/dev/null
     rm -rf "$work"
 }
 trap cleanup EXIT
