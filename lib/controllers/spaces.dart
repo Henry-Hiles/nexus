@@ -1,8 +1,11 @@
+import "dart:math";
+
 import "package:collection/collection.dart";
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:material_ui/material_ui.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:nexus/controllers/account_data.dart";
+import "package:nexus/controllers/client.dart";
 import "package:nexus/controllers/rooms.dart";
 import "package:nexus/controllers/settings.dart";
 import "package:nexus/controllers/top_level_spaces.dart";
@@ -23,13 +26,8 @@ class SpacesController extends AsyncNotifier<IList<Space>> {
     final spaceEdges = ref.watch(SpaceEdgesController.provider);
     final accountData = ref.watch(AccountDataController.provider);
 
-    bool hasValidOrder(SpaceEdge edge) =>
-        edge.order.isNotEmpty &&
-        edge.order.length <= 50 &&
-        edge.order.codeUnits.every((unit) => unit >= 0x20 && unit <= 0x7E);
-
     int compareEdges(SpaceEdge a, SpaceEdge b) =>
-        switch ((hasValidOrder(a), hasValidOrder(b))) {
+        switch ((isValidOrder(a.order), isValidOrder(b.order))) {
           (true, false) => -1,
           (false, true) => 1,
           (true, true) when a.order != b.order => a.order.compareTo(b.order),
@@ -222,6 +220,87 @@ class SpacesController extends AsyncNotifier<IList<Space>> {
           childrenIndex: subSpaces
               .where((entry) => compare(entry.key, childrenKey) < 0)
               .length,
+        );
+      }),
+    );
+  }
+
+  static const spaceOrderKey = "org.matrix.msc3230.space_order";
+
+  static const lowestOrderUnit = 0x20, highestOrderUnit = 0x7E;
+  static bool isValidOrder(String order) =>
+      order.isNotEmpty &&
+      order.length <= 50 &&
+      order.codeUnits.every(
+        (unit) => unit >= lowestOrderUnit && unit <= highestOrderUnit,
+      );
+
+  Future<void> move(String spaceId, int index) async {
+    final spaces = state.requireValue
+        .map((space) => space.room)
+        .nonNulls
+        .toList();
+    final from = spaces.indexWhere((room) => room.metadata?.id == spaceId);
+    if (from == -1 || index == from || index == from + 1) return;
+    final to = index > from ? index - 1 : index;
+    spaces.insert(to, spaces.removeAt(from));
+
+    const lowest = lowestOrderUnit, highest = highestOrderUnit;
+    String? orderOf(int index) =>
+        switch (spaces[index].accountData[spaceOrderKey]?["order"]) {
+          final String order when isValidOrder(order) => order,
+          _ => null,
+        };
+
+    String? orderBetween(String? after, String? before) {
+      final result = StringBuffer();
+      for (var i = 0; i < 50; i++) {
+        if (before != null && i >= before.length) return null;
+        final low = after != null && i < after.length
+            ? after.codeUnitAt(i)
+            : lowest - 1;
+        final high = before?.codeUnitAt(i) ?? highest + 1;
+        if (high - low > 1) {
+          result.writeCharCode((low + high) ~/ 2);
+          return result.toString();
+        }
+
+        final char = max(low, lowest);
+        result.writeCharCode(char);
+        if (char < high) before = null;
+        if (char > low) after = null;
+      }
+      return null;
+    }
+
+    final client = ref.read(ClientController.provider.notifier);
+    Future<void> setOrder(int index, String order) => client.setAccountData(
+      .new(
+        type: spaceOrderKey,
+        roomId: spaces[index].metadata?.id,
+        content: {"order": order},
+      ),
+    );
+
+    final previous = to == 0 ? null : orderOf(to - 1);
+    final next = to == spaces.length - 1 ? null : orderOf(to + 1);
+    if ((to == 0 || previous != null) &&
+        (to == spaces.length - 1 || next != null)) {
+      if (orderBetween(previous, next) case final order?) {
+        return setOrder(to, order);
+      }
+    }
+
+    const range = highest - lowest + 1;
+    await Future.wait(
+      List.generate(spaces.length, (index) {
+        final value = (index + 1) * range * range ~/ (spaces.length + 1);
+        return setOrder(
+          index,
+          String.fromCharCodes([
+            lowest + value ~/ range,
+            lowest + value % range,
+          ]),
         );
       }),
     );

@@ -8,6 +8,9 @@ import "package:flutter/material.dart" as old_mat;
 class const M3ERailTheme({
   required final WidgetBuilder builder,
   final List<old_mat.ThemeExtension> extensions = const [],
+
+  /// The rail's own tooltips, which material_ui's TooltipVisibility can't hide.
+  final bool tooltips = true,
   super.key,
 }) extends StatelessWidget {
   @override
@@ -28,7 +31,10 @@ class const M3ERailTheme({
               ),
             ],
           ),
-          child: Builder(builder: builder),
+          child: old_mat.TooltipVisibility(
+            visible: tooltips,
+            child: Builder(builder: builder),
+          ),
         );
       },
     ),
