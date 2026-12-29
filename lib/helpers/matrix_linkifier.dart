@@ -1,10 +1,10 @@
 import "package:linkify/linkify.dart";
 
-/// Splits [text] into plain text and URL, `matrix:` and email links.
+/// Splits [text] into plain text and URL and `matrix:` links.
 List<LinkifyElement> linkifyText(String text) => linkify(
   text,
   options: const .new(humanize: false),
-  linkifiers: const [UrlLinkifier(), MatrixLinkifier(), EmailLinkifier()],
+  linkifiers: const [UrlLinkifier(), MatrixLinkifier()],
 );
 
 /// Linkifies `matrix:` URIs, which [UrlLinkifier] only handles for http(s).

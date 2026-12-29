@@ -7,7 +7,6 @@ import "package:nexus/controllers/client_state.dart";
 import "package:nexus/controllers/event.dart";
 import "package:nexus/controllers/settings.dart";
 import "package:nexus/helpers/extensions/get_filename.dart";
-import "package:nexus/helpers/extensions/linkify_html.dart";
 import "package:nexus/models/content/encrypted.dart";
 import "package:nexus/models/content/message.dart";
 import "package:nexus/models/location.dart";
@@ -126,7 +125,7 @@ class const MessageRenderer(
                 ? Html(
                     roomId: event.roomId,
                     textStyle: textStyle,
-                    formattedBody.linkifiedHtml,
+                    formattedBody,
                   )
                 : LinkifiedText(
                     body,
@@ -153,8 +152,10 @@ class const MessageRenderer(
               if (event.lastEditRowId != 0)
                 Text("(edited)", style: theme.textTheme.labelSmall),
 
-              if (linkify(content.caption ?? "")
-                      .firstWhereOrNull((element) => element is UrlElement)
+              if (linkify(
+                    content.caption ?? "",
+                    linkifiers: const [UrlLinkifier()],
+                  ).firstWhereOrNull((element) => element is UrlElement)
                   case final UrlElement link?)
                 if (Uri.tryParse(link.url) case final Uri url?) UrlPreview(url),
             ],

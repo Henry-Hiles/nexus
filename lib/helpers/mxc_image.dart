@@ -2,10 +2,10 @@ import "dart:async";
 import "dart:convert";
 import "dart:io";
 import "dart:isolate";
-import "dart:typed_data";
 import "dart:ui" as ui;
 
 import "package:avif_native/avif_native.dart";
+import "package:flutter/foundation.dart";
 import "package:flutter/widgets.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:flutter_svg/flutter_svg.dart";
@@ -15,7 +15,10 @@ import "package:nexus/models/requests/download_media.dart";
 class MxcImage(final WidgetRef ref, final DownloadMediaRequest request)
     extends ImageProvider<MxcImage> {
   @override
-  Future<MxcImage> obtainKey(ImageConfiguration configuration) => .value(this);
+  // Synchronous, so cached images show in the first frame rather than a frame
+  // later, which made emote spam relayout and flicker as it scrolled in
+  Future<MxcImage> obtainKey(ImageConfiguration configuration) =>
+      SynchronousFuture(this);
 
   @override
   ImageStreamCompleter loadImage(MxcImage key, ImageDecoderCallback decode) =>

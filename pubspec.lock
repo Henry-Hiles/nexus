@@ -771,14 +771,6 @@ packages:
     description: flutter
     source: sdk
     version: "0.0.0"
-  flutter_widget_from_html_core:
-    dependency: "direct main"
-    description:
-      name: flutter_widget_from_html_core
-      sha256: "3da29c953a59d123b813e964d851c447f4a4e2f11b8eb08a63f24e6cc6be1290"
-      url: "https://pub.dev"
-    source: hosted
-    version: "0.18.0"
   freezed:
     dependency: "direct dev"
     description:
