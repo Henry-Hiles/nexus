@@ -97,8 +97,6 @@ On Windows, make sure these are available in your shell `PATH`:
 
 Some MinGW distributions, like WinLibs or MSYS2's `cmake` package, put their own `cmake.exe` and `ninja.exe` in that bin folder. Keep those off your `PATH`, or they get used instead of Visual Studio's and the build fails with "Ninja does not support platform specification". If that happened once, also delete `.dart_tool\hooks_runner`.
 
-WebRTC's headers are deeper than Windows' usual 260 character path limit, so [enable long paths](https://learn.microsoft.com/windows/win32/fileio/maximum-file-path-limitation#enable-long-paths-in-windows-10-version-1607-and-later).
-
 For `dart scripts/generate.dart`, you may also need:
 
 ```powershell

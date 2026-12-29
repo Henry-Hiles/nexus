@@ -6,6 +6,8 @@ on:
         tags: ["*"]
     workflow_dispatch:
 
+enable-openid-connect: true
+
 jobs:
     build-app:
         runs-on: ["medium-mem", "macos-26-aarch64"]
@@ -43,7 +45,11 @@ jobs:
                   zip -r Nexus.ipa Payload
 
             - name: Upload IPA artifact
-              uses: actions/upload-artifact@v6
+              uses: https://code.forgejo.org/forgejo/upload-artifact@v4
               with:
                   name: Nexus.ipa
                   path: Nexus.ipa
+
+            - name: Publish nightly IPA
+              if: github.ref == 'refs/heads/main'
+              run: bash scripts/publish_nightly.sh Nexus.ipa nexus.ipa

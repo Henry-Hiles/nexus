@@ -118,7 +118,7 @@ dependencies:
     audioplayers: 6.8.1
     better_share_handler: 1.1.1
     async: 2.13.1
-    boring_webrtc: 0.1.0
+    boring_webrtc: 0.1.2
     desktop_drop: 0.8.4
     m3e_menu: 0.0.1
 dev_dependencies:

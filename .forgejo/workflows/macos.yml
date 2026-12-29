@@ -6,6 +6,8 @@ on:
         tags: ["*"]
     workflow_dispatch:
 
+enable-openid-connect: true
+
 jobs:
     build-app:
         runs-on: ["medium-mem", "macos-26-aarch64"]
@@ -42,7 +44,11 @@ jobs:
                   src_dir: build/macos/Build/Products/Release/Nexus.app
 
             - name: Upload DMG
-              uses: actions/upload-artifact@v6
+              uses: https://code.forgejo.org/forgejo/upload-artifact@v4
               with:
                   name: nexus.dmg
                   path: ${{ steps.create-dmg.outputs.dmg_path }}
+
+            - name: Publish nightly DMG
+              if: github.ref == 'refs/heads/main'
+              run: bash scripts/publish_nightly.sh "${{ steps.create-dmg.outputs.dmg_path }}" nexus.dmg
