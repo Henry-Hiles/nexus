@@ -3,6 +3,7 @@ import "dart:math";
 import "package:collection/collection.dart";
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:material_ui/material_ui.dart";
+import "package:nexus/helpers/extensions/escape_link_text.dart";
 
 typedef TextTag = ({int start, int end, String markdown});
 
@@ -11,14 +12,14 @@ typedef TagSearch = ({String trigger, String query, int start});
 class TaggedTextController({super.text}) extends TextEditingController {
   /// Mentions and custom emoji, labelled by the first or second group.
   static final pattern = RegExp(
-    r"\[([@#][^\]]*)\]\(matrix:(?:u|roomid|r)/[^)\s]+\)"
+    r"\[([@#](?:[^\]\\]|\\.)*)\]\(matrix:(?:u|roomid|r)/[^)\s]+\)"
     r'|!\[(:[^\]\s]+:)\]\(mxc://[^)\s]+(?: "(?:[^"\\]|\\.)*")?\)',
   );
 
   static final searchPattern = RegExp(r"(?:^|\s)([@#:])([\w.:+-]*)$");
 
   factory TaggedTextController.fromMarkdown(String markdown) {
-    String labelOf(Match match) => match[1] ?? match[2]!;
+    String labelOf(Match match) => match[1]?.unescapedLinkText ?? match[2]!;
     final (:tags, removed: _) = pattern.allMatches(markdown).fold(
       (tags: const IList<TextTag>.empty(), removed: 0),
       (previous, match) {
@@ -81,7 +82,7 @@ class TaggedTextController({super.text}) extends TextEditingController {
     final start = from ?? (selection.isValid ? selection.start : end);
     final match = pattern.matchAsPrefix(markdown);
     final isTag = match != null && match.end == markdown.length;
-    final label = isTag ? match[1] ?? match[2]! : markdown;
+    final label = isTag ? match[1]?.unescapedLinkText ?? match[2]! : markdown;
 
     value = .new(
       text: text.replaceRange(start, end, "$label "),

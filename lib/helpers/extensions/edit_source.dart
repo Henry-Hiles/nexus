@@ -2,6 +2,7 @@ import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:html/dom.dart";
 import "package:html/parser.dart";
 import "package:nexus/controllers/via.dart";
+import "package:nexus/helpers/extensions/escape_link_text.dart";
 import "package:nexus/helpers/extensions/get_filename.dart";
 import "package:nexus/helpers/extensions/get_link_info.dart";
 import "package:nexus/models/content/message.dart";
@@ -81,11 +82,11 @@ extension EditSource on Event {
         ?.linkInfo) {
       (:final identifier, eventId: null, :final via) => switch (identifier[0]) {
         "@" =>
-          "[@${node.text.replaceFirst("@", "")}](matrix:u/${identifier.substring(1)})",
+          "[@${node.text.replaceFirst("@", "").escapedLinkText}](matrix:u/${identifier.substring(1)})",
         "#" =>
-          "[#${node.text.replaceFirst("#", "")}](matrix:r/${identifier.substring(1)})",
+          "[#${node.text.replaceFirst("#", "").escapedLinkText}](matrix:r/${identifier.substring(1)})",
         "!" =>
-          "[#${node.text.replaceFirst("#", "")}](matrix:roomid/${identifier.substring(1)}${via.toSet().lock.viaQuery})",
+          "[#${node.text.replaceFirst("#", "").escapedLinkText}](matrix:roomid/${identifier.substring(1)}${via.toSet().lock.viaQuery})",
         _ => _children(node),
       },
       _ when node.text == attributes["href"] => node.text,

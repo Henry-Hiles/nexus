@@ -5,6 +5,7 @@ import "package:nexus/models/suggestion.dart";
 import "package:nexus/widgets/composer/suggestion_list.dart";
 import "package:nexus/controllers/rooms.dart";
 import "package:nexus/controllers/via.dart";
+import "package:nexus/helpers/extensions/escape_link_text.dart";
 import "package:nexus/helpers/extensions/weighted_search.dart";
 import "package:nexus/widgets/avatars/avatar_or_hash.dart";
 
@@ -47,8 +48,8 @@ class const RoomOverlay(
                 final alias = room.metadata?.canonicalAlias;
                 onPick(
                   alias == null || alias.isEmpty
-                      ? "[#$name](matrix:roomid/${room.metadata?.id.substring(1)}${ref.read(ViaController.provider(room)).viaQuery})"
-                      : "[#$name](matrix:r/${alias.substring(1)})",
+                      ? "[#${name.escapedLinkText}](matrix:roomid/${room.metadata?.id.substring(1)}${ref.read(ViaController.provider(room)).viaQuery})"
+                      : "[#${name.escapedLinkText}](matrix:r/${alias.substring(1)})",
                 );
               },
             );

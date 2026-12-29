@@ -6,6 +6,7 @@ import "package:nexus/widgets/composer/suggestion_list.dart";
 import "package:nexus/controllers/members_by_status.dart";
 import "package:nexus/helpers/extensions/better_when.dart";
 import "package:nexus/helpers/extensions/get_localpart.dart";
+import "package:nexus/helpers/extensions/escape_link_text.dart";
 import "package:nexus/helpers/extensions/weighted_search.dart";
 import "package:nexus/models/content/membership.dart";
 import "package:nexus/widgets/avatars/avatar_or_hash.dart";
@@ -47,7 +48,7 @@ class const UserOverlay(
                       title: displayName ?? member.stateKey!.localpart!,
                       subtitle: member.stateKey,
                       onSelect: () => onPick(
-                        "[@${displayName ?? member.stateKey!.localpart}](matrix:u/${member.stateKey!.substring(1)})",
+                        "[@${(displayName ?? member.stateKey!.localpart!).escapedLinkText}](matrix:u/${member.stateKey!.substring(1)})",
                       ),
                     ),
                   _ => null,
