@@ -28,7 +28,9 @@ class const HiddenMedia(
           alignment: .center,
           children: [
             if (blurHash case final blurHash?)
-              Positioned.fill(child: BlurHash(hash: blurHash)),
+              Positioned.fill(
+                child: Image(image: BlurHashImage(blurHash), fit: .fill),
+              ),
             Center(
               heightFactor: 1,
               child: Padding(

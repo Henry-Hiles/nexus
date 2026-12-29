@@ -42,11 +42,17 @@ final class const MessageImage(
                               ? SizedBox(
                                   width: 200,
                                   height: 200,
-                                  child: BlurHash(hash: blurHash),
+                                  child: Image(
+                                    image: BlurHashImage(blurHash),
+                                    fit: .fill,
+                                  ),
                                 )
                               : SizedBox(
                                   width: info!.width!.toDouble(),
-                                  child: BlurHash(hash: blurHash),
+                                  child: Image(
+                                    image: BlurHashImage(blurHash),
+                                    fit: .fill,
+                                  ),
                                 ),
                         _ => Loading(),
                       },
