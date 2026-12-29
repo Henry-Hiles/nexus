@@ -3,9 +3,15 @@ import "package:material_ui/material_ui.dart";
 import "package:nexus/controllers/clock.dart";
 import "package:nexus/controllers/sync_status.dart";
 import "package:nexus/widgets/common/error_dialog.dart";
+import "package:nexus/widgets/common/pane.dart";
 import "package:timeago/timeago.dart";
 
-class const SyncStatusBanner({super.key}) extends ConsumerWidget {
+class const SyncStatusBanner({
+  /// Whether it's a pane of its own, with the space below it, rather than a
+  /// banner over the timeline.
+  final bool isPane = false,
+  super.key,
+}) extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final status = ref.watch(SyncStatusController.provider);
@@ -42,45 +48,56 @@ class const SyncStatusBanner({super.key}) extends ConsumerWidget {
               "Last synced ${format(lastSync, clock: ref.watch(ClockController.provider))}.",
           ];
 
-    return AnimatedSize(
-      duration: Durations.short4,
-      alignment: .topCenter,
-      child: banner == null
-          ? const SizedBox(width: double.infinity)
-          : Material(
-              color: banner.background,
-              child: InkWell(
-                onTap: details.isEmpty
-                    ? null
-                    : () => showDialog(
-                        context: context,
-                        builder: (context) =>
-                            ErrorDialog(details.join("\n\n"), null),
-                      ),
-                child: Padding(
-                  padding: const .symmetric(horizontal: 16, vertical: 8),
-                  child: Row(
-                    spacing: 12,
-                    children: [
-                      Icon(banner.icon, size: 20, color: banner.foreground),
-                      Expanded(
-                        child: Text(
-                          banner.title,
-                          maxLines: 1,
-                          overflow: .ellipsis,
-                          style: .new(
-                            color: banner.foreground,
-                            fontWeight: .bold,
-                          ),
+    final Widget? content = banner == null
+        ? null
+        : Material(
+            color: banner.background,
+            child: InkWell(
+              onTap: details.isEmpty
+                  ? null
+                  : () => showDialog(
+                      context: context,
+                      builder: (context) =>
+                          ErrorDialog(details.join("\n\n"), null),
+                    ),
+              child: Padding(
+                padding: isPane
+                    ? const .symmetric(horizontal: 20, vertical: 12)
+                    : const .symmetric(horizontal: 16, vertical: 8),
+                child: Row(
+                  spacing: 12,
+                  children: [
+                    Icon(banner.icon, size: 20, color: banner.foreground),
+                    Expanded(
+                      child: Text(
+                        banner.title,
+                        maxLines: 1,
+                        overflow: .ellipsis,
+                        style: .new(
+                          color: banner.foreground,
+                          fontWeight: .bold,
                         ),
                       ),
-                      if (details.isNotEmpty)
-                        Icon(Icons.info_outline, color: banner.foreground),
-                    ],
-                  ),
+                    ),
+                    if (details.isNotEmpty)
+                      Icon(Icons.info_outline, color: banner.foreground),
+                  ],
                 ),
               ),
             ),
+          );
+
+    return AnimatedSize(
+      duration: Durations.short4,
+      alignment: .topCenter,
+      child: content == null
+          ? const SizedBox(width: double.infinity)
+          : isPane
+          ? Padding(
+              padding: const .only(bottom: Pane.spacing),
+              child: Pane(child: content),
+            )
+          : content,
     );
   }
 }

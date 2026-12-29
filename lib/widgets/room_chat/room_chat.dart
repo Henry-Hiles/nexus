@@ -92,21 +92,29 @@ final class const RoomChat({
         isDesktop: isDesktop,
         onOpenDrawer: Scaffold.of(context).openDrawer,
       );
-      const body = Column(
-        children: [
-          SyncStatusBanner(),
-          Expanded(child: nothing),
-        ],
-      );
       return isDesktop
           ? Column(
-              spacing: Pane.spacing,
               children: [
-                Pane(height: appBar.preferredSize.height, child: appBar),
-                const Expanded(child: Pane(child: body)),
+                Padding(
+                  padding: const .only(bottom: Pane.spacing),
+                  child: Pane(
+                    height: appBar.preferredSize.height,
+                    child: appBar,
+                  ),
+                ),
+                const SyncStatusBanner(isPane: true),
+                const Expanded(child: Pane(child: nothing)),
               ],
             )
-          : Scaffold(appBar: appBar, body: body);
+          : Scaffold(
+              appBar: appBar,
+              body: const Column(
+                children: [
+                  SyncStatusBanner(),
+                  Expanded(child: nothing),
+                ],
+              ),
+            );
     }
 
     final roomId = this.roomId!;
@@ -255,17 +263,22 @@ final class const RoomChat({
     final chatScaffold = Scaffold(
       // In its own pane on desktop
       appBar: isDesktop ? null : appBar,
-      body: Column(
-        children: [
-          const SyncStatusBanner(),
-          Expanded(
-            // In its own pane on desktop
-            child: inCall && !isDesktop
-                ? VerticalSplit(top: CallPanel(roomId), bottom: chatColumn)
-                : chatColumn,
-          ),
-        ],
-      ),
+      // Both in their own panes on desktop
+      body: isDesktop
+          ? chatColumn
+          : Column(
+              children: [
+                const SyncStatusBanner(),
+                Expanded(
+                  child: inCall
+                      ? VerticalSplit(
+                          top: CallPanel(roomId),
+                          bottom: chatColumn,
+                        )
+                      : chatColumn,
+                ),
+              ],
+            ),
     );
 
     final showMembers = memberListOpened && showMembersByDefault;
@@ -295,18 +308,21 @@ final class const RoomChat({
                   spacing: Pane.spacing,
                   children: [
                     Expanded(
-                      child: inCall
-                          ? VerticalSplit(
-                              gap: Pane.spacing,
-                              top: Pane(child: CallPanel(roomId)),
-                              bottom: chatPane,
-                            )
-                          : Column(
-                              children: [
-                                CallPreview(roomId, isPane: true),
-                                Expanded(child: chatPane),
-                              ],
-                            ),
+                      child: Column(
+                        children: [
+                          const SyncStatusBanner(isPane: true),
+                          if (!inCall) CallPreview(roomId, isPane: true),
+                          Expanded(
+                            child: inCall
+                                ? VerticalSplit(
+                                    gap: Pane.spacing,
+                                    top: Pane(child: CallPanel(roomId)),
+                                    bottom: chatPane,
+                                  )
+                                : chatPane,
+                          ),
+                        ],
+                      ),
                     ),
                     if (showMembers)
                       Pane(
