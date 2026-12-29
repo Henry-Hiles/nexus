@@ -91,6 +91,7 @@ class const Event({
 @JsonSerializable()
 class const LocalContent({
   final String? sanitizedHtml,
+  final String? previewText,
   final String? editSource,
   final bool? wasPlaintext,
   final bool? bigEmoji,

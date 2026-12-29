@@ -113,7 +113,8 @@ class const MessageRenderer(
           children: [
             textOnly
                 ? Text(
-                    body.isEmpty ? content.filename ?? "" : body,
+                    event.localContent?.previewText ??
+                        (body.isEmpty ? content.filename ?? "" : body),
                     style: textStyle,
                     maxLines: maxLines,
                     overflow: maxLines == null ? null : .ellipsis,
