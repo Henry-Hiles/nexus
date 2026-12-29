@@ -648,9 +648,8 @@ class const Composer(
                   children: [
                     ListTile(
                       leading: switch (attachment.$2) {
-                        null => SizedBox(
-                          width: 16,
-                          height: 16,
+                        null => SizedBox.square(
+                          dimension: 24,
                           child: CircularProgressIndicator(),
                         ),
                         ImageMessageContent() => Icon(Icons.image),
