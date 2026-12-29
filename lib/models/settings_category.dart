@@ -10,4 +10,5 @@ class const SettingsCategory({
   required final String title,
   required final IconData icon,
   required final IList<Setting> settings,
+  final Widget? floatingActionButton,
 }) with _$SettingsCategory;

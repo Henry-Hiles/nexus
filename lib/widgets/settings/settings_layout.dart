@@ -116,6 +116,15 @@ class const SettingsLayout({
             actionsPadding: .symmetric(horizontal: 12),
             actions: actions,
           ),
+          floatingActionButton: categoriesArePages
+              ? null
+              : ref
+                    .watch(sectionsProvider)
+                    .value
+                    ?.values
+                    .flattenedToList
+                    .elementAtOrNull(selected.value)
+                    ?.floatingActionButton,
           body: ref
               .watch(sectionsProvider)
               .betterWhen(

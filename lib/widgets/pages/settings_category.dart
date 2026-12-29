@@ -61,6 +61,8 @@ class const SettingsCategoryPage(
         appBar: AppBar(
           title: Text(sections.values.flattenedToList[index].title),
         ),
+        floatingActionButton:
+            sections.values.flattenedToList[index].floatingActionButton,
         body: SafeArea(
           child: PuskList(
             controller: listController,

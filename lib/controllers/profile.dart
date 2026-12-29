@@ -10,10 +10,12 @@ class ProfileController(final String userId)
     return client.getProfile(userId);
   }
 
-  Future<void> setField(String field, Object? value) async {
-    await ref
-        .read(ClientController.provider.notifier)
-        .setProfileField(field, value);
+  /// Sets each of [fields], a null value deleting it, then fetches the profile again.
+  Future<void> setFields(Map<String, Object?> fields) async {
+    final client = ref.read(ClientController.provider.notifier);
+    for (final MapEntry(:key, :value) in fields.entries) {
+      await client.setProfileField(key, value);
+    }
     if (!ref.mounted) return;
     ref.invalidateSelf();
     await future;

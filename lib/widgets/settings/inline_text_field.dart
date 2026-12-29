@@ -50,6 +50,7 @@ class const InlineTextField({
         final text = controller.text.trim();
         if (text != (latest.value ?? "")) {
           await saving.run(() => onChanged?.call(text));
+          await WidgetsBinding.instance.endOfFrame;
         }
 
         if (context.mounted && !focusNode.hasFocus) {

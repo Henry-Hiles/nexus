@@ -19,10 +19,10 @@ import "package:nexus/helpers/extensions/create_room.dart";
 import "package:nexus/helpers/extensions/success_scheme.dart";
 import "package:nexus/helpers/extensions/with_progress_snackbar.dart";
 import "package:nexus/helpers/extensions/get_localpart.dart";
+import "package:nexus/controllers/profile_draft.dart";
 import "package:nexus/widgets/common/error_dialog.dart";
 import "package:nexus/widgets/common/loading.dart";
 import "package:nexus/widgets/users/mutual_rooms_sheet.dart";
-import "package:nexus/models/content/membership.dart";
 import "package:nexus/models/membership_action.dart";
 import "package:nexus/models/profile_response.dart";
 import "package:nexus/widgets/avatars/avatar_or_hash.dart";
@@ -38,7 +38,8 @@ final class const UserBottomSheet(
   final String userId, {
   final String? roomId,
 
-  /// Edits the current user's global profile, instead of showing actions.
+  /// Edits the current user's global profile in [ProfileDraftController],
+  /// instead of showing actions.
   final bool editable = false,
   super.key,
 }) extends ConsumerWidget {
@@ -50,17 +51,20 @@ final class const UserBottomSheet(
       color: theme.colorScheme.onSurfaceVariant,
     );
     final client = ref.read(ClientController.provider.notifier);
-    final profileController = ref.read(
-      ProfileController.provider(userId).notifier,
+    final draftController = ref.read(
+      ProfileDraftController.provider(userId).notifier,
     );
-    Future<void> setProfileField(String field, Object? value) =>
-        profileController.setField(field, value).onError(showError);
+    final (:edited, :saving) = ref.watch(
+      ProfileDraftController.provider(userId),
+    );
 
     final profile = ref
         .watch(ProfileController.provider(userId))
         .value
         ?.profile;
-    final englishPronouns = (profile?.pronouns ?? const IList<Pronoun>.empty())
+    final shown = edited ?? profile;
+
+    final englishPronouns = (shown?.pronouns ?? const IList<Pronoun>.empty())
         // TODO: Check system language (l10n)
         .where((pronoun) => pronoun.language == "en");
     final divider = SizedBox(
@@ -72,12 +76,12 @@ final class const UserBottomSheet(
       ),
     );
 
-    Widget avatarOf(MembershipContent member) => ExpandableImage(
-      member.avatarUrl == null ? null : .new(mxc: member.avatarUrl!),
-      downloadFilename: member.displayName ?? userId.localpart,
+    Widget avatarOf(Uri? avatarUrl, String? displayName) => ExpandableImage(
+      avatarUrl == null ? null : .new(mxc: avatarUrl),
+      downloadFilename: displayName ?? userId.localpart,
       child: AvatarOrHash(
-        member.avatarUrl,
-        member.displayName ?? userId.localpart!,
+        avatarUrl,
+        displayName ?? userId.localpart!,
         dimension: 200,
       ),
     );
@@ -217,27 +221,27 @@ final class const UserBottomSheet(
 
               if (editable)
                 EditableAvatar(
-                  hasAvatar: member.avatarUrl != null,
-                  onChanged: (url) => setProfileField(
-                    Profile.avatarUrlKey,
-                    url?.toString() ?? "",
+                  hasAvatar: shown?.avatarUrl != null,
+                  onChanged: (url) async => draftController.edit(
+                    (profile) => profile.copyWith(avatarUrl: url),
                   ),
-                  child: avatarOf(member),
+                  child: avatarOf(shown?.avatarUrl, shown?.displayName),
                 )
               else
-                avatarOf(member),
+                avatarOf(member.avatarUrl, member.displayName),
 
               SizedBox(height: 8),
 
               if (editable)
                 InlineTextField(
-                  value: profile?.displayName,
+                  value: shown?.displayName,
                   hint: userId.localpart!,
                   style: textTheme.headlineLarge,
-                  onChanged: profile == null
+                  onChanged: shown == null || saving
                       ? null
-                      : (value) =>
-                            setProfileField(Profile.displayNameKey, value),
+                      : (value) => draftController.edit(
+                          (profile) => profile.copyWith(displayName: value),
+                        ),
                 )
               else
                 SelectableText(
@@ -275,55 +279,35 @@ final class const UserBottomSheet(
                                     hint: "Pronouns, e.g. they/them",
                                     balanced: false,
                                     style: subtitleStyle,
-                                    onChanged: (value) {
-                                      final pronouns = profileResponse
-                                          .profile
-                                          .pronouns
-                                          .where(
-                                            (pronoun) =>
-                                                // TODO: Check system language (l10n)
-                                                pronoun.language != "en",
-                                          )
-                                          .toIList()
-                                          .addAll(
-                                            value
-                                                .split(",")
-                                                .map(
-                                                  (summary) => summary.trim(),
-                                                )
-                                                .where(
-                                                  (summary) =>
-                                                      summary.isNotEmpty,
-                                                )
-                                                .map(
-                                                  (summary) => .new(
-                                                    language: "en",
-                                                    summary: summary,
-                                                  ),
-                                                ),
-                                          );
-
-                                      return setProfileField(
-                                        Profile.unstablePronounsKey,
-                                        pronouns.isEmpty
-                                            ? null
-                                            : pronouns
+                                    onChanged: saving
+                                        ? null
+                                        : (value) => draftController.edit(
+                                            (profile) => profile.withPronouns(
+                                              // TODO: Check system language (l10n)
+                                              "en",
+                                              value
+                                                  .split(",")
                                                   .map(
-                                                    (pronoun) =>
-                                                        pronoun.toJson(),
+                                                    (summary) => summary.trim(),
                                                   )
-                                                  .toList(),
-                                      );
-                                    },
+                                                  .where(
+                                                    (summary) =>
+                                                        summary.isNotEmpty,
+                                                  ),
+                                            ),
+                                          ),
                                   ),
                                   divider,
                                   TimezoneField(
-                                    value: profileResponse.profile.timezone,
+                                    value: shown?.timezone,
                                     style: subtitleStyle,
-                                    onChanged: (value) => setProfileField(
-                                      Profile.timezoneKey,
-                                      value,
-                                    ),
+                                    onChanged: saving
+                                        ? null
+                                        : (value) => draftController.edit(
+                                            (profile) => profile.copyWith(
+                                              timezone: value,
+                                            ),
+                                          ),
                                   ),
                                 ]
                               : [

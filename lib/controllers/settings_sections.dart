@@ -14,6 +14,7 @@ import "package:nexus/controllers/client_state.dart";
 import "package:nexus/controllers/enabled_image_packs.dart";
 import "package:nexus/controllers/notification.dart";
 import "package:nexus/controllers/profile.dart";
+import "package:nexus/controllers/profile_draft.dart";
 import "package:nexus/controllers/rooms.dart";
 import "package:nexus/controllers/settings.dart";
 import "package:nexus/controllers/unified_push.dart";
@@ -490,6 +491,37 @@ class SettingsSectionsController
           .new(
             title: "Profile",
             icon: Icons.person,
+            floatingActionButton: Consumer(
+              builder: (context, ref, _) {
+                final (:edited, :saving) = ref.watch(
+                  ProfileDraftController.provider(userId),
+                );
+
+                return AnimatedScale(
+                  scale: edited == null ? 0 : 1,
+                  duration: Durations.medium2,
+                  curve: Curves.easeInOut,
+                  child: FloatingActionButton(
+                    tooltip: "Save profile",
+                    onPressed: edited == null || saving
+                        ? null
+                        : () => ref
+                              .read(
+                                ProfileDraftController.provider(userId)
+                                    .notifier,
+                              )
+                              .save()
+                              .onError(showError),
+                    child: saving
+                        ? const SizedBox.square(
+                            dimension: 24,
+                            child: CircularProgressIndicator(),
+                          )
+                        : Icon(Icons.check),
+                  ),
+                );
+              },
+            ),
             settings: .new([
               .new(
                 title: "Profile",

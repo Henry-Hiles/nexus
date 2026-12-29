@@ -2,11 +2,9 @@ import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:nexus/controllers/client.dart";
 import "package:nexus/controllers/client_state.dart";
-import "package:nexus/controllers/profile.dart";
 import "package:nexus/controllers/rooms.dart";
 import "package:nexus/models/content/content.dart";
 import "package:nexus/models/content/membership.dart";
-import "package:nexus/models/profile_response.dart";
 import "package:nexus/models/room.dart";
 
 /// The current user's member event content in [roomId], which holds the
@@ -76,21 +74,6 @@ class RoomProfileController(final String roomId)
         stateKey: userId,
       );
     }
-  }
-
-  /// Replaces the room's avatar and display name with the global ones.
-  Future<void> reset() async {
-    final userId = _userId;
-    if (userId == null) return;
-
-    final profile = (await ref.read(ProfileController.provider(userId).future))
-        .profile;
-    await setFields(
-      .new({
-        Profile.displayNameKey: profile.displayName,
-        Profile.avatarUrlKey: profile.avatarUrl?.toString(),
-      }),
-    );
   }
 
   static final provider = AsyncNotifierProvider.autoDispose
