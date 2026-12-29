@@ -244,11 +244,10 @@ packages:
   boring_webrtc:
     dependency: "direct main"
     description:
-      path: "."
-      ref: HEAD
-      resolved-ref: "69f6ee9eb18acda133c460124fdf3f46c3e656a5"
-      url: "https://git.federated.nexus/boring-webrtc/boring_webrtc"
-    source: git
+      name: boring_webrtc
+      sha256: "9ab7c41a568c9a9e469624018b2ebb47be295d3e98b09dc4b0146c012b74cf60"
+      url: "https://pub.dev"
+    source: hosted
     version: "0.1.0"
   build:
     dependency: transitive
