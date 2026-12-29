@@ -923,6 +923,10 @@ class SettingsSectionsController
                     final specVersionsResponse = ref.watch(
                       SpecVersionsController.provider,
                     );
+                    final supportsDenyPublic = specVersionsResponse.maybeWhen(
+                      data: (data) => data.unstableFeatures.msc4494,
+                      orElse: () => true,
+                    );
                     return DialogListTile<DefaultInviteAction>(
                       icon: .new(icon),
                       title: title,
@@ -931,19 +935,21 @@ class SettingsSectionsController
                           .watch(AccountDataController.provider)
                           .invitePermissionConfig
                           .defaultAction,
-                      options:
-                          specVersionsResponse.maybeWhen(
-                            data: (data) => data.unstableFeatures.msc4494,
-                            orElse: () => true,
-                          )
-                          ? DefaultInviteAction.values
-                          : IList(DefaultInviteAction.values)
-                                .remove(.denyPublic)
-                                .toList(),
+                      options: DefaultInviteAction.values,
+                      isEnabled: (option) =>
+                          option != .denyPublic || supportsDenyPublic,
                       getName: (option) => switch (option) {
-                        .allow => "Allow",
-                        .deny => "Deny",
+                        .allow => "Allow all",
+                        .deny => "Deny all",
                         .denyPublic => "Deny public",
+                      },
+                      getDescription: (option) => switch (option) {
+                        .allow => "Anyone can invite you.",
+                        .deny => "Nobody can invite you.",
+                        .denyPublic =>
+                          supportsDenyPublic
+                              ? "Only users who share a private room with you can invite you."
+                              : "Only users who share a private room with you can invite you. Not supported by your homeserver.",
                       },
                       onChanged: specVersionsResponse.maybeWhen(
                         data: (_) =>

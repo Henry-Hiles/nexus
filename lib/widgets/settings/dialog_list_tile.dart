@@ -15,6 +15,8 @@ final class const DialogListTile<T>({
   /// While a returned future runs, the tile is disabled.
   required final FutureOr<void> Function(T value)? onChanged,
   required final String Function(T option) getName,
+  final String? Function(T option)? getDescription,
+  final bool Function(T option)? isEnabled,
   final Widget? subtitle,
   super.key,
 }) extends HookWidget {
@@ -29,6 +31,8 @@ final class const DialogListTile<T>({
         (context) => RadioSheet<T>(
           title: title,
           getName: getName,
+          getDescription: getDescription,
+          isEnabled: isEnabled,
           onChanged: onChanged == null ? null : change,
           value: value,
           options: options,
