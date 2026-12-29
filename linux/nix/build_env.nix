@@ -24,12 +24,12 @@
         ];
       })
     ]
-    ++ lib.optionals pkgs.stdenv.isLinux [
+    ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [
       wayland
       (callPackage ./pkg/hook_pkg_config.nix { inherit boring_webrtc; })
     ];
 
-  env = lib.optionalAttrs pkgs.stdenv.isLinux {
+  env = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
     # For ffigen, in scripts/generate.dart, and bindgen, in boring_webrtc's hook
     LIBCLANG_PATH = lib.makeLibraryPath [ pkgs.libclang ];
     "NIX_LDFLAGS_${pkgs.stdenv.cc.suffixSalt}" = lib.concatMapStringsSep " " (
