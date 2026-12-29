@@ -181,7 +181,11 @@ class ClientController(final String? accountId) extends AsyncNotifier<int> {
       Pointer<NativeFunction<Void Function(GomuksResponse)>> callback,
     )
     call,
-  ) async => _callGomuksMethod(await future, data, call);
+  ) async {
+    final handle = await future;
+    if (!ref.mounted) throw StateError("gomuks was destroyed");
+    return _callGomuksMethod(handle, data, call);
+  }
 
   static Future<dynamic> _callGomuksMethod(
     int handle,
