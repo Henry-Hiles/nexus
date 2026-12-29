@@ -572,8 +572,7 @@ class RoomSettingsSectionsController(final String roomId)
                     title: Text(title),
                     subtitle: Text(description),
                     value: published.value ?? false,
-                    onChanged:
-                        canSetAliases && published.hasValue && !saving.active
+                    onChanged: published.hasValue && !saving.active
                         ? (value) => saving.run(
                             () => ref
                                 .read(
