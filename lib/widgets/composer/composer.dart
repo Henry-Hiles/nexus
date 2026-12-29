@@ -52,6 +52,7 @@ import "package:nexus/widgets/composer/overlays/room_overlay.dart";
 import "package:nexus/widgets/composer/overlays/user_overlay.dart";
 import "package:nexus/widgets/composer/tagged_text_controller.dart";
 import "package:nexus/widgets/composer/paste_files_action.dart";
+import "package:nexus/widgets/composer/paste_files_toolbar.dart";
 import "package:pasteboard/pasteboard.dart";
 import "package:path/path.dart";
 import "package:path_provider/path_provider.dart";
@@ -1009,33 +1010,15 @@ class const Composer(
                                                   // Touch taps outside don't unfocus on mobile by default
                                                   onTapOutside: (_) =>
                                                       node?.unfocus(),
-                                                  // The toolbar's paste button doesn't use the shortcut's action, so replace it too
                                                   contextMenuBuilder:
                                                       (
                                                         _,
                                                         editableText,
-                                                      ) => AdaptiveTextSelectionToolbar.buttonItems(
-                                                        anchors: editableText
-                                                            .contextMenuAnchors,
-                                                        buttonItems: editableText
-                                                            .contextMenuButtonItems
-                                                            .map(
-                                                              (item) =>
-                                                                  item.type ==
-                                                                      .paste
-                                                                  ? item.copyWith(
-                                                                      onPressed: () async {
-                                                                        editableText
-                                                                            .hideToolbar();
-                                                                        if (!await pasteFiles()) {
-                                                                          item.onPressed
-                                                                              ?.call();
-                                                                        }
-                                                                      },
-                                                                    )
-                                                                  : item,
-                                                            )
-                                                            .toList(),
+                                                      ) => PasteFilesToolbar(
+                                                        editableText,
+                                                        pasteFiles: pasteFiles,
+                                                        canAttach:
+                                                            attachment == null,
                                                       ),
                                                   // Images pasted from Android keyboards' clipboards are inserted as content
                                                   contentInsertionConfiguration: .new(
