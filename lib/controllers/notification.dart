@@ -52,7 +52,12 @@ class NotificationController
       // Headless runs have no first frame to wait for
       await channel.invokeMethod<void>("ready");
     } else {
-      final darwin = DarwinInitializationSettings();
+      // We ask when you enable notifications in settings
+      const darwin = DarwinInitializationSettings(
+        requestAlertPermission: false,
+        requestBadgePermission: false,
+        requestSoundPermission: false,
+      );
 
       await notifications.initialize(
         settings: .new(

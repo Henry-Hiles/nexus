@@ -119,6 +119,12 @@ class ClientController(final String? accountId) extends AsyncNotifier<int> {
     return handle;
   }
 
+  /// Closes [callable] once gomuks is destroyed, as it may call it until then
+  void closeAfterDestroy(NativeCallable<Function> callable) {
+    if (!ref.mounted) return callable.close();
+    ref.onDispose(callable.close);
+  }
+
   static Future<({Directory data, Directory cache})>
   _accountsDirectories() async => (
     data: Directory(

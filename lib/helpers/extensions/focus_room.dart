@@ -8,6 +8,7 @@ import "package:nexus/controllers/sidebar_page.dart";
 import "package:nexus/controllers/spaces.dart";
 import "package:nexus/main.dart";
 import "package:nexus/models/space.dart";
+import "package:nexus/widgets/pages/chat.dart";
 
 extension FocusRoom on MutationTarget {
   Future<bool> focusRoom(String roomId, [int? eventRowId]) async {
@@ -44,6 +45,7 @@ extension FocusRoom on MutationTarget {
     await container
         .read(KeyController.provider(KeyController.roomKey).notifier)
         .set(roomId);
+    ChatPage.scaffoldKey.currentState?.closeDrawer();
 
     return true;
   }

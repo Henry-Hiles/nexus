@@ -1,14 +1,8 @@
-{ pkgs, lib }:
-# What building Nexus needs, shared by the dev shell and the e2e tests
-let
-  # libwebrtc, for calls, loads PulseAudio or ALSA at runtime, aborting without
-  # either, and PipeWire for screen sharing on Wayland, crashing without it
-  webrtcLibraries = with pkgs; [
-    libpulseaudio
-    alsa-lib
-    pipewire
-  ];
-in
+{
+  pkgs,
+  lib,
+  boring_webrtc,
+}:
 {
   packages =
     with pkgs;
@@ -19,6 +13,7 @@ in
       go
       git
       ffmpeg-headless
+      boring_webrtc.packages.${pkgs.stdenv.hostPlatform.system}.rust
 
       libGL
       (flutter.override {
@@ -26,17 +21,22 @@ in
           # audioplayers plays audio through GStreamer
           gst_all_1.gstreamer
           gst_all_1.gst-plugins-base
-          # flutter_webrtc captures system audio when sharing screens
-          libpulseaudio
         ];
       })
     ]
     ++ lib.optionals pkgs.stdenv.isLinux [
       wayland
-      (callPackage ./pkg/hook_pkg_config.nix { })
+      (callPackage ./pkg/hook_pkg_config.nix {
+        extraPackages = boring_webrtc.lib.pkgConfigPackages pkgs;
+      })
     ];
 
   env = lib.optionalAttrs pkgs.stdenv.isLinux {
+    # For ffigen, in scripts/generate.dart, and bindgen, in boring_webrtc's hook
+    LIBCLANG_PATH = lib.makeLibraryPath [ pkgs.libclang ];
+    "NIX_LDFLAGS_${pkgs.stdenv.cc.suffixSalt}" = lib.concatMapStringsSep " " (
+      pkg: "-L${lib.getLib pkg}/lib"
+    ) (boring_webrtc.lib.buildInputs pkgs);
     # nativeapi includes XInput2.h and GTK's Wayland headers, which need these, but xi.pc and gdk-3.0.pc
     # only list them privately, so its hook's pkg-config doesn't return them. Hooks only get NIX_ variables.
     "NIX_CFLAGS_COMPILE_${pkgs.stdenv.cc.suffixSalt}" =
@@ -56,20 +56,15 @@ in
           pkgs.zlib
           pkgs.mpv-unwrapped
         ]
-        ++ webrtcLibraries
+        ++ (boring_webrtc.lib.runtimeLibraries pkgs)
       )
     }";
-    # The libwebrtc flutter_webrtc builds against, rather than its release
-    FLUTTER_WEBRTC_LIBWEBRTC_DIR = pkgs.callPackage ./pkg/libwebrtc { };
     # audioplayers links GStreamer by name only, without its library directory
-    LIBRARY_PATH = lib.makeLibraryPath (
-      [
-        pkgs.gst_all_1.gstreamer
-        pkgs.gst_all_1.gst-plugins-base
-        pkgs.glib
-      ]
-      ++ webrtcLibraries
-    );
+    LIBRARY_PATH = lib.makeLibraryPath [
+      pkgs.gst_all_1.gstreamer
+      pkgs.gst_all_1.gst-plugins-base
+      pkgs.glib
+    ];
     GST_PLUGIN_SYSTEM_PATH_1_0 = lib.makeSearchPathOutput "lib" "lib/gstreamer-1.0" (
       with pkgs.gst_all_1;
       [
@@ -80,4 +75,42 @@ in
       ]
     );
   };
+
+  # The Android SDK and NDK, for the dev shell and the tests on Android
+  android =
+    let
+      ndkVersion = "28.2.13676358";
+      sdk = pkgs.androidenv.composeAndroidPackages {
+        toolsVersion = "26.1.1";
+        platformToolsVersion = "37.0.1";
+        buildToolsVersions = [
+          "35.0.0"
+          "36.0.0"
+        ];
+        cmakeVersions = [ "3.22.1" ];
+        platformVersions = [
+          "34"
+          "35"
+          "36"
+          "37.0"
+        ];
+        abiVersions = [
+          "armeabi-v7a"
+          "arm64-v8a"
+        ];
+        includeNDK = true;
+        ndkVersions = [ ndkVersion ];
+      };
+    in
+    {
+      packages = [ sdk.platform-tools ];
+      env = rec {
+        ANDROID_HOME = "${sdk.androidsdk}/libexec/android-sdk";
+        ANDROID_SDK_ROOT = ANDROID_HOME;
+        ANDROID_NDK_HOME = "${ANDROID_HOME}/ndk/${ndkVersion}";
+        JAVA_HOME = "${pkgs.jdk21}";
+
+        GRADLE_OPTS = "-Dorg.gradle.project.android.aapt2FromMavenOverride=${ANDROID_HOME}/build-tools/36.0.0/aapt2";
+      };
+    };
 }

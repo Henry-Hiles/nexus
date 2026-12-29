@@ -41,6 +41,8 @@ class GomuksListenerController extends AsyncNotifier<void> {
           int requestId,
           GomuksOwnedBuffer data,
         ) {
+          if (!ref.mounted) return GomuksFreeBuffer(data);
+
           final type = command.cast<Utf8>().toDartString();
           try {
             debugPrint("Handling $type...");
@@ -90,7 +92,7 @@ class GomuksListenerController extends AsyncNotifier<void> {
           }
         });
 
-    ref.onDispose(callable.close);
+    ref.read(ClientController.provider.notifier).closeAfterDestroy(callable);
 
     final errorCode = await _start(handle, callable.nativeFunction);
     if (errorCode != 0) {

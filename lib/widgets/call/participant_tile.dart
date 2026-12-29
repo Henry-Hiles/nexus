@@ -1,11 +1,11 @@
 import "dart:math";
 
+import "package:boring_webrtc/boring_webrtc.dart";
 import "package:collection/collection.dart";
-import "package:flutter_hooks/flutter_hooks.dart";
 import "package:hooks_riverpod/hooks_riverpod.dart";
-import "package:livekit_client/livekit_client.dart";
 import "package:material_ui/material_ui.dart";
 import "package:material_adaptive_sheets/material_adaptive_sheets.dart";
+import "package:nexus/controllers/call_events.dart";
 import "package:nexus/controllers/client_state.dart";
 import "package:nexus/controllers/room_call.dart";
 import "package:nexus/controllers/user.dart";
@@ -19,13 +19,13 @@ class const ParticipantTile(
   required final String roomId,
   final bool screenShare = false,
   super.key,
-}) extends HookConsumerWidget {
+}) extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    useListenable(participant);
+    ref.watch(CallEventsController.provider);
     final theme = Theme.of(context);
 
-    final userId = participant is LocalParticipant
+    final userId = participant.isLocal
         ? ref.watch(
             ClientStateController.provider.select((state) => state?.userId),
           )
@@ -49,11 +49,10 @@ class const ParticipantTile(
     };
     final name = member?.displayName ?? userId ?? "Unknown participant";
 
-    final publication = participant.getTrackPublicationBySource(
-      screenShare ? .screenShareVideo : .camera,
-    );
-    final track = switch (publication) {
-      TrackPublication(:final VideoTrack track, muted: false) => track,
+    final track = switch (participant.publication(
+      screenShare ? .screenshare : .camera,
+    )) {
+      TrackPublication(muted: false, :final track) => track,
       _ => null,
     };
 
@@ -84,7 +83,7 @@ class const ParticipantTile(
           fit: .expand,
           children: [
             if (track != null)
-              VideoTrackRenderer(track, fit: screenShare ? .contain : .cover)
+              VideoView(track, fit: screenShare ? .contain : .cover)
             else
               LayoutBuilder(
                 builder: (context, constraints) {
@@ -145,7 +144,7 @@ class const ParticipantTile(
                         )
                       else if (screenShare)
                         const Icon(Icons.screen_share, size: 16)
-                      else if (participant.isMuted)
+                      else if (!participant.isEnabled(.microphone))
                         Icon(
                           Icons.mic_off,
                           size: 16,
@@ -154,9 +153,7 @@ class const ParticipantTile(
                         ),
                       Flexible(
                         child: Text(
-                          participant is LocalParticipant
-                              ? "$name (you)"
-                              : name,
+                          participant.isLocal ? "$name (you)" : name,
                           maxLines: 1,
                           overflow: .ellipsis,
                         ),

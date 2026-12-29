@@ -144,7 +144,7 @@ Future<void> main(List<String> args) => build(args, (input, output) async {
         ? buildDir.resolve("${targetArch.name}/libgomuks.a")
         : libFile;
     print(
-      "Building Gomuks shared library $libFileName (${targetOS.name}/${targetArch.name}) to ${archiveFile.path}...",
+      "Building Gomuks shared library $libFileName (${targetOS.name}/${targetArch.name}) to ${archiveFile.toFilePath()}...",
     );
     final result = await Process.run(
       "go",
@@ -155,7 +155,7 @@ Future<void> main(List<String> args) => build(args, (input, output) async {
         "-tags",
         tags,
         "-o",
-        archiveFile.path,
+        archiveFile.toFilePath(),
         "-buildmode=${targetOS == OS.iOS ? "c-archive" : "c-shared"}",
       ],
       workingDirectory: ffiDir,
@@ -188,9 +188,9 @@ Future<void> main(List<String> args) => build(args, (input, output) async {
         "-framework",
         "SystemConfiguration",
         "-force_load",
-        archiveFile.path,
+        archiveFile.toFilePath(),
         "-o",
-        libFile.path,
+        libFile.toFilePath(),
       ]);
       if (linkResult.exitCode != 0) {
         throw Exception("Failed to link Gomuks dylib\n${linkResult.stderr}");

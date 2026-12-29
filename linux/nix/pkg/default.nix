@@ -6,15 +6,14 @@
   ffmpeg-headless,
   libxext,
   libxfixes,
-  libpulseaudio,
-  alsa-lib,
-  pipewire,
   libclang,
   flutter,
   stdenv,
   runCommand,
   yq,
   src,
+  boring_webrtc,
+  pkgs,
   commit ? "dev",
 }:
 
@@ -59,16 +58,12 @@ flutter.buildFlutterApplication {
 
   customSourceBuilders = {
     avif_native = callPackage ./avif_native.nix { };
-    livekit_ffi = callPackage ./livekit_ffi.nix { };
-    flutter_webrtc = callPackage ./flutter_webrtc.nix { };
   };
 
   gitHashes = {
     linkify = "sha256-TpMD6+0zyY6i9l+6d8ErnVufmepCv362rCtnbOht/z4=";
     location = "sha256-RL+l46pBhv75xP7ASJuazyYoi9vI35TSYAV11mkjAwY=";
     fab_m3e = "sha256-5V9m6yY0jimx2gh7lQHYg4HDKQ4Wrl0ATmBhw5DkQMI=";
-    flutter_webrtc = "sha256-rjfkV7OlYhz7UXH/7WVzus7W24hQRWXYGp6OO7zTopY=";
-    livekit_client = "sha256-XnykhDvE+kCROwm5EOlBJL+AiSL43tfQamdI5Qf+rPA=";
     m3e_design = "sha256-5V9m6yY0jimx2gh7lQHYg4HDKQ4Wrl0ATmBhw5DkQMI=";
     navigation_rail_m3e = "sha256-5V9m6yY0jimx2gh7lQHYg4HDKQ4Wrl0ATmBhw5DkQMI=";
     unifiedpush_android = "sha256-egh6GGhV8awEKRhtWvvT5zrtcbyZ11kr6Xb4s9MuO/w=";
@@ -85,14 +80,11 @@ flutter.buildFlutterApplication {
     wrapProgram $out/bin/nexus \
       --suffix LD_LIBRARY_PATH : $out/app/nexus/lib \
       --prefix LD_LIBRARY_PATH : ${
-        lib.makeLibraryPath [
-          mpv-unwrapped
-          # libwebrtc loads one of these for call audio, aborting without either
-          libpulseaudio
-          alsa-lib
-          # and this for screen sharing on Wayland
-          pipewire
-        ]
+        lib.makeLibraryPath (
+          [ mpv-unwrapped ]
+          # What libwebrtc, for calls, loads at runtime, aborting without
+          ++ boring_webrtc.lib.runtimeLibraries pkgs
+        )
       } \
       --prefix PATH : ${lib.makeBinPath [ ffmpeg-headless ]}
   '';

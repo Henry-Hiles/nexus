@@ -1,14 +1,32 @@
 name: "End-to-end tests"
 
 on:
-    schedule:
-        - cron: "0 6 * * 1"
+    push:
+        branches: ["main"]
     pull_request:
     workflow_dispatch:
 
 jobs:
     e2e:
-        runs-on: ["large-mem", "debian-13-x86_64"]
+        runs-on: ${{ matrix.runner }}
+        timeout-minutes: 120
+        strategy:
+            fail-fast: false
+            matrix:
+                include:
+                    - app: e2e-headless
+                      runner: ["large-mem", "debian-13-x86_64"]
+                    - app: e2e-android
+                      runner: ["large-mem", "debian-13-x86_64"]
+                      tests: integration_test/call_test.dart
+                    - app: e2e
+                      runner: ["medium-mem", "macos-26-aarch64"]
+                      tests: integration_test/call_test.dart
+                      mac: true
+                    - app: e2e-ios
+                      runner: ["medium-mem", "macos-26-aarch64"]
+                      tests: integration_test/call_test.dart
+                      mac: true
 
         steps:
             - name: Checkout repository
@@ -16,13 +34,37 @@ jobs:
               with:
                   submodules: recursive
 
+            # For flutter-action to read the version from pubspec.yaml
+            - name: Install yq
+              if: matrix.mac
+              run: |
+                  mkdir -p "$HOME/.local/bin"
+                  curl -fsSL -o "$HOME/.local/bin/yq" https://github.com/mikefarah/yq/releases/latest/download/yq_darwin_arm64
+                  chmod +x "$HOME/.local/bin/yq"
+                  echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+
+            # As nixpkgs' doesn't build for Apple's platforms
+            - name: Set up Flutter
+              if: matrix.mac
+              uses: subosito/flutter-action@v2
+              with:
+                  flutter-version-file: pubspec.yaml
+
             - name: Lix GHA Installer Action
               uses: samueldr/lix-gha-installer-action@v2026-02-22
               with:
                   extra_nix_config: experimental-features = nix-command flakes flake-self-attrs
 
             - name: Generate code
-              run: nix develop --command bash -c "flutter pub get && dart scripts/generate.dart && flutter pub run build_runner build"
+              run: ${{ matrix.mac && 'bash' || 'nix develop --command bash' }} -c "flutter pub get && dart scripts/generate.dart && flutter pub run build_runner build"
+
+            - name: Turn off the app sandbox
+              if: matrix.app == 'e2e'
+              run: /usr/libexec/PlistBuddy -c "Set :com.apple.security.app-sandbox false" macos/Runner/DebugProfile.entitlements
+
+            - name: Let the tests use the microphone
+              if: matrix.mac
+              run: nix run --inputs-from . testbeds#grant-macos-microphone
 
             - name: Run end-to-end tests
-              run: nix run .#e2e-headless
+              run: nix run .#${{ matrix.app }} -- ${{ matrix.tests }}

@@ -1,110 +1,213 @@
 import "dart:io";
 
-import "package:flutter_hooks/flutter_hooks.dart";
-import "package:flutter_webrtc/flutter_webrtc.dart";
+import "package:boring_webrtc/boring_webrtc.dart";
+import "package:collection/collection.dart";
 import "package:hooks_riverpod/hooks_riverpod.dart";
-import "package:livekit_client/livekit_client.dart";
+import "package:m3e_buttons/m3e_buttons.dart";
+import "package:m3e_menu/m3e_menu.dart";
 import "package:material_ui/material_ui.dart";
 import "package:nexus/controllers/call_connection.dart";
-import "package:nexus/controllers/has_device.dart";
-import "package:nexus/helpers/desktop_platform.dart";
+import "package:nexus/controllers/call_events.dart";
+import "package:nexus/controllers/media_devices.dart";
+import "package:nexus/controllers/selected_device.dart";
 import "package:nexus/main.dart";
-import "package:nexus/widgets/call/screen_share_picker.dart";
 
 /// Microphone, camera, screen sharing and leaving, for the call the user is in.
-class const CallControls(final LocalParticipant participant, {super.key})
-    extends HookConsumerWidget {
+class const CallControls(final Room room, {super.key}) extends ConsumerWidget {
   /// iOS needs a broadcast extension for this, which we don't have yet.
   static bool get canShareScreen => !Platform.isIOS;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    useListenable(participant);
+    ref.watch(CallEventsController.provider);
     final theme = Theme.of(context);
 
-    final micOn = participant.isMicrophoneEnabled();
-    final cameraOn = participant.isCameraEnabled();
-    final hasMicrophone =
-        ref.watch(HasDeviceController.provider("audioinput")).value ?? true;
-    final hasCamera =
-        ref.watch(HasDeviceController.provider("videoinput")).value ?? true;
-    final sharing = participant.isScreenShareEnabled();
+    final participant = room.localParticipant;
+    final micOn = participant.isEnabled(.microphone);
+    final cameraOn = participant.isEnabled(.camera);
+    final sharing = participant.isEnabled(.screenshare);
 
-    void run(Future<Object?> action) =>
-        action.then<void>((_) {}, onError: showError);
+    void run(Future<Object?> action) => action.then<void>(
+      (_) {},
+      onError: (Object error) {
+        // Not an error, as the user cancelled
+        if (error is! WebrtcError_PermissionDenied) showError(error);
+      },
+    );
 
-    Future<void> shareScreen() async {
-      if (sharing) return run(participant.setScreenShareEnabled(false));
-      final connection = ref.read(CallConnectionController.provider.notifier);
-      // Android and some desktops ask which screen themselves
-      if (!isDesktopPlatform || await desktopCapturer.systemPicksSource()) {
-        return run(connection.shareScreen());
-      }
+    Future<void> select(Kind kind, String id) =>
+        ref.read(SelectedDeviceController.provider(kind).notifier).set(id);
 
-      if (!context.mounted) return;
-      final sourceId = await showDialog<String>(
-        context: context,
-        builder: (_) => const ScreenSharePicker(),
-      );
-      if (sourceId == null) return;
-      run(
-        connection.shareScreen(
-          CallConnectionController.screenShareCapture.copyWith(
-            sourceId: sourceId,
-          ),
-        ),
+    String nameOf(Device device) =>
+        device.name ??
+        switch (device.facing) {
+          .front => "Front camera",
+          .back => "Back camera",
+          null => "Camera",
+        };
+
+    // The devices of a kind, where the user can pick between them, whether
+    // there are any, and which one calls use
+    ({List<Device>? pickable, bool present, String? used}) devicesOf(
+      Kind kind,
+    ) {
+      final devices = ref.watch(MediaDevicesController.provider(kind)).value;
+      final picked = ref.watch(SelectedDeviceController.provider(kind)).value;
+      final listed = switch (devices) {
+        Devices_Listed(field0: final listed)
+            when AudioDevices.canSelect(kind) =>
+          listed,
+        _ => null,
+      };
+      return (
+        pickable: listed,
+        present: switch (devices) {
+          Devices_Listed(field0: final listed) => listed.isNotEmpty,
+          Devices_Unlisted(:final present) => present,
+          null => true,
+        },
+        used:
+            (listed?.firstWhereOrNull((device) => device.id == picked) ??
+                    listed?.firstWhereOrNull((device) => device.default_) ??
+                    listed?.firstOrNull)
+                ?.id,
       );
     }
 
-    return Wrap(
-      alignment: .center,
-      spacing: 8,
-      runSpacing: 8,
-      children: [
-        IconButton.filledTonal(
-          isSelected: !micOn,
-          tooltip: micOn
-              ? "Mute"
-              : hasMicrophone
-              ? "Unmute"
-              : "No microphone found",
-          icon: const Icon(Icons.mic),
-          selectedIcon: const Icon(Icons.mic_off),
-          onPressed: micOn || hasMicrophone
-              ? () => run(participant.setMicrophoneEnabled(!micOn))
-              : null,
-        ),
-        IconButton.filledTonal(
-          isSelected: !cameraOn,
-          tooltip: cameraOn
-              ? "Turn camera off"
-              : hasCamera
-              ? "Turn camera on"
-              : "No camera found",
-          icon: const Icon(Icons.videocam),
-          selectedIcon: const Icon(Icons.videocam_off),
-          onPressed: cameraOn || hasCamera
-              ? () => run(participant.setCameraEnabled(!cameraOn))
-              : null,
-        ),
-        if (canShareScreen)
-          IconButton.filledTonal(
-            isSelected: sharing,
-            tooltip: sharing ? "Stop sharing your screen" : "Share your screen",
-            icon: const Icon(Icons.screen_share),
-            selectedIcon: const Icon(Icons.stop_screen_share),
-            onPressed: shareScreen,
+    // Turns a microphone or camera on and off, picking which where it can
+    Widget toggle(
+      Kind kind, {
+      required bool on,
+      required IconData icon,
+      required IconData offIcon,
+      required ({String on, String off, String missing}) tooltips,
+      required String pickTooltip,
+      required void Function(String? used) onPressed,
+      required void Function(String id) onPicked,
+    }) {
+      final (:pickable, :present, :used) = devicesOf(kind);
+      final tooltip = on
+          ? tooltips.on
+          : present
+          ? tooltips.off
+          : tooltips.missing;
+      if (pickable == null) {
+        return IconButton.filledTonal(
+          isSelected: !on,
+          tooltip: tooltip,
+          icon: Icon(icon),
+          selectedIcon: Icon(offIcon),
+          onPressed: on || present ? () => onPressed(used) : null,
+        );
+      }
+      return M3ESplitButton<String>(
+        style: on ? .tonal : .filled,
+        leadingIcon: on ? icon : offIcon,
+        leadingTooltip: tooltip,
+        trailingTooltip: pickTooltip,
+        enabled: on || present,
+        selectedValue: used,
+        items: [
+          for (final device in pickable)
+            M3ESplitButtonItem(value: device.id, child: nameOf(device)),
+        ],
+        onPressed: () => onPressed(used),
+        onSelected: onPicked,
+      );
+    }
+
+    final speakers = devicesOf(.speaker);
+
+    // One row, which the panel's height has room for, shrunk where it's narrow
+    return FittedBox(
+      fit: .scaleDown,
+      child: Row(
+        mainAxisSize: .min,
+        spacing: 8,
+        children: [
+          toggle(
+            .microphone,
+            on: micOn,
+            icon: Icons.mic,
+            offIcon: Icons.mic_off,
+            tooltips: (
+              on: "Mute",
+              off: "Unmute",
+              missing: "No microphone found",
+            ),
+            pickTooltip: "Choose microphone",
+            onPressed: (_) => run(room.setMicrophoneEnabled(!micOn)),
+            onPicked: (id) => run(select(.microphone, id)),
           ),
-        IconButton.filled(
-          tooltip: "Leave call",
-          style: IconButton.styleFrom(
-            backgroundColor: theme.colorScheme.error,
-            foregroundColor: theme.colorScheme.onError,
+          toggle(
+            .camera,
+            on: cameraOn,
+            icon: Icons.videocam,
+            offIcon: Icons.videocam_off,
+            tooltips: (
+              on: "Turn camera off",
+              off: "Turn camera on",
+              missing: "No camera found",
+            ),
+            pickTooltip: "Choose camera",
+            onPressed: (used) =>
+                run(room.setCameraEnabled(!cameraOn, used, const .new())),
+            onPicked: (id) => run(() async {
+              await select(.camera, id);
+              if (cameraOn) await room.setCameraEnabled(true, id, const .new());
+            }()),
           ),
-          icon: const Icon(Icons.call_end),
-          onPressed: ref.read(CallConnectionController.provider.notifier).leave,
-        ),
-      ],
+          if (speakers.pickable case final pickable? when pickable.isNotEmpty)
+            M3EMenuAnchor(
+              builder: (context, controller, _) => IconButton.filledTonal(
+                tooltip: "Choose speaker",
+                icon: const Icon(Icons.volume_up),
+                onPressed: () =>
+                    controller.isOpen ? controller.close() : controller.open(),
+              ),
+              menuChildren: [
+                M3EMenuGroup(
+                  children: [
+                    for (final device in pickable)
+                      M3ERadioMenuButton<String>(
+                        value: device.id,
+                        groupValue: speakers.used,
+                        onChanged: (id) {
+                          if (id != null) run(select(.speaker, id));
+                        },
+                        child: Text(nameOf(device)),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          if (canShareScreen)
+            IconButton.filledTonal(
+              isSelected: sharing,
+              tooltip: sharing
+                  ? "Stop sharing your screen"
+                  : "Share your screen",
+              icon: const Icon(Icons.screen_share),
+              selectedIcon: const Icon(Icons.stop_screen_share),
+              onPressed: () => run(
+                ref
+                    .read(CallConnectionController.provider.notifier)
+                    .shareScreen(enabled: !sharing),
+              ),
+            ),
+          IconButton.filled(
+            tooltip: "Leave call",
+            style: IconButton.styleFrom(
+              backgroundColor: theme.colorScheme.error,
+              foregroundColor: theme.colorScheme.onError,
+            ),
+            icon: const Icon(Icons.call_end),
+            onPressed: ref
+                .read(CallConnectionController.provider.notifier)
+                .leave,
+          ),
+        ],
+      ),
     );
   }
 }

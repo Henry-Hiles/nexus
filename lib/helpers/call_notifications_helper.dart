@@ -4,6 +4,7 @@ import "dart:math";
 import "dart:typed_data";
 import "dart:ui";
 
+import "package:boring_webrtc/boring_webrtc.dart" show OngoingCall;
 import "package:flutter_local_notifications/flutter_local_notifications.dart";
 import "package:flutter_riverpod/flutter_riverpod.dart";
 import "package:material_ui/material_ui.dart";
@@ -13,7 +14,6 @@ import "package:nexus/controllers/client.dart";
 import "package:nexus/controllers/incoming_calls.dart";
 import "package:nexus/controllers/notification.dart";
 import "package:nexus/controllers/portal.dart";
-import "package:nexus/helpers/android_calls.dart";
 import "package:nexus/helpers/isolate_port.dart";
 import "package:nexus/helpers/extensions/focus_room.dart";
 import "package:nexus/main.dart";
@@ -70,8 +70,10 @@ class CallNotificationsHelper(final Ref ref) {
         await remove(roomId);
         await ref.clientFor(accountId).declineCall(roomId, eventId);
       case .open || .answer:
-        // With the missed call Android has scheduled for when it stops ringing
-        await remove(roomId);
+        // Opening leaves a call ringing, as its full-screen intent opens
+        // Nexus too, but clears a missed one. Answering clears both, with the
+        // missed call Android has scheduled for when it stops ringing
+        if (action == .answer || !await isRinging(roomId)) await remove(roomId);
         // Another account's calls are handled once switched to
         if (accountId != ref.read(ActiveAccountController.provider)) {
           return ref
@@ -174,6 +176,8 @@ class CallNotificationsHelper(final Ref ref) {
       return;
     }
     if (!Platform.isAndroid) return;
+    // Again, as a second push for it can, would restart its alert
+    if (await isRinging(roomId, eventId: eventId)) return;
 
     final plugin = await _plugin;
     await plugin.show(
@@ -252,11 +256,17 @@ class CallNotificationsHelper(final Ref ref) {
     }
   }
 
-  /// Whether the call in [roomId] is ringing here, which only Android can tell.
-  Future<bool> isRinging(String roomId) async =>
+  /// Whether the call in [roomId], or only its invite [eventId], is ringing
+  /// here, which only Android can tell.
+  Future<bool> isRinging(String roomId, {String? eventId}) async =>
       Platform.isAndroid &&
       (await (await _plugin).getActiveNotifications()).any(
-        (notification) => notification.id == _androidId(roomId),
+        (notification) =>
+            notification.id == _androidId(roomId) &&
+            notification.channelId == "incoming_calls" &&
+            (eventId == null ||
+                CallTarget.decode(notification.payload ?? "")?.eventId ==
+                    eventId),
       );
 
   /// Stops ringing for the call in [roomId], and on Android its missed call.
@@ -273,22 +283,32 @@ class CallNotificationsHelper(final Ref ref) {
     }
   }
 
-  /// Shows the call the user is in, to hang up. On Android it's
-  /// `CallService`'s, which needs to know what's captured.
+  /// What's done with the ongoing call on Android.
+  StreamSubscription<void>? ongoingActions;
+
+  /// Shows the call the user is in, to hang up. On Android this keeps it
+  /// going in the background.
   Future<void> showOngoing({
     required String roomId,
     required String roomName,
-    required bool camera,
-    required bool screen,
   }) async {
     if (Platform.isAndroid) {
-      await AndroidCalls.startService(
-        roomName: roomName,
-        camera: camera,
-        screen: screen,
-        onHangUp: ref.read(CallConnectionController.provider.notifier).leave,
-        onOpen: () => ref.openRoom(roomId),
-      );
+      // Cancelling only completes once the stream ends, as starting another
+      // ends it
+      final previous = ongoingActions;
+      ongoingActions =
+          OngoingCall.start(
+            "In a call",
+            roomName,
+            "ic_launcher_monochrome",
+          ).listen(
+            (action) => switch (action) {
+              .hangUp =>
+                ref.read(CallConnectionController.provider.notifier).leave(),
+              .open => ref.openRoom(roomId),
+            },
+          );
+      await previous?.cancel();
     } else if (Platform.isLinux) {
       await (await _portal).addNotification(
         _ongoingId,
@@ -318,7 +338,10 @@ class CallNotificationsHelper(final Ref ref) {
 
   Future<void> removeOngoing() async {
     if (Platform.isAndroid) {
-      await AndroidCalls.stopService();
+      // Ending first, which ends the stream, so cancelling it completes
+      await OngoingCall.end();
+      await ongoingActions?.cancel();
+      ongoingActions = null;
     } else if (Platform.isLinux) {
       await (await _portal).removeNotification(_ongoingId);
     }
@@ -338,9 +361,10 @@ Future<void> respondInBackground(NotificationResponse response) async {
   final action = target.copyWith(
     action: .values.byName(response.actionId ?? CallAction.open.name),
   );
-  if (await IsolatePort.app.send(action.encoded)) return;
-  // Like the push's, which rang
-  await IsolatePort.background.send();
+  // To a running Nexus, or else the push run that rang, which has gomuks open
+  for (final isolate in [IsolatePort.app, IsolatePort.background]) {
+    if (await isolate.send(action.encoded)) return;
+  }
 
   WidgetsFlutterBinding.ensureInitialized();
   DartPluginRegistrant.ensureInitialized();

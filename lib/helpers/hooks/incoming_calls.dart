@@ -13,7 +13,6 @@ import "package:nexus/controllers/incoming_calls.dart";
 import "package:nexus/controllers/portal_calls_supported.dart";
 import "package:nexus/controllers/rooms.dart";
 import "package:nexus/controllers/user.dart";
-import "package:nexus/helpers/android_calls.dart";
 import "package:nexus/helpers/call_notifications_helper.dart";
 import "package:nexus/models/content/membership.dart";
 import "package:nexus/models/room_call.dart";
@@ -24,7 +23,6 @@ void useIncomingCalls(WidgetRef ref) {
   final shown = useMemoized(() => <String>{});
   // By room, like their notifications
   final ringingCalls = useMemoized(() => <String, CallInvite>{});
-  final ringingDialogs = useRef(0);
 
   Future<MembershipContent?> callerOf(CallInvite call) => ref
       .read(
@@ -49,6 +47,9 @@ void useIncomingCalls(WidgetRef ref) {
   }
 
   Future<void> ring(CallInvite call) async {
+    final notifications = ref.read(CallNotificationsHelper.provider);
+    // Already, from the push, which ringing again would restart
+    if (await notifications.isRinging(call.roomId)) return;
     final caller = await callerOf(call);
     final avatar = switch (caller?.avatarUrl) {
       final url? =>
@@ -59,19 +60,16 @@ void useIncomingCalls(WidgetRef ref) {
             .catchError((Object _) => null),
       null => null,
     };
-    await ref
-        .read(CallNotificationsHelper.provider)
-        .ring(
-          accountId: ref.read(ActiveAccountController.provider),
-          roomId: call.roomId,
-          eventId: call.eventId,
-          caller: caller?.displayName ?? call.sender,
-          expiresAt: call.expiresAt,
-          icon: avatar,
-          silent:
-              !(ref.read(PortalCallsSupportedController.provider).value ??
-                  false),
-        );
+    await notifications.ring(
+      accountId: ref.read(ActiveAccountController.provider),
+      roomId: call.roomId,
+      eventId: call.eventId,
+      caller: caller?.displayName ?? call.sender,
+      expiresAt: call.expiresAt,
+      icon: avatar,
+      silent:
+          !(ref.read(PortalCallsSupportedController.provider).value ?? false),
+    );
   }
 
   Future<void> miss(CallInvite call) async {
@@ -89,18 +87,14 @@ void useIncomingCalls(WidgetRef ref) {
     () => ref.listenManual(IncomingCallsController.provider, (_, calls) {
       for (final call in calls.where((call) => shown.add(call.eventId))) {
         WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (Platform.isAndroid && ringingDialogs.value++ == 0) {
-            AndroidCalls.showWhenLocked(true);
-          }
           showDialog<void>(
             context: context,
             builder: (_) => IncomingCallDialog(call),
-          ).then((_) {
-            ref.read(IncomingCallsController.provider.notifier).dismiss(call);
-            if (Platform.isAndroid && --ringingDialogs.value == 0) {
-              AndroidCalls.showWhenLocked(false);
-            }
-          });
+          ).then(
+            (_) => ref
+                .read(IncomingCallsController.provider.notifier)
+                .dismiss(call),
+          );
         });
       }
 
@@ -124,9 +118,8 @@ void useIncomingCalls(WidgetRef ref) {
           .toList();
       for (final call in started) {
         ringingCalls[call.roomId] = call;
-        // On Android, the dialog takes over from the push's notification
-        (Platform.isLinux ? ring(call) : notifications.remove(call.roomId))
-            .catchError(log);
+        // Their notifications ring there, while the dialog shows
+        if (Platform.isLinux || Platform.isAndroid) ring(call).catchError(log);
       }
     }, fireImmediately: true).close,
     [],
@@ -141,12 +134,8 @@ void useIncomingCalls(WidgetRef ref) {
   final player = useMemoized(AudioPlayer.new);
   useEffect(() => player.dispose, [player]);
   useEffect(() {
-    if (!ringing || paused || desktopRings) return null;
-
-    if (Platform.isAndroid) {
-      AndroidCalls.startRinging();
-      return AndroidCalls.stopRinging;
-    }
+    // Android rings with the notification
+    if (!ringing || paused || desktopRings || Platform.isAndroid) return null;
 
     Future<void>(() async {
       // As a ringtone, so it follows the ringer volume and silent mode

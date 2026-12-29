@@ -6,11 +6,10 @@ list(APPEND FLUTTER_PLUGIN_LIST
   app_links_linux
   audioplayers_linux
   better_player_linux
+  boring_webrtc
   desktop_drop
   dynamic_color
   file_selector_linux
-  flutter_webrtc
-  livekit_client
   location
   pasteboard
   url_launcher_linux

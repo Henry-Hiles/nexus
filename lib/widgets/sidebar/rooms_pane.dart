@@ -15,6 +15,7 @@ import "package:nexus/widgets/rooms/room_summary_sheet.dart";
 import "package:nexus/widgets/rooms/room_menu_button.dart";
 import "package:nexus/widgets/rooms/space_hierarchy_sheet.dart";
 import "package:nexus/controllers/key.dart";
+import "package:nexus/widgets/pages/chat.dart";
 import "package:nexus/controllers/selected_room.dart";
 import "package:nexus/controllers/selected_space.dart";
 
@@ -134,9 +135,7 @@ class const RoomsPane({super.key}) extends ConsumerWidget {
               ref
                   .read(KeyController.provider(KeyController.roomKey).notifier)
                   .set(destinationIds[value]);
-              if (Navigator.of(context).canPop()) {
-                Navigator.of(context).pop();
-              }
+              ChatPage.scaffoldKey.currentState?.closeDrawer();
             },
           ),
         ),

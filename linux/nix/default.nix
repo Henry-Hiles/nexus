@@ -19,6 +19,7 @@
       packages =
         let
           unpatched = pkgs.callPackage ./pkg {
+            inherit (inputs) boring_webrtc;
             src = self;
             commit = self.shortRev or self.dirtyShortRev;
           };
@@ -104,41 +105,63 @@
           };
         };
 
-      devShells.default = pkgs.callPackage ./devshell.nix { };
+      devShells.default = pkgs.callPackage ./devshell.nix { inherit (inputs) boring_webrtc; };
 
       apps =
         let
-          buildEnv = import ./build_env.nix { inherit pkgs lib; };
+          buildEnv = import ./build_env.nix {
+            inherit pkgs lib;
+            inherit (inputs) boring_webrtc;
+          };
           testEnv = buildEnv.env // {
             DBUS_SESSION_CONFIG = "${pkgs.dbus}/share/dbus-1/session.conf";
           };
           e2e = pkgs.writeShellApplication {
             name = "nexus-e2e";
-            runtimeInputs =
-              buildEnv.packages
-              ++ [ inputs.continuwuity.packages.${system}.default ]
-              ++ (with pkgs; [
-                livekit
-                livekit-cli
-                curl
-                openssl
-                dbus
-                go
-                # Audio and screen capture for calls, in headless runs
-                pipewire
-                wireplumber
-                pulseaudio
-                wlr-randr
-              ]);
-            runtimeEnv = testEnv // {
-              NEXUS_E2E_PORTAL = "${pkgs.xdg-desktop-portal}/libexec/xdg-desktop-portal";
-              NEXUS_E2E_PORTAL_WLR = "${pkgs.xdg-desktop-portal-wlr}/libexec/xdg-desktop-portal-wlr";
-              NEXUS_E2E_PORTAL_DATA = lib.makeSearchPath "share" [
-                pkgs.xdg-desktop-portal
-                pkgs.xdg-desktop-portal-wlr
-              ];
-            };
+            runtimeInputs = [
+              inputs.continuwuity.packages.${system}.default
+            ]
+            ++ (with pkgs; [
+              livekit
+              curl
+              openssl
+              go
+              # Serving the call peer to the tests
+              socat
+            ])
+            ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux (
+              buildEnv.packages ++ [ pkgs.dbus ]
+            )
+            ++ lib.optionals pkgs.stdenv.hostPlatform.isDarwin (
+              with pkgs;
+              [
+                # webcrypto's build hook
+                cmake
+                # boring_webrtc's build hook, through native_toolchain_rust
+                rustup
+              ]
+            );
+            runtimeEnv = lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux testEnv;
             text = builtins.readFile ./e2e.sh;
+          };
+          e2e-ios = pkgs.writeShellApplication {
+            name = "nexus-e2e-ios";
+            runtimeInputs = [
+              e2e
+              inputs.testbeds.packages.${system}.with-ios-simulator
+            ];
+            text = builtins.readFile ./e2e_ios.sh;
+          };
+          e2e-android = pkgs.writeShellApplication {
+            name = "nexus-e2e-android";
+            runtimeInputs = [
+              e2e
+              inputs.testbeds.packages.${system}.with-android-emulator
+              pkgs.iproute2
+            ]
+            ++ buildEnv.android.packages;
+            runtimeEnv = buildEnv.android.env;
+            text = builtins.readFile ./e2e_android.sh;
           };
           screenshots = pkgs.writeShellApplication {
             name = "nexus-screenshots";
@@ -153,30 +176,15 @@
             text = builtins.readFile ./screenshots.sh;
           };
 
+          # In testbeds' headless sway, with its PipeWire and screen-sharing portal
           headless =
-            program:
+            env: program:
             lib.getExe (
               pkgs.writeShellApplication {
                 name = "${lib.getName program}-headless";
-                # Not cage, as without a GPU wlroots has no dmabufs, which the wlroots
-                # portal needs for screencopy, and cage lacks ext-image-copy-capture
-                runtimeInputs = [ pkgs.sway-unwrapped ];
-                runtimeEnv = {
-                  WLR_BACKENDS = "headless";
-                  __EGL_VENDOR_LIBRARY_FILENAMES = "${pkgs.mesa}/share/glvnd/egl_vendor.d/50_mesa.json";
-                };
-                text = ''
-                  unset DISPLAY WAYLAND_DISPLAY
-                  # A fresh one, which CI may not have, and so the PipeWire and
-                  # portals the tests start don't meet the desktop's
-                  XDG_RUNTIME_DIR="$(mktemp -d)"
-                  export XDG_RUNTIME_DIR XDG_SESSION_TYPE=wayland NEXUS_E2E_HEADLESS=1
-
-                  sway --config /dev/null &
-                  trap 'kill $!' EXIT
-                  until [[ -S "$XDG_RUNTIME_DIR/wayland-1" ]]; do sleep 0.1; done
-                  WAYLAND_DISPLAY=wayland-1 ${lib.getExe program} "$@"
-                '';
+                runtimeInputs = [ inputs.testbeds.packages.${system}.headless-wayland ];
+                runtimeEnv = env;
+                text = ''headless-wayland ${lib.getExe program} "$@"'';
               }
             );
         in
@@ -204,14 +212,29 @@
             );
           };
 
+          e2e-ios = {
+            type = "app";
+            program = lib.getExe e2e-ios;
+          };
+
           e2e-headless = {
             type = "app";
-            program = headless e2e;
+            program = headless {
+              # Bigger than 1080p, like many desktops, so screen shares get scaled down
+              HEADLESS_RESOLUTION = "2560x1440";
+              NEXUS_E2E_HEADLESS = "1";
+            } e2e;
           };
 
           screenshots = {
             type = "app";
-            program = headless screenshots;
+            program = headless { } screenshots;
+          };
+        }
+        // lib.optionalAttrs pkgs.stdenv.hostPlatform.isx86_64 {
+          e2e-android = {
+            type = "app";
+            program = lib.getExe e2e-android;
           };
         };
     };

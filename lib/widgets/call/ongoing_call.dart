@@ -1,20 +1,20 @@
-import "package:flutter_hooks/flutter_hooks.dart";
 import "package:hooks_riverpod/hooks_riverpod.dart";
 import "package:material_ui/material_ui.dart";
 import "package:nexus/controllers/call.dart";
 import "package:nexus/controllers/call_connection.dart";
+import "package:nexus/controllers/call_events.dart";
 import "package:nexus/controllers/room_call.dart";
 import "package:nexus/controllers/rooms.dart";
 import "package:nexus/helpers/extensions/call_status.dart";
 import "package:nexus/helpers/extensions/focus_room.dart";
 
 /// The call the user is in, with its controls, for the sidebar.
-class const SidebarCallPanel({super.key}) extends HookConsumerWidget {
+class const SidebarCallPanel({super.key}) extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final roomId = ref.watch(CallController.provider);
     final livekit = ref.watch(CallConnectionController.provider).value;
-    useListenable(livekit);
+    ref.watch(CallEventsController.provider);
     if (roomId == null) return const SizedBox();
 
     final roomName = ref.watch(
