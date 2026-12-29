@@ -5,7 +5,7 @@ import "package:nexus/models/relation_type.dart";
 import "package:nexus/widgets/renderers/event_preview.dart";
 
 class const RelationPreview(
-  final Event? relatedEvent, {
+  final Event relatedEvent, {
   required final RelationType relationType,
   required final VoidCallback onDismiss,
   required final bool shouldMention,
@@ -14,47 +14,49 @@ class const RelationPreview(
 }) extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    if (relatedEvent == null) return SizedBox.shrink();
-    final theme = Theme.of(context);
+    return Card(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      margin: .only(bottom: 8),
+      child: Padding(
+        padding: .symmetric(horizontal: 12),
+        child: Row(
+          spacing: 8,
+          children: [
+            if (relationType == .edit)
+              Text("Editing message:", style: .new(fontWeight: .bold)),
 
-    return Container(
-      color: theme.colorScheme.surfaceContainerHigh,
-      padding: .symmetric(horizontal: 12),
-      child: Row(
-        spacing: 8,
-        children: [
-          if (relationType == .edit)
-            Text("Editing message:", style: .new(fontWeight: .bold)),
-
-          Expanded(
-            child: Padding(
-              padding: .symmetric(vertical: 8),
-              child: EventPreview(
-                relatedEvent!.rowId,
-                roomId: relatedEvent!.roomId,
-              ),
-            ),
-          ),
-
-          if (relationType == .reply)
-            TextButton(
-              onPressed: toggleShouldMention,
-              child: Text(
-                shouldMention ? "@On" : "@Off",
-                style: .new(
-                  fontWeight: .w900,
-                  color: shouldMention ? null : Theme.of(context).disabledColor,
+            Expanded(
+              child: Padding(
+                padding: .symmetric(vertical: 8),
+                child: EventPreview(
+                  relatedEvent.rowId,
+                  roomId: relatedEvent.roomId,
                 ),
               ),
             ),
 
-          IconButton(
-            tooltip: "Cancel ${relationType == .edit ? "edit" : "reply"}",
-            onPressed: onDismiss,
-            icon: const Icon(Icons.close),
-            iconSize: 20,
-          ),
-        ],
+            if (relationType == .reply)
+              TextButton(
+                onPressed: toggleShouldMention,
+                child: Text(
+                  shouldMention ? "@On" : "@Off",
+                  style: .new(
+                    fontWeight: .w900,
+                    color: shouldMention
+                        ? null
+                        : Theme.of(context).disabledColor,
+                  ),
+                ),
+              ),
+
+            IconButton(
+              tooltip: "Cancel ${relationType == .edit ? "edit" : "reply"}",
+              onPressed: onDismiss,
+              icon: const Icon(Icons.close),
+              iconSize: 20,
+            ),
+          ],
+        ),
       ),
     );
   }

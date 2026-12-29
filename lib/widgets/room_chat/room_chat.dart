@@ -1,3 +1,5 @@
+import "dart:math";
+
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:flutter/services.dart";
 import "package:material_ui/material_ui.dart";
@@ -287,13 +289,25 @@ final class const RoomChat({
     final chatPane = ChatDropTarget(
       composerParams,
       isPane: true,
-      child: Column(
-        spacing: Pane.spacing,
-        children: [
-          Expanded(child: Pane(child: chatScaffold)),
-          // Shaped like a pane itself
-          ChatComposerArea(chat: chat, composer: composer, isPane: true),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) => Column(
+          spacing: Pane.spacing,
+          children: [
+            Expanded(child: Pane(child: chatScaffold)),
+            // Shaped like a pane itself, and bounded so that its suggestions
+            // shrink rather than overflow when the window is short
+            ConstrainedBox(
+              constraints: .new(
+                maxHeight: max(0, constraints.maxHeight - Pane.spacing),
+              ),
+              child: ChatComposerArea(
+                chat: chat,
+                composer: composer,
+                isPane: true,
+              ),
+            ),
+          ],
+        ),
       ),
     );
 

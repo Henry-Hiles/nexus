@@ -56,70 +56,77 @@ final class const ChatBody({
           ),
         );
 
-    return Stack(
-      children: [
-        Positioned.fill(
-          child: Padding(
-            padding: .symmetric(horizontal: 4),
-            child: switch (controllerData) {
-              AsyncLoading(value: _?) || AsyncData(value: _) => ChatTimeline(
-                scroll: scroll,
-                jumpToEvent: jumpToEvent,
-                chat: chat,
-                getEventOptions: getEventOptions,
-                onSwipe: swipeToReply != .off && canReply
-                    ? (rowId) => composer.relate(rowId, .reply)
-                    : null,
-                swipeDirection: swipeToReply,
-                onOpenThread: onOpenThread,
-                composerHeight: composerHeight,
-                typingIndicatorHeight: typingIndicatorSize.value,
-              ),
-              AsyncLoading _ => Loading(),
-              AsyncError(:final error, :final stackTrace) => ErrorDialog(
-                error,
-                stackTrace,
-              ),
-            },
-          ),
-        ),
-        AnimatedPositioned(
-          duration: Durations.short4,
-          bottom: composerHeight,
-          left: 12,
-          // Leaves room for the jump to bottom button when it's shown
-          right: scroll.atBottom ? 12 : 72,
-          child: MeasureSize(
-            onChange: (size) => typingIndicatorSize.value = size.height,
-            child: TypingIndicator(roomId),
-          ),
-        ),
-        Positioned(
-          right: 16,
-          bottom: composerHeight,
-          child: IgnorePointer(
-            ignoring: scroll.atBottom,
-            child: AnimatedOpacity(
-              opacity: scroll.atBottom ? 0 : 1,
-              duration: Durations.short4,
-              child: FloatingActionButton.small(
-                onPressed: scroll.jumpToBottom,
-                child: const Icon(Icons.keyboard_arrow_down),
-              ),
+    return LayoutBuilder(
+      builder: (context, constraints) => Stack(
+        children: [
+          Positioned.fill(
+            child: Padding(
+              padding: .symmetric(horizontal: 4),
+              child: switch (controllerData) {
+                AsyncLoading(value: _?) || AsyncData(value: _) => ChatTimeline(
+                  scroll: scroll,
+                  jumpToEvent: jumpToEvent,
+                  chat: chat,
+                  getEventOptions: getEventOptions,
+                  onSwipe: swipeToReply != .off && canReply
+                      ? (rowId) => composer.relate(rowId, .reply)
+                      : null,
+                  swipeDirection: swipeToReply,
+                  onOpenThread: onOpenThread,
+                  composerHeight: composerHeight,
+                  typingIndicatorHeight: typingIndicatorSize.value,
+                ),
+                AsyncLoading _ => Loading(),
+                AsyncError(:final error, :final stackTrace) => ErrorDialog(
+                  error,
+                  stackTrace,
+                ),
+              },
             ),
           ),
-        ),
-        if (showComposer)
-          Positioned(
-            bottom: 0,
-            left: 0,
-            right: 0,
+          AnimatedPositioned(
+            duration: Durations.short4,
+            bottom: composerHeight,
+            left: 12,
+            // Leaves room for the jump to bottom button when it's shown
+            right: scroll.atBottom ? 12 : 72,
             child: MeasureSize(
-              onChange: (size) => composerSize.value = size.height,
-              child: ChatComposerArea(chat: chat, composer: composer),
+              onChange: (size) => typingIndicatorSize.value = size.height,
+              child: TypingIndicator(roomId),
             ),
           ),
-      ],
+          Positioned(
+            right: 16,
+            bottom: composerHeight,
+            child: IgnorePointer(
+              ignoring: scroll.atBottom,
+              child: AnimatedOpacity(
+                opacity: scroll.atBottom ? 0 : 1,
+                duration: Durations.short4,
+                child: FloatingActionButton.small(
+                  onPressed: scroll.jumpToBottom,
+                  child: const Icon(Icons.keyboard_arrow_down),
+                ),
+              ),
+            ),
+          ),
+          if (showComposer)
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              child: MeasureSize(
+                onChange: (size) => composerSize.value = size.height,
+                // Bounded so that its suggestions shrink rather than overflow
+                // when the screen is short
+                child: ConstrainedBox(
+                  constraints: .new(maxHeight: constraints.maxHeight),
+                  child: ChatComposerArea(chat: chat, composer: composer),
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }

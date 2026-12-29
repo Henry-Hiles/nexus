@@ -640,6 +640,7 @@ class const Composer(
       child: Padding(
         padding: isPane ? .zero : const .all(12),
         child: Column(
+          mainAxisSize: .min,
           children: [
             if (attachment != null)
               Card(
@@ -740,42 +741,63 @@ class const Composer(
                   ],
                 ),
               ),
-            AnimatedSize(
-              duration: Durations.short4,
-              alignment: .bottomCenter,
-              child: switch (search) {
-                _ when hasReplacement => SizedBox(width: .infinity),
-                (trigger: "@", :final query, :final start) => UserOverlay(
-                  query,
-                  roomId: roomId,
-                  keyHandler: suggestionKeyHandler,
-                  onPick: (markdown) => pickTag(markdown, start),
-                ),
-                (trigger: "#", :final query, :final start) => RoomOverlay(
-                  query,
-                  keyHandler: suggestionKeyHandler,
-                  onPick: (markdown) => pickTag(markdown, start),
-                ),
-                (trigger: ":", :final query, :final start) => EmojiOverlay(
-                  query,
-                  roomId: roomId,
-                  keyHandler: suggestionKeyHandler,
-                  onPick: (markdown) => pickTag(markdown, start),
-                ),
-                _ => SizedBox(width: .infinity),
-              },
+            if (relatedEvent != null)
+              RelationPreview(
+                relatedEvent,
+                shouldMention: shouldMention,
+                toggleShouldMention: () => ref
+                    .read(SettingsController.provider.future)
+                    .then(
+                      (settings) => ref
+                          .read(SettingsController.provider.notifier)
+                          .set(
+                            settings.copyWith(mentionOnReply: !shouldMention),
+                          ),
+                    )
+                    .onError(showError),
+                relationType: relationType,
+                onDismiss: dismiss,
+              ),
+            Flexible(
+              child: AnimatedSize(
+                duration: Durations.short4,
+                alignment: .bottomCenter,
+                child: switch (search) {
+                  _ when hasReplacement => SizedBox(width: .infinity),
+                  (trigger: "@", :final query, :final start) => UserOverlay(
+                    query,
+                    roomId: roomId,
+                    keyHandler: suggestionKeyHandler,
+                    onPick: (markdown) => pickTag(markdown, start),
+                  ),
+                  (trigger: "#", :final query, :final start) => RoomOverlay(
+                    query,
+                    keyHandler: suggestionKeyHandler,
+                    onPick: (markdown) => pickTag(markdown, start),
+                  ),
+                  (trigger: ":", :final query, :final start) => EmojiOverlay(
+                    query,
+                    roomId: roomId,
+                    keyHandler: suggestionKeyHandler,
+                    onPick: (markdown) => pickTag(markdown, start),
+                  ),
+                  _ => SizedBox(width: .infinity),
+                },
+              ),
             ),
-            AnimatedSize(
-              duration: Durations.short4,
-              alignment: .bottomCenter,
-              child: BotCommandPanel(
-                composer,
-                commands: botCommands,
-                textCommands: availableTextCommands,
-                controller: controller,
-                onPick: pickBotCommand,
-                onPickText: pickTextCommand,
-                keyHandler: suggestionKeyHandler,
+            Flexible(
+              child: AnimatedSize(
+                duration: Durations.short4,
+                alignment: .bottomCenter,
+                child: BotCommandPanel(
+                  composer,
+                  commands: botCommands,
+                  textCommands: availableTextCommands,
+                  controller: controller,
+                  onPick: pickBotCommand,
+                  onPickText: pickTextCommand,
+                  keyHandler: suggestionKeyHandler,
+                ),
               ),
             ),
             Row(
@@ -802,229 +824,197 @@ class const Composer(
                 Expanded(
                   child: ClipRRect(
                     borderRadius: .all(.circular(isPane ? Pane.radius : 24)),
-                    child: Column(
-                      children: [
-                        RelationPreview(
-                          relatedEvent,
-                          shouldMention: shouldMention,
-                          toggleShouldMention: () => ref
-                              .read(SettingsController.provider.future)
-                              .then(
-                                (settings) => ref
-                                    .read(SettingsController.provider.notifier)
-                                    .set(
-                                      settings.copyWith(
-                                        mentionOnReply: !shouldMention,
-                                      ),
-                                    ),
-                              )
-                              .onError(showError),
-                          relationType: relationType,
-                          onDismiss: dismiss,
-                        ),
-                        Container(
-                          color: theme.colorScheme.surfaceContainerHighest,
-                          constraints: BoxConstraints(
-                            minHeight: isPane ? 48 : 0,
-                          ),
-                          child: Row(
-                            mainAxisAlignment: .center,
-                            children: canSend
-                                ? [
-                                    SubprofileButton(
-                                      roomId,
-                                      controller: controller,
-                                    ),
-                                    if (!isPane) emojiButton,
-                                    if (!isPane) addButton,
-                                    // Clear of the rounder corner as a pane
-                                    SizedBox(width: isPane ? 16 : 8),
-                                    Expanded(
-                                      child: AnimatedSize(
-                                        duration: Durations.short4,
-                                        alignment: .bottomCenter,
-                                        child: switch ((
-                                          sticker,
-                                          poll,
-                                          location,
-                                          botCommand,
-                                        )) {
-                                          (_, final draft?, _, _) =>
-                                            ComposerReplacement(
-                                              removeTooltip: "Remove poll",
-                                              onRemove: () {
-                                                draftNotifier.update(
-                                                  (draft) => draft.copyWith(
-                                                    poll: null,
-                                                  ),
-                                                );
-                                                node?.requestFocus();
-                                              },
-                                              onKeyEvent: sendOnEnter,
-                                              ListTile(
-                                                leading: Icon(
-                                                  Icons.poll,
-                                                  color:
-                                                      theme.colorScheme.primary,
-                                                ),
-                                                title: Text(draft.question),
-                                                subtitle: Text(
-                                                  draft.answers
-                                                      .map(
-                                                        (answer) => answer.text,
-                                                      )
-                                                      .join(" · "),
-                                                  maxLines: 1,
-                                                  overflow: .ellipsis,
-                                                ),
+                    child: Container(
+                      color: theme.colorScheme.surfaceContainerHighest,
+                      constraints: BoxConstraints(minHeight: isPane ? 48 : 0),
+                      child: Row(
+                        mainAxisAlignment: .center,
+                        children: canSend
+                            ? [
+                                SubprofileButton(
+                                  roomId,
+                                  controller: controller,
+                                ),
+                                if (!isPane) emojiButton,
+                                if (!isPane) addButton,
+                                // Clear of the rounder corner as a pane
+                                SizedBox(width: isPane ? 16 : 8),
+                                Expanded(
+                                  child: AnimatedSize(
+                                    duration: Durations.short4,
+                                    alignment: .bottomCenter,
+                                    child: switch ((
+                                      sticker,
+                                      poll,
+                                      location,
+                                      botCommand,
+                                    )) {
+                                      (_, final draft?, _, _) =>
+                                        ComposerReplacement(
+                                          removeTooltip: "Remove poll",
+                                          onRemove: () {
+                                            draftNotifier.update(
+                                              (draft) =>
+                                                  draft.copyWith(poll: null),
+                                            );
+                                            node?.requestFocus();
+                                          },
+                                          onKeyEvent: sendOnEnter,
+                                          ListTile(
+                                            leading: Icon(
+                                              Icons.poll,
+                                              color: theme.colorScheme.primary,
+                                            ),
+                                            title: Text(draft.question),
+                                            subtitle: Text(
+                                              draft.answers
+                                                  .map((answer) => answer.text)
+                                                  .join(" · "),
+                                              maxLines: 1,
+                                              overflow: .ellipsis,
+                                            ),
+                                          ),
+                                        ),
+                                      (
+                                        (final shortcode, final image)?,
+                                        _,
+                                        _,
+                                        _,
+                                      ) =>
+                                        ComposerReplacement(
+                                          removeTooltip: "Remove sticker",
+                                          onRemove: () {
+                                            draftNotifier.update(
+                                              (draft) =>
+                                                  draft.copyWith(sticker: null),
+                                            );
+                                            node?.requestFocus();
+                                          },
+                                          onKeyEvent: sendOnEnter,
+                                          Align(
+                                            alignment: .centerLeft,
+                                            child: ConstrainedBox(
+                                              constraints: .loose(.square(128)),
+                                              child: MxcEmoji(
+                                                image.url,
+                                                label: image.body ?? shortcode,
                                               ),
                                             ),
-                                          (
-                                            (final shortcode, final image)?,
-                                            _,
-                                            _,
-                                            _,
-                                          ) =>
-                                            ComposerReplacement(
-                                              removeTooltip: "Remove sticker",
-                                              onRemove: () {
-                                                draftNotifier.update(
-                                                  (draft) => draft.copyWith(
-                                                    sticker: null,
-                                                  ),
-                                                );
-                                                node?.requestFocus();
-                                              },
-                                              onKeyEvent: sendOnEnter,
-                                              Align(
-                                                alignment: .centerLeft,
-                                                child: ConstrainedBox(
-                                                  constraints: .loose(
-                                                    .square(128),
-                                                  ),
-                                                  child: MxcEmoji(
-                                                    image.url,
-                                                    label:
-                                                        image.body ?? shortcode,
-                                                  ),
-                                                ),
+                                          ),
+                                        ),
+                                      (_, _, final draft?, _) =>
+                                        ComposerReplacement(
+                                          removeTooltip: "Remove location",
+                                          onRemove: () {
+                                            draftNotifier.update(
+                                              (draft) => draft.copyWith(
+                                                location: null,
                                               ),
+                                            );
+                                            node?.requestFocus();
+                                          },
+                                          onKeyEvent: sendOnEnter,
+                                          ListTile(
+                                            leading: Icon(
+                                              draft.assetType == .pin
+                                                  ? Icons.location_pin
+                                                  : Icons.my_location,
+                                              color: theme.colorScheme.primary,
                                             ),
-                                          (_, _, final draft?, _) =>
-                                            ComposerReplacement(
-                                              removeTooltip: "Remove location",
-                                              onRemove: () {
-                                                draftNotifier.update(
-                                                  (draft) => draft.copyWith(
-                                                    location: null,
-                                                  ),
-                                                );
-                                                node?.requestFocus();
-                                              },
-                                              onKeyEvent: sendOnEnter,
-                                              ListTile(
-                                                leading: Icon(
-                                                  draft.assetType == .pin
-                                                      ? Icons.location_pin
-                                                      : Icons.my_location,
-                                                  color:
-                                                      theme.colorScheme.primary,
-                                                ),
-                                                title: Text(
-                                                  draft.description ??
-                                                      (draft.assetType == .pin
-                                                          ? "Location"
-                                                          : "My location"),
-                                                ),
-                                                subtitle: Text(
-                                                  draft.point?.formatted ??
-                                                      draft.geoUri.toString(),
-                                                  maxLines: 1,
-                                                  overflow: .ellipsis,
-                                                ),
-                                              ),
+                                            title: Text(
+                                              draft.description ??
+                                                  (draft.assetType == .pin
+                                                      ? "Location"
+                                                      : "My location"),
                                             ),
-                                          (_, _, _, final draft?) =>
-                                            ComposerReplacement(
-                                              removeTooltip: "Remove command",
-                                              onRemove: () => removeBotCommand(
-                                                keepText: false,
-                                              ),
-                                              onKeyEvent: (node, event) =>
-                                                  suggestionKeyHandler.value
-                                                          ?.call(event) ==
-                                                      .handled
-                                                  ? .handled
-                                                  : sendOnEnter(node, event),
-                                              BotCommandForm(
-                                                draft,
-                                                key: ValueKey(draft.command),
-                                                onSubmit: send,
-                                                onRemove: () =>
-                                                    removeBotCommand(
-                                                      keepText: true,
-                                                    ),
-                                              ),
+                                            subtitle: Text(
+                                              draft.point?.formatted ??
+                                                  draft.geoUri.toString(),
+                                              maxLines: 1,
+                                              overflow: .ellipsis,
                                             ),
-                                          (null, null, null, null) => Focus(
-                                            onKeyEvent: onTextFieldKeyEvent,
-                                            // Overrides the keyboard shortcut for pasting
-                                            child: Actions(
-                                              actions: {
-                                                PasteTextIntent:
-                                                    PasteFilesAction(
-                                                      pasteFiles,
-                                                    ),
-                                              },
-                                              child: Row(
-                                                spacing: 4,
-                                                children: [
-                                                  ...textCommands.map(
-                                                    (command) => InputChip(
-                                                      label: Text(
-                                                        command.prefix,
+                                          ),
+                                        ),
+                                      (_, _, _, final draft?) =>
+                                        ComposerReplacement(
+                                          removeTooltip: "Remove command",
+                                          onRemove: () =>
+                                              removeBotCommand(keepText: false),
+                                          onKeyEvent: (node, event) =>
+                                              suggestionKeyHandler.value?.call(
+                                                    event,
+                                                  ) ==
+                                                  .handled
+                                              ? .handled
+                                              : sendOnEnter(node, event),
+                                          BotCommandForm(
+                                            draft,
+                                            key: ValueKey(draft.command),
+                                            onSubmit: send,
+                                            onRemove: () => removeBotCommand(
+                                              keepText: true,
+                                            ),
+                                          ),
+                                        ),
+                                      (null, null, null, null) => Focus(
+                                        onKeyEvent: onTextFieldKeyEvent,
+                                        // Overrides the keyboard shortcut for pasting
+                                        child: Actions(
+                                          actions: {
+                                            PasteTextIntent: PasteFilesAction(
+                                              pasteFiles,
+                                            ),
+                                          },
+                                          child: Row(
+                                            spacing: 4,
+                                            children: [
+                                              ...textCommands.map(
+                                                (command) => InputChip(
+                                                  label: Text(command.prefix),
+                                                  tooltip: command.description,
+                                                  visualDensity: .compact,
+                                                  materialTapTargetSize:
+                                                      .shrinkWrap,
+                                                  onDeleted: () =>
+                                                      removeTextCommand(
+                                                        command,
                                                       ),
-                                                      tooltip:
-                                                          command.description,
-                                                      visualDensity: .compact,
-                                                      materialTapTargetSize:
-                                                          .shrinkWrap,
-                                                      onDeleted: () =>
-                                                          removeTextCommand(
-                                                            command,
-                                                          ),
-                                                    ),
+                                                ),
+                                              ),
+                                              Expanded(
+                                                child: TextField(
+                                                  maxLines: 12,
+                                                  minLines: 1,
+                                                  textCapitalization:
+                                                      .sentences,
+                                                  onChanged: pickTypedCommand,
+                                                  autofocus:
+                                                      (Platform.isLinux ||
+                                                      Platform.isMacOS ||
+                                                      Platform.isWindows),
+                                                  decoration: .new(
+                                                    hintText:
+                                                        "Your message here...",
+                                                    border: .none,
+                                                    // Fits in the field as a pane
+                                                    isDense: isPane,
+                                                    contentPadding: isPane
+                                                        ? const .symmetric(
+                                                            vertical: 12,
+                                                          )
+                                                        : null,
                                                   ),
-                                                  Expanded(
-                                                    child: TextField(
-                                                      maxLines: 12,
-                                                      minLines: 1,
-                                                      textCapitalization:
-                                                          .sentences,
-                                                      onChanged:
-                                                          pickTypedCommand,
-                                                      autofocus:
-                                                          (Platform.isLinux ||
-                                                          Platform.isMacOS ||
-                                                          Platform.isWindows),
-                                                      decoration: .new(
-                                                        hintText: "Your message here...",
-                                                        border: .none,
-                                                        // Fits in the field as a pane
-                                                        isDense: isPane,
-                                                        contentPadding: isPane
-                                                            ? const .symmetric(
-                                                                vertical: 12,
-                                                              )
-                                                            : null,
-                                                      ),
-                                                      controller: controller,
-                                                      focusNode: node,
-                                                      // Touch taps outside don't unfocus on mobile by default
-                                                      onTapOutside: (_) =>
-                                                          node?.unfocus(),
-                                                      // The toolbar's paste button doesn't use the shortcut's action, so replace it too
-                                                      contextMenuBuilder: (_, editableText) => AdaptiveTextSelectionToolbar.buttonItems(
+                                                  controller: controller,
+                                                  focusNode: node,
+                                                  // Touch taps outside don't unfocus on mobile by default
+                                                  onTapOutside: (_) =>
+                                                      node?.unfocus(),
+                                                  // The toolbar's paste button doesn't use the shortcut's action, so replace it too
+                                                  contextMenuBuilder:
+                                                      (
+                                                        _,
+                                                        editableText,
+                                                      ) => AdaptiveTextSelectionToolbar.buttonItems(
                                                         anchors: editableText
                                                             .contextMenuAnchors,
                                                         buttonItems: editableText
@@ -1047,52 +1037,47 @@ class const Composer(
                                                             )
                                                             .toList(),
                                                       ),
-                                                      // Images pasted from Android keyboards' clipboards are inserted as content
-                                                      contentInsertionConfiguration: .new(
-                                                        onContentInserted: (content) {
-                                                          if (attachment !=
-                                                              null) {
-                                                            return;
-                                                          }
+                                                  // Images pasted from Android keyboards' clipboards are inserted as content
+                                                  contentInsertionConfiguration: .new(
+                                                    onContentInserted: (content) {
+                                                      if (attachment != null) {
+                                                        return;
+                                                      }
 
-                                                          if (content.data
-                                                              case final data?) {
-                                                            attachBytes(
-                                                              data,
-                                                              "image.${content.mimeType.split("/").last}",
-                                                            ).onError(
-                                                              showError,
-                                                            );
-                                                          }
-                                                        },
-                                                      ),
-                                                    ),
+                                                      if (content.data
+                                                          case final data?) {
+                                                        attachBytes(
+                                                          data,
+                                                          "image.${content.mimeType.split("/").last}",
+                                                        ).onError(showError);
+                                                      }
+                                                    },
                                                   ),
-                                                ],
+                                                ),
                                               ),
-                                            ),
+                                            ],
                                           ),
-                                        },
-                                      ),
-                                    ),
-                                    if (!isPane) sendButton,
-                                  ]
-                                : [
-                                    Expanded(
-                                      child: Padding(
-                                        padding: .symmetric(
-                                          horizontal: 8,
-                                          vertical: 12,
-                                        ),
-                                        child: Text(
-                                          "You don't have permission to send messages in this room...",
                                         ),
                                       ),
+                                    },
+                                  ),
+                                ),
+                                if (!isPane) sendButton,
+                              ]
+                            : [
+                                Expanded(
+                                  child: Padding(
+                                    padding: .symmetric(
+                                      horizontal: 8,
+                                      vertical: 12,
                                     ),
-                                  ],
-                          ),
-                        ),
-                      ],
+                                    child: Text(
+                                      "You don't have permission to send messages in this room...",
+                                    ),
+                                  ),
+                                ),
+                              ],
+                      ),
                     ),
                   ),
                 ),
