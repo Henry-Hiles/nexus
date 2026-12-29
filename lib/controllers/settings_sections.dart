@@ -370,6 +370,23 @@ class SettingsSectionsController
                       .onError(showError),
                 ),
               ),
+            if (!Platform.isAndroid && !Platform.isIOS)
+              .new(
+                title: "Show Maximize Button",
+                description:
+                    "Enable this to add a maximize button to the appbar",
+                icon: Icons.fullscreen,
+                builder: (title, description, icon) => SwitchListTile(
+                  title: Text(title),
+                  subtitle: Text(description),
+                  secondary: Icon(icon),
+                  value: settings.maximizeButton,
+                  onChanged: (value) => ref
+                      .read(SettingsController.provider.notifier)
+                      .set(settings.copyWith(showMaximizeButton: value))
+                      .onError(showError),
+                ),
+              ),
             .new(
               title: "Linux Mobile Mode",
               description: "Enables some fixes for Linux mobile, e.g. disabling dragging appbar for moving window, and swiping drawers open.",

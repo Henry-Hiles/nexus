@@ -1,3 +1,5 @@
+import "dart:io";
+
 import "package:fast_immutable_collections/fast_immutable_collections.dart";
 import "package:material_ui/material_ui.dart";
 import "package:freezed_annotation/freezed_annotation.dart";
@@ -17,6 +19,7 @@ class const Settings({
   final bool linuxMobileMode = false,
   final bool showAllInHome = false,
   final bool showMinimizeButton = false,
+  final bool? showMaximizeButton,
   @JsonKey(
     readValue: Settings.readSwipeToReply,
     unknownEnumValue: SwipeToReplyDirection.off,
@@ -48,6 +51,8 @@ class const Settings({
         false => SwipeToReplyDirection.off.name,
         final value => value,
       };
+
+  bool get maximizeButton => showMaximizeButton ?? !Platform.isLinux;
 
   Map<String, Object?> toJson() => _$SettingsToJson(this);
 

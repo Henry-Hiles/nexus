@@ -71,7 +71,10 @@ final class const Appbar({
                     WindowManager.instance.getCurrent()?.minimize(),
                 icon: const Icon(Icons.minimize),
               ),
-            if (!Platform.isLinux)
+            if (ref
+                    .watch(SettingsController.provider)
+                    .whenOrNull(data: (settings) => settings.maximizeButton) ??
+                false)
               IconButton(
                 tooltip: "Maximize window",
                 onPressed: maximize,
