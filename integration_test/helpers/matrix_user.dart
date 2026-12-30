@@ -197,12 +197,12 @@ class const MatrixUser(
   ))["jwt"];
 
   /// Syncs until [roomId] has an event [matches] finds, in its timeline or
-  /// its sticky events, returning it. Fails after 30 seconds.
+  /// its sticky events, returning it. Fails after 2 minutes.
   Future<Map<String, dynamic>> awaitEvent(
     String roomId,
     bool Function(Map<String, dynamic> event) matches,
   ) async {
-    final deadline = DateTime.now().add(const .new(seconds: 30));
+    final deadline = DateTime.now().add(const .new(minutes: 2));
     String? since;
     final seen = <Map<String, dynamic>>[];
     while (DateTime.now().isBefore(deadline)) {

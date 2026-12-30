@@ -17,7 +17,7 @@ jobs:
                     - app: e2e-headless
                       runner: ["large-mem", "debian-13-x86_64"]
                     - app: e2e-android
-                      runner: ["xlarge", "debian-13-x86_64"]
+                      runner: ["large-mem", "debian-13-x86_64"]
                       tests: integration_test/call_test.dart
                     - app: e2e
                       runner: ["medium-mem", "macos-26-aarch64"]

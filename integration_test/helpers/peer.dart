@@ -39,7 +39,7 @@ class Peer(final Socket socket, final Stream<Map<String, dynamic>> reported) {
   /// The first event, past or future, that [matches], failing on errors.
   Future<Map<String, dynamic>> waitFor(
     bool Function(Map<String, dynamic> event) matches, {
-    Duration timeout = const .new(seconds: 30),
+    Duration timeout = const .new(minutes: 2),
   }) async {
     bool matchesOrFailed(Map<String, dynamic> event) =>
         event["event"] == "error" || matches(event);

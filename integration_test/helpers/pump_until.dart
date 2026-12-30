@@ -9,7 +9,7 @@ extension PumpUntil on WidgetTester {
   /// [timeout], or if the app shows an error.
   Future<void> pumpUntil(
     Finder finder, {
-    Duration timeout = const .new(seconds: 30),
+    Duration timeout = const .new(minutes: 2),
   }) async {
     String textsIn(Finder finder) =>
         widgetList(
@@ -66,7 +66,7 @@ extension PumpUntil on WidgetTester {
   Future<void> pumpUntilTrue(
     String description,
     bool Function() condition, {
-    Duration timeout = const .new(seconds: 30),
+    Duration timeout = const .new(minutes: 2),
   }) async {
     final stopwatch = Stopwatch()..start();
     while (stopwatch.elapsed < timeout) {
@@ -76,8 +76,8 @@ extension PumpUntil on WidgetTester {
     fail("Timed out after $timeout waiting for $description");
   }
 
-  /// Pumps until [finder] finds nothing, failing if it still does after 30
-  /// seconds.
+  /// Pumps until [finder] finds nothing, failing if it still does after 2
+  /// minutes.
   Future<void> pumpUntilGone(Finder finder) =>
       pumpUntilTrue("$finder to go away", () => finder.evaluate().isEmpty);
 

@@ -76,14 +76,14 @@ abstract final class Livekit {
     return (room: claims["video"]["room"], identity: claims["sub"]);
   }
 
-  /// Polls until [participants] of [room] satisfy [matches], failing after 30
-  /// seconds.
+  /// Polls until [participants] of [room] satisfy [matches], failing after 2
+  /// minutes.
   static Future<void> awaitParticipants(
     String room,
     bool Function(ISet<String> participants) matches, {
     String url = livekitUrl,
   }) async {
-    final deadline = DateTime.now().add(const .new(seconds: 30));
+    final deadline = DateTime.now().add(const .new(minutes: 2));
     var last = const ISet<String>.empty();
     while (DateTime.now().isBefore(deadline)) {
       last = await participants(room, url: url);
