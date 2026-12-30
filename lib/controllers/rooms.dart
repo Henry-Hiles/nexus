@@ -96,6 +96,7 @@ class RoomsController extends Notifier<IMap<String, Room>> {
       .new({
         decrypted.roomId: .new(
           events: decrypted.events,
+          rtc: decrypted.rtc,
           metadata: metadata?.copyWith(
             previewEventRowID:
                 decrypted.previewEventRowID ?? metadata.previewEventRowID,
