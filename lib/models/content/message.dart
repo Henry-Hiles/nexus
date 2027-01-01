@@ -21,6 +21,21 @@ sealed class MessageContent extends Content with _$MessageContent {
   static const spoilerReasonKey =
       "page.codeberg.everypizza.msc4193.spoiler.reason";
 
+  // Invalid spoiler fields fall back to no spoiler instead of a parse error,
+  // because the MSC is kind of a mess
+  static bool? spoilerFromJson(Map<dynamic, dynamic> json, String key) =>
+      switch (json[key]) {
+        final bool spoiler => spoiler,
+        _ => null,
+      };
+  static String? spoilerReasonFromJson(
+    Map<dynamic, dynamic> json,
+    String key,
+  ) => switch (json[key]) {
+    final String reason => reason,
+    _ => null,
+  };
+
   factory MessageContent({String? body}) = UnknownMessageContent;
 
   @FreezedUnionValue("m.text")
@@ -58,9 +73,17 @@ sealed class MessageContent extends Content with _$MessageContent {
     String? filename,
     ImageInfo? info,
     @JsonKey(readValue: MessageContent.mediaUrlFromJson) required Uri url,
-    @JsonKey(name: MessageContent.spoilerKey, includeIfNull: false)
+    @JsonKey(
+      name: MessageContent.spoilerKey,
+      readValue: MessageContent.spoilerFromJson,
+      includeIfNull: false,
+    )
     bool? spoiler,
-    @JsonKey(name: MessageContent.spoilerReasonKey, includeIfNull: false)
+    @JsonKey(
+      name: MessageContent.spoilerReasonKey,
+      readValue: MessageContent.spoilerReasonFromJson,
+      includeIfNull: false,
+    )
     String? spoilerReason,
   }) = ImageMessageContent;
 
@@ -86,9 +109,17 @@ sealed class MessageContent extends Content with _$MessageContent {
     String? filename,
     AudioInfo? info,
     @JsonKey(readValue: MessageContent.mediaUrlFromJson) required Uri url,
-    @JsonKey(name: MessageContent.spoilerKey, includeIfNull: false)
+    @JsonKey(
+      name: MessageContent.spoilerKey,
+      readValue: MessageContent.spoilerFromJson,
+      includeIfNull: false,
+    )
     bool? spoiler,
-    @JsonKey(name: MessageContent.spoilerReasonKey, includeIfNull: false)
+    @JsonKey(
+      name: MessageContent.spoilerReasonKey,
+      readValue: MessageContent.spoilerReasonFromJson,
+      includeIfNull: false,
+    )
     String? spoilerReason,
   }) = AudioMessageContent;
 
@@ -102,9 +133,17 @@ sealed class MessageContent extends Content with _$MessageContent {
     String? filename,
     VideoInfo? info,
     @JsonKey(readValue: MessageContent.mediaUrlFromJson) required Uri url,
-    @JsonKey(name: MessageContent.spoilerKey, includeIfNull: false)
+    @JsonKey(
+      name: MessageContent.spoilerKey,
+      readValue: MessageContent.spoilerFromJson,
+      includeIfNull: false,
+    )
     bool? spoiler,
-    @JsonKey(name: MessageContent.spoilerReasonKey, includeIfNull: false)
+    @JsonKey(
+      name: MessageContent.spoilerReasonKey,
+      readValue: MessageContent.spoilerReasonFromJson,
+      includeIfNull: false,
+    )
     String? spoilerReason,
   }) = VideoMessageContent;
 
