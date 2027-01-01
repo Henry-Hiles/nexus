@@ -53,49 +53,52 @@ class const SubprofilePicker(final String roomId, {super.key})
           .onError(showError);
     }
 
-    return Column(
-      mainAxisSize: .min,
-      crossAxisAlignment: .stretch,
-      children: [
-        Padding(
-          padding: .all(16),
-          child: TextField(
-            controller: searchController,
-            autofocus: true,
-            onSubmitted: (_) {
-              if (results.firstOrNull case final first?) choose(first.id);
-            },
-            decoration: const .new(
-              prefixIcon: Icon(Icons.search),
-              hintText: "Search subprofiles",
+    return Padding(
+      padding: .only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: Column(
+        mainAxisSize: .min,
+        crossAxisAlignment: .stretch,
+        children: [
+          Padding(
+            padding: .all(16),
+            child: TextField(
+              controller: searchController,
+              autofocus: true,
+              onSubmitted: (_) {
+                if (results.firstOrNull case final first?) choose(first.id);
+              },
+              decoration: const .new(
+                prefixIcon: Icon(Icons.search),
+                hintText: "Search subprofiles",
+              ),
             ),
           ),
-        ),
-        Flexible(
-          child: results.isEmpty
-              ? Padding(
-                  padding: .only(bottom: 16),
-                  child: Text("No subprofiles found", textAlign: .center),
-                )
-              : ListView(
-                  shrinkWrap: true,
-                  padding: .only(bottom: 8),
-                  children: results.map((result) {
-                    final selected =
-                        (subprofiles.current?.id ?? "") == result.id;
-                    return ListTile(
-                      selected: selected,
-                      leading: result.id.isEmpty
-                          ? Icon(Icons.person)
-                          : AvatarOrHash(result.avatar, result.name),
-                      title: Text(result.name),
-                      trailing: selected ? Icon(Icons.check) : null,
-                      onTap: () => choose(result.id),
-                    );
-                  }).toList(),
-                ),
-        ),
-      ],
+          Flexible(
+            child: results.isEmpty
+                ? Padding(
+                    padding: .only(bottom: 16),
+                    child: Text("No subprofiles found", textAlign: .center),
+                  )
+                : ListView(
+                    shrinkWrap: true,
+                    padding: .only(bottom: 8),
+                    children: results.map((result) {
+                      final selected =
+                          (subprofiles.current?.id ?? "") == result.id;
+                      return ListTile(
+                        selected: selected,
+                        leading: result.id.isEmpty
+                            ? Icon(Icons.person)
+                            : AvatarOrHash(result.avatar, result.name),
+                        title: Text(result.name),
+                        trailing: selected ? Icon(Icons.check) : null,
+                        onTap: () => choose(result.id),
+                      );
+                    }).toList(),
+                  ),
+          ),
+        ],
+      ),
     );
   }
 }
