@@ -273,8 +273,8 @@ class SettingsSectionsController
           ]),
         ),
         .new(
-          title: "Behavior",
-          icon: Icons.psychology,
+          title: "Rooms",
+          icon: Icons.forum,
           settings: .new([
             .new(
               title: "All Rooms In Home",
@@ -314,6 +314,12 @@ class SettingsSectionsController
                     .onError(showError),
               ),
             ),
+          ]),
+        ),
+        .new(
+          title: "Timeline",
+          icon: Icons.chat,
+          settings: .new([
             .new(
               title: "Swipe To Reply",
               description: "Swipe a message left or right to reply to it.",
@@ -354,57 +360,6 @@ class SettingsSectionsController
                     .onError(showError),
               ),
             ),
-            if (!Platform.isAndroid && !Platform.isIOS)
-              .new(
-                title: "Show Minimize Button",
-                description:
-                    "Enable this to add a minimize button to the appbar",
-                icon: Icons.minimize,
-                builder: (title, description, icon) => SwitchListTile(
-                  title: Text(title),
-                  subtitle: Text(description),
-                  secondary: Icon(icon),
-                  value: settings.showMinimizeButton,
-                  onChanged: (value) => ref
-                      .read(SettingsController.provider.notifier)
-                      .set(settings.copyWith(showMinimizeButton: value))
-                      .onError(showError),
-                ),
-              ),
-            if (!Platform.isAndroid && !Platform.isIOS)
-              .new(
-                title: "Show Maximize Button",
-                description:
-                    "Enable this to add a maximize button to the appbar",
-                icon: Icons.fullscreen,
-                builder: (title, description, icon) => SwitchListTile(
-                  title: Text(title),
-                  subtitle: Text(description),
-                  secondary: Icon(icon),
-                  value: settings.maximizeButton,
-                  onChanged: (value) => ref
-                      .read(SettingsController.provider.notifier)
-                      .set(settings.copyWith(showMaximizeButton: value))
-                      .onError(showError),
-                ),
-              ),
-            .new(
-              title: "Linux Mobile Mode",
-              description: "Enables some fixes for Linux mobile, e.g. disabling dragging appbar for moving window, and swiping drawers open.",
-              icon: Icons.construction,
-              builder: (title, description, icon) => SwitchListTile(
-                title: Text(title),
-                subtitle: Text(description),
-                secondary: Icon(icon),
-                value: settings.linuxMobileMode,
-                onChanged: Platform.isLinux
-                    ? (value) => ref
-                          .read(SettingsController.provider.notifier)
-                          .set(settings.copyWith(linuxMobileMode: value))
-                          .onError(showError)
-                    : null,
-              ),
-            ),
             .new(
               title: "Hide Membership Events",
               description: "Hides membership events (invites, joins, leaves & bans) from appearing in conversations. Knocks are still shown.",
@@ -432,6 +387,21 @@ class SettingsSectionsController
                 onChanged: (value) => ref
                     .read(SettingsController.provider.notifier)
                     .set(settings.copyWith(showHiddenEvents: value))
+                    .onError(showError),
+              ),
+            ),
+            .new(
+              title: "Hide Timeline Media",
+              description: "Don't load images, videos or audio until you tap them, which can save data and avoid unwanted content.",
+              icon: Icons.hide_image,
+              builder: (title, description, icon) => SwitchListTile(
+                title: Text(title),
+                subtitle: Text(description),
+                secondary: Icon(icon),
+                value: settings.hideMedia,
+                onChanged: (value) => ref
+                    .read(SettingsController.provider.notifier)
+                    .set(settings.copyWith(hideMedia: value))
                     .onError(showError),
               ),
             ),
@@ -465,23 +435,64 @@ class SettingsSectionsController
                 update: (value) => settings.copyWith(readReceipts: value),
               ),
             ),
-            .new(
-              title: "Hide Timeline Media",
-              description: "Don't load images, videos or audio until you tap them, which can save data and avoid unwanted content.",
-              icon: Icons.hide_image,
-              builder: (title, description, icon) => SwitchListTile(
-                title: Text(title),
-                subtitle: Text(description),
-                secondary: Icon(icon),
-                value: settings.hideMedia,
-                onChanged: (value) => ref
-                    .read(SettingsController.provider.notifier)
-                    .set(settings.copyWith(hideMedia: value))
-                    .onError(showError),
-              ),
-            ),
           ]),
         ),
+        if (!Platform.isAndroid && !Platform.isIOS)
+          .new(
+            title: "Window",
+            icon: Icons.desktop_windows,
+            settings: .new([
+              .new(
+                title: "Show Minimize Button",
+                description:
+                    "Enable this to add a minimize button to the appbar",
+                icon: Icons.minimize,
+                builder: (title, description, icon) => SwitchListTile(
+                  title: Text(title),
+                  subtitle: Text(description),
+                  secondary: Icon(icon),
+                  value: settings.showMinimizeButton,
+                  onChanged: (value) => ref
+                      .read(SettingsController.provider.notifier)
+                      .set(settings.copyWith(showMinimizeButton: value))
+                      .onError(showError),
+                ),
+              ),
+              .new(
+                title: "Show Maximize Button",
+                description:
+                    "Enable this to add a maximize button to the appbar",
+                icon: Icons.fullscreen,
+                builder: (title, description, icon) => SwitchListTile(
+                  title: Text(title),
+                  subtitle: Text(description),
+                  secondary: Icon(icon),
+                  value: settings.maximizeButton,
+                  onChanged: (value) => ref
+                      .read(SettingsController.provider.notifier)
+                      .set(settings.copyWith(showMaximizeButton: value))
+                      .onError(showError),
+                ),
+              ),
+              .new(
+                title: "Linux Mobile Mode",
+                description: "Enables some fixes for Linux mobile, e.g. disabling dragging appbar for moving window, and swiping drawers open.",
+                icon: Icons.construction,
+                builder: (title, description, icon) => SwitchListTile(
+                  title: Text(title),
+                  subtitle: Text(description),
+                  secondary: Icon(icon),
+                  value: settings.linuxMobileMode,
+                  onChanged: Platform.isLinux
+                      ? (value) => ref
+                            .read(SettingsController.provider.notifier)
+                            .set(settings.copyWith(linuxMobileMode: value))
+                            .onError(showError)
+                      : null,
+                ),
+              ),
+            ]),
+          ),
       ]),
       if (ref.watch(ClientStateController.provider) case ClientState(
         isLoggedIn: true,
