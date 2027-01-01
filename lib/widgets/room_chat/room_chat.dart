@@ -212,11 +212,14 @@ final class const RoomChat({
           onStartThread: openThread,
         );
 
+    final chatBodyKey = useMemoized(GlobalKey.new);
+
     final chatColumn = Column(
       children: [
         if (!inCall && !isDesktop) CallPreview(roomId),
         Expanded(
           child: ChatBody(
+            key: chatBodyKey,
             chat: chat,
             scroll: scroll,
             jumpToEvent: jumpToEvent,
