@@ -57,12 +57,17 @@ jobs:
                   path: bundles
 
             - name: Build OSTree repo
+              env:
+                  FLATPAK_GPG_KEY: ${{ secrets.FLATPAK_GPG_KEY }}
               run: |
+                  gpg --batch --import <<< "$FLATPAK_GPG_KEY"
+                  key=$(gpg --list-secret-keys --with-colons | awk -F: '/^fpr/ { print $10; exit }')
+
                   ostree init --repo=repo --mode=archive-z2
                   for bundle in bundles/*/nexus.federated.nexus.flatpak; do
-                    flatpak build-import-bundle repo "$bundle"
+                    flatpak build-import-bundle --gpg-sign="$key" repo "$bundle"
                   done
-                  flatpak build-update-repo --prune repo
+                  flatpak build-update-repo --prune --gpg-sign="$key" repo
 
             - uses: actions/upload-pages-artifact@v4
               with:
