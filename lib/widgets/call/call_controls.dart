@@ -9,6 +9,7 @@ import "package:material_ui/material_ui.dart";
 import "package:nexus/controllers/call_connection.dart";
 import "package:nexus/controllers/call_events.dart";
 import "package:nexus/controllers/media_devices.dart";
+import "package:nexus/controllers/screen_share_audio.dart";
 import "package:nexus/controllers/selected_device.dart";
 import "package:nexus/main.dart";
 
@@ -26,6 +27,8 @@ class const CallControls(final Room room, {super.key}) extends ConsumerWidget {
     final micOn = participant.isEnabled(.microphone);
     final cameraOn = participant.isEnabled(.camera);
     final sharing = participant.isEnabled(.screenshare);
+    final shareAudio =
+        ref.watch(ScreenShareAudioController.provider).value ?? true;
 
     void run(Future<Object?> action) => action.then<void>(
       (_) {},
@@ -74,6 +77,12 @@ class const CallControls(final Room room, {super.key}) extends ConsumerWidget {
       );
     }
 
+    // m3e_buttons colours menu items like the button, on a surface-coloured
+    // menu, which leaves filled buttons' items unreadable
+    final menuDecoration = M3ESplitButtonDecoration(
+      menuForegroundColor: theme.colorScheme.onSurface,
+    );
+
     // Turns a microphone or camera on and off, picking which where it can
     Widget toggle(
       Kind kind, {
@@ -102,6 +111,7 @@ class const CallControls(final Room room, {super.key}) extends ConsumerWidget {
       }
       return M3ESplitButton<String>(
         style: on ? .tonal : .filled,
+        decoration: menuDecoration,
         leadingIcon: on ? icon : offIcon,
         leadingTooltip: tooltip,
         trailingTooltip: pickTooltip,
@@ -182,17 +192,30 @@ class const CallControls(final Room room, {super.key}) extends ConsumerWidget {
               ],
             ),
           if (canShareScreen)
-            IconButton.filledTonal(
-              isSelected: sharing,
-              tooltip: sharing
+            M3ESplitButton<bool>(
+              style: sharing ? .filled : .tonal,
+              decoration: menuDecoration,
+              leadingIcon: sharing
+                  ? Icons.stop_screen_share
+                  : Icons.screen_share,
+              leadingTooltip: sharing
                   ? "Stop sharing your screen"
                   : "Share your screen",
-              icon: const Icon(Icons.screen_share),
-              selectedIcon: const Icon(Icons.stop_screen_share),
+              trailingTooltip: "Choose whether to share audio",
+              selectedValue: shareAudio,
+              items: const [
+                M3ESplitButtonItem(value: true, child: "With audio"),
+                M3ESplitButtonItem(value: false, child: "Without audio"),
+              ],
               onPressed: () => run(
                 ref
                     .read(CallConnectionController.provider.notifier)
                     .shareScreen(enabled: !sharing),
+              ),
+              onSelected: (audio) => run(
+                ref
+                    .read(CallConnectionController.provider.notifier)
+                    .shareScreenAudio(audio),
               ),
             ),
           IconButton.filled(

@@ -12,6 +12,7 @@ import "package:nexus/helpers/call_notifications_helper.dart";
 import "package:nexus/main.dart";
 import "package:nexus/controllers/room_call.dart";
 import "package:nexus/controllers/rooms.dart";
+import "package:nexus/controllers/screen_share_audio.dart";
 import "package:nexus/controllers/selected_device.dart";
 import "package:nexus/models/call_key.dart";
 import "package:nexus/models/room_call.dart";
@@ -175,14 +176,22 @@ class CallConnectionController extends AsyncNotifier<Room?> {
     return room;
   }
 
-  /// Shares what the user picks in the system's picker, or with [enabled]
-  /// false, stops sharing.
+  /// Shares what the user picks in the system's picker, with its audio if
+  /// they chose to, or with [enabled] false, stops sharing.
   Future<void> shareScreen({bool enabled = true}) async =>
       state.value?.setScreenShareEnabled(
         enabled,
         const .new(framerate: 60),
+        await ref.read(ScreenShareAudioController.provider.future),
         screenShareOptions,
       );
+
+  /// Remembers whether to share the screen's audio, adding or removing it
+  /// from the screen that's shared now, if one is.
+  Future<void> shareScreenAudio(bool enabled) async {
+    await ref.read(ScreenShareAudioController.provider.notifier).set(enabled);
+    await state.value?.setScreenShareAudioEnabled(enabled);
+  }
 
   /// Joins the call in [roomId], completing once connected.
   Future<void> join(String roomId) async {
